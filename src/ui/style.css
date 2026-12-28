@@ -26,7 +26,7 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; min-height: 100vh; background: var(--page); color: var(--ink); font: 15px/1.4 var(--font); }
+body { display: flex; flex-direction: column; margin: 0; min-height: 100vh; background: var(--page); color: var(--ink); font: 15px/1.4 var(--font); }
 h1, h2, p, ol { margin: 0; padding: 0; }
 button, select, input { font: inherit; color: inherit; }
 button, select, input:not([type]) {
@@ -45,7 +45,7 @@ header h1 { font-size: 18px; }
 .idle #panel, .idle #end-game { visibility: hidden; }
 
 /* The board takes the space left over by the header and panel. */
-main { max-width: calc((100vh - 230px) * 640 / 436); min-width: min(100%, 560px); margin: 0 auto; padding: 0 16px 16px; }
+main { width: 100%; max-width: calc((100vh - 230px) * 640 / 436); min-width: min(100%, 560px); margin: 0 auto; padding: 0 16px 16px; }
 #board { border: var(--edge); border-color: var(--edge-in); border-radius: var(--radius); overflow: hidden; }
 .map { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 
@@ -132,6 +132,9 @@ main { max-width: calc((100vh - 230px) * 640 / 436); min-width: min(100%, 560px)
 .segmented { display: flex; }
 .segmented button { min-width: 40px; }
 #hover { grid-column: 1 / -1; color: var(--muted); }
+
+footer { margin-top: auto; padding: 8px 16px 12px; color: var(--muted); font-size: 12px; text-align: center; text-wrap: balance; }
+#version { margin-right: 0.5em; font-weight: 600; }
 
 dialog {
   width: min(540px, calc(100vw - 24px)); padding: 20px; background: var(--page); color: var(--ink);

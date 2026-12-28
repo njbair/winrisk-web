@@ -1,3 +1,4 @@
+import pkg from "../../package.json" with { type: "json" };
 import {
   applyAction, areAdjacent, chooseComputerAction, CONTINENTS, defaultConfig, isComputerTurn, isFull, newGame, SeededRng, TERRITORIES,
   type Action, type Amount, type GameConfig, type GameState, type TerritoryId,
@@ -323,6 +324,8 @@ form.addEventListener("submit", () => {
 });
 
 // --- Start ---
+
+$("#version").textContent = `Version ${pkg.version}`;
 
 const savedMap = load<MapStyle>(MAP_KEY);
 setMap(savedMap && Object.hasOwn(MAPS, savedMap) ? savedMap : "original");

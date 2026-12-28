@@ -477,3 +477,13 @@ Original text, for the status area (`%s` is a name, `%i` a number):
 ## 15. Suggested additions, not in the original
 
 Leave these out of the first version unless wanted: a "roll until resolved" attack button, a visible card count, undo during reinforcement, AI difficulty levels, and saved games.
+
+## 16. Versions [D]
+
+The version is `major.minor.patch`, kept only in `package.json` and shown in the page footer. It is this recreation's own version, unrelated to WinRisk 2.11.
+
+- **Major**: saved games from the previous version no longer load, or the standard or authentic rules change on purpose.
+- **Minor**: something new for players, such as a theme or an option.
+- **Patch**: fixes and small adjustments.
+
+To release, commit the work, then run `npm version major`, `minor` or `patch`. It runs the tests and type check, raises the number, commits it and tags it (`v1.1.0`). Then `git push --follow-tags` publishes the site. Pushing without a new version also publishes, under the old number.
