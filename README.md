@@ -1,0 +1,35 @@
+# WinRisk
+
+A browser recreation of **WinRisk** (Windows Risk 2.11), Steve Stancliff's 1992 game for Windows.
+
+**[Play it now](https://njbair.github.io/winrisk-web/)**
+
+Three players, each a person or a computer, take turns on one screen. Your game is saved in your browser as you play.
+
+## Features
+
+- **Two sets of rules:** Standard, or Authentic, which keeps the 1992 original's bugs
+- **Computer players:** Easy, Normal (the original computer player) or Hard
+- **Two maps:** WinRisk's own, or Traditional, with the board game's territory names and borders
+- **Four themes:** Original (1992), Modern (Light), Modern (Dark) and Parchment
+
+## Development
+
+You need [Node.js](https://nodejs.org) 22.18 or later, [Bun](https://bun.sh) and [Deno](https://deno.com). There are no packages to install.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Runs the game at http://localhost:5199 |
+| `npm test` | Runs the tests |
+| `npm run typecheck` | Checks the types |
+| `npm run build` | Builds the site into `dist/` |
+
+Every push to `main` publishes the site. [WINRISK-SPEC.md](WINRISK-SPEC.md) describes the rules, the computer players and how to release a version.
+
+## Attribution
+
+- The original WinRisk 2.11 is freeware by **Steve Stancliff** (1992). This version follows its rules, map and computer player, and the Original theme uses its map artwork.
+- The Parchment theme is traced from a picture of a classic Risk board.
+- This version is © 2026 Nick Bair.
+
+Risk is a trademark of Hasbro. This is an unofficial fan project, not affiliated with or endorsed by Hasbro.
