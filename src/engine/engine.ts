@@ -20,6 +20,7 @@ export function defaultConfig(): GameConfig {
     lowerCardSetValues: false,
     limitArmiesPerTerritory: false,
     mode: "standard",
+    map: "winrisk",
   };
 }
 
@@ -214,7 +215,7 @@ function canSendMore(s: GameState, from: TerritoryId, to: TerritoryId): boolean 
 function move(s: GameState, t: TerritoryId | null, amount: Amount, rng: Rng): boolean {
   const from = s.from!;
   if (s.phase === "MOVE_TARGET") {
-    if (!owns(s, t) || !areAdjacent(from, t) || isFull(s, t)) {
+    if (!owns(s, t) || !areAdjacent(s, from, t) || isFull(s, t)) {
       toChooseAction(s);
       return true;
     }
@@ -234,7 +235,7 @@ function move(s: GameState, t: TerritoryId | null, amount: Amount, rng: Rng): bo
 
 function attack(s: GameState, t: TerritoryId | null, rng: Rng): boolean {
   const from = s.from!;
-  if (t === null || !s.territories[t] || owns(s, t) || !areAdjacent(from, t)) {
+  if (t === null || !s.territories[t] || owns(s, t) || !areAdjacent(s, from, t)) {
     toChooseAction(s);
     return true;
   }

@@ -5,10 +5,11 @@ Usage: python3 tools/build_maps.py path/to/WINRISK.EXE
 
 The program is only read, never run. "Original" copies the 640x480 bitmap pixel for pixel.
 "Modern" redraws the same geography with smooth borders that neighbours share exactly.
+Both also get the borders of the Traditional map, where they differ in central Asia.
 """
 import collections, struct, sys
 
-from tracing import NEUTRAL, SEA, around, flood, rings, smooth_map, write
+from tracing import LINKS, NEUTRAL, SEA, around, flood, rings, smooth_map, write
 
 W, H, VIEW_H = 640, 480, 436
 BLACK, SEA_COLOUR, LAND = 0, 4, 7
@@ -77,36 +78,81 @@ def pixel_path(inside):
     return "".join(out)
 
 
-original = dict(
-    territories=[dict(path=pixel_path(lambda x, y: land[y][x] == t), label=labels[t]) for t in range(42)],
-    neutral=pixel_path(lambda x, y: land[y][x] == NEUTRAL),
-    lines=pixel_path(lambda x, y: px[y][x] == BLACK),
-)
+# --- Traditional: China takes the western tip of Mongolia, so it meets Ural and Siberia and parts Ural from Mongolia ---
+
+BOX = range(450, 474), range(138, 169)  # all changes are in here
+CUT = [(469, 140), (470, 144), (468, 148), (469, 152), (468, 156), (470, 160), (470, 165)]
+CHINA, MONGOLIA = 35, 33
+
+
+def in_box(x, y):
+    return x in BOX[0] and y in BOX[1]
+
+
+def redraw():
+    black, owner = [[c == BLACK for c in row] for row in px], [row[:] for row in land]
+    for (ax, ay), (bx, by) in zip(CUT, CUT[1:]):
+        for y in range(ay, by + 1):
+            black[y][round(ax + (bx - ax) * (y - ay) / (by - ay))] = True
+    for x, y in flood(458, 150, lambda x, y: not black[y][x], W, H):
+        assert land[y][x] == MONGOLIA and in_box(x, y), "the new border leaks"
+        owner[y][x] = CHINA
+    # The old border between the two now runs inside China.
+    inside = [(x, y) for y in BOX[1] for x in BOX[0] if black[y][x] and
+              {owner[b][a] for a in (x - 1, x, x + 1) for b in (y - 1, y, y + 1) if not black[b][a]} == {CHINA}]
+    for x, y in inside:
+        black[y][x], owner[y][x] = False, CHINA
+    for x, y in CUT:
+        assert black[y][x]
+    for y in range(H):
+        for x in range(W):
+            if black[y][x]:
+                owner[y][x] = SEA
+    return black, owner
+
+
+VERSIONS = {"winrisk": ([[c == BLACK for c in row] for row in px], land), "traditional": redraw()}
+
+
+def exact(black, land):
+    return dict(
+        territories=[dict(path=pixel_path(lambda x, y: land[y][x] == t), label=labels[t]) for t in range(42)],
+        neutral=pixel_path(lambda x, y: land[y][x] == NEUTRAL),
+        lines=pixel_path(lambda x, y: black[y][x] and not in_box(x, y)),
+    )
+
 
 # --- Modern: grow over the border lines, fill lakes, then smooth the shared borders ---
 
-grid = [row[:] for row in land]
-for y in range(H):
-    for x in range(W):
-        if px[y][x] == BLACK:
-            near = collections.Counter(land[b][a] for a, b in around(x, y, W, H) if land[b][a] != SEA)
-            if near:
-                grid[y][x] = near.most_common(1)[0][0]
-seen = set()
-for y in range(H):
-    for x in range(W):
-        if (x, y) in seen or grid[y][x] not in (SEA, NEUTRAL):
-            continue
-        kind = grid[y][x]
-        blob = flood(x, y, lambda a, b: grid[b][a] == kind, W, H)
-        seen |= blob
-        touching = collections.Counter(grid[b][a] for p in blob for a, b in around(*p, W, H) if grid[b][a] != kind)
-        if kind == SEA and len(blob) < 40 and touching:  # lakes and gaps
-            for a, b in blob:
-                grid[b][a] = touching.most_common(1)[0][0]
-        if kind == NEUTRAL and len(blob) < 12:  # specks
-            for a, b in blob:
-                grid[b][a] = SEA
+def grown(black, land):
+    grid = [row[:] for row in land]
+    for y in range(H):
+        for x in range(W):
+            if black[y][x]:
+                near = collections.Counter(land[b][a] for a, b in around(x, y, W, H) if land[b][a] != SEA)
+                if near:
+                    grid[y][x] = near.most_common(1)[0][0]
+    seen = set()
+    for y in range(H):
+        for x in range(W):
+            if (x, y) in seen or grid[y][x] not in (SEA, NEUTRAL):
+                continue
+            kind = grid[y][x]
+            blob = flood(x, y, lambda a, b: grid[b][a] == kind, W, H)
+            seen |= blob
+            touching = collections.Counter(grid[b][a] for p in blob for a, b in around(*p, W, H) if grid[b][a] != kind)
+            if kind == SEA and len(blob) < 40 and touching:  # lakes and gaps
+                for a, b in blob:
+                    grid[b][a] = touching.most_common(1)[0][0]
+            if kind == NEUTRAL and len(blob) < 12:  # specks
+                for a, b in blob:
+                    grid[b][a] = SEA
+    return grid
 
-write("original", original, "Pixel-exact copy of the map artwork by Steve Stancliff in WINRISK.EXE 2.11 (1992).", "build_maps.py")
-write("modern", smooth_map(grid, VIEW_H), "Smooth redrawing of the same geography. `lines` holds the sea routes.", "build_maps.py")
+
+original = {name: exact(*version) for name, version in VERSIONS.items()}
+original["winrisk"]["borders"] = {name: pixel_path(lambda x, y: in_box(x, y) and black[y][x]) for name, (black, _) in VERSIONS.items()}
+write("original", original["winrisk"], original["traditional"],
+      "Pixel-exact copy of the map artwork by Steve Stancliff in WINRISK.EXE 2.11 (1992), except `traditional`.", "build_maps.py")
+modern = {name: smooth_map(grown(*version), VIEW_H, LINKS[name]) for name, version in VERSIONS.items()}
+write("modern", modern["winrisk"], modern["traditional"], "Smooth redrawing of the same geography. `lines` holds the sea routes.", "build_maps.py")

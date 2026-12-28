@@ -1,7 +1,7 @@
 import pkg from "../../package.json" with { type: "json" };
 import {
-  applyAction, areAdjacent, canAttackAgain, chooseComputerAction, CONTINENTS, defaultConfig, isComputerTurn, isFull, newGame, SeededRng, TERRITORIES,
-  type Action, type Amount, type GameConfig, type GameState, type TerritoryId,
+  applyAction, areAdjacent, canAttackAgain, chooseComputerAction, CONTINENTS, defaultConfig, isComputerTurn, isFull, newGame, SeededRng, TERRITORIES, territoriesOf,
+  type Action, type Amount, type GameConfig, type GameState, type TerritoryId, type WorldMap,
 } from "../engine/index.ts";
 import { Board, MAPS, thumbnail, type MapStyle, type Marks, type Press } from "./board.ts";
 import { describeCards, describeDice, describeEvent, prompt } from "./status.ts";
@@ -71,6 +71,7 @@ function update(): void {
 
 function start(state: GameState, generator: SeededRng): void {
   game = state;
+  drawBoard();
   rng = generator;
   event = "";
   intent = "attackFrom";
@@ -172,7 +173,7 @@ const NEXT_LABEL: Partial<Record<GameState["phase"], string>> = {
 
 function marksFor(s: GameState): Marks {
   const targets = s.phase !== "ATTACK_TARGET" && s.phase !== "MOVE_TARGET" ? [] : TERRITORIES.flatMap((_, t) => {
-    if (!areAdjacent(s.from!, t)) return [];
+    if (!areAdjacent(s, s.from!, t)) return [];
     const own = s.territories[t].owner === s.currentPlayer;
     return (s.phase === "ATTACK_TARGET" ? !own : own && !isFull(s, t)) ? [t] : [];
   });
@@ -188,6 +189,7 @@ function render(): void {
 
   $("#mode").textContent = [
     s.config.mode === "authentic" ? "Authentic rules" : "Standard rules",
+    s.config.map === "traditional" ? "Traditional map" : "",
     s.config.limitArmiesPerTerritory ? "12-army limit" : "",
     s.config.lowerCardSetValues ? "lower card values" : "",
   ].filter(Boolean).join(" · ");
@@ -248,7 +250,7 @@ function renderHover(): void {
   }
   const { owner, armies } = game.territories[t];
   const continent = CONTINENTS[TERRITORIES[t].continent];
-  $("#hover").textContent = `${TERRITORIES[t].name}, ${continent.name} (+${continent.bonus})` +
+  $("#hover").textContent = `${territoriesOf(game)[t].name}, ${continent.name} (+${continent.bonus})` +
     (owner === null ? "" : `: ${game.config.players[owner].name}, ${armies} ${armies === 1 ? "army" : "armies"}`);
 }
 
@@ -260,13 +262,20 @@ showCards.addEventListener("change", () => {
   render();
 });
 
-// --- Map choice ---
+// --- Theme ---
+
+let theme: MapStyle = "original";
+
+function drawBoard(): void {
+  board.setStyle(theme, game?.config.map ?? "winrisk");
+}
 
 function setMap(style: MapStyle): void {
   document.documentElement.dataset.map = style;
   $<HTMLSelectElement>("#map-choice").value = style;
   save(MAP_KEY, style);
-  board.setStyle(style);
+  theme = style;
+  drawBoard();
   render();
 }
 
@@ -331,6 +340,7 @@ function openSetup(): void {
   (field("lower") as HTMLInputElement).checked = config.lowerCardSetValues;
   (field("limit") as HTMLInputElement).checked = config.limitArmiesPerTerritory;
   (field("mode") as RadioNodeList).value = config.mode;
+  (field("world") as RadioNodeList).value = config.map ?? "winrisk";
   (field("map") as RadioNodeList).value = document.documentElement.dataset.map!;
   setup.showModal();
 }
@@ -351,6 +361,7 @@ form.addEventListener("submit", () => {
     lowerCardSetValues: data.has("lower"),
     limitArmiesPerTerritory: data.has("limit"),
     mode: data.get("mode") as GameConfig["mode"],
+    map: data.get("world") as WorldMap,
   };
   save(CONFIG_KEY, config);
   const generator = new SeededRng(crypto.getRandomValues(new Uint32Array(1))[0]);

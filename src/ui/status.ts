@@ -1,7 +1,7 @@
 // Status messages, using the original's wording. See WINRISK-SPEC.md section 12.
-import { setValue, TERRITORIES, type GameState } from "../engine/index.ts";
+import { setValue, territoriesOf, type GameState } from "../engine/index.ts";
 
-const name = (t: number | null) => (t === null ? "" : TERRITORIES[t].name);
+const name = (s: GameState, t: number | null) => (t === null ? "" : territoriesOf(s)[t].name);
 
 /** What just happened, or null if nothing worth reporting did. */
 export function describeEvent(before: GameState, after: GameState): string | null {
@@ -11,7 +11,7 @@ export function describeEvent(before: GameState, after: GameState): string | nul
   if (captured >= 0) {
     const loser = before.territories[captured].owner!;
     const eliminated = !after.territories.some((t) => t.owner === loser);
-    return `${name(captured)} was conquered.${eliminated ? ` ${after.config.players[loser].name} is out of the game.` : ""}${totals}`;
+    return `${name(after, captured)} was conquered.${eliminated ? ` ${after.config.players[loser].name} is out of the game.` : ""}${totals}`;
   }
   if (totals) return `The attack ran out of armies.${totals}`;
   const { attackerLosses, defenderLosses } = after.lastRoll;
@@ -56,11 +56,11 @@ export function prompt(s: GameState): string {
     case "DEPLOY":
     case "REINFORCE": return `${left} Please place an army.`;
     case "CHOOSE_ACTION": return "Please choose a territory to attack from (Left) or move from (Right) or pass (Middle).";
-    case "ATTACK_TARGET": return `Attack from ${name(s.from)}. Please choose a territory to attack.`;
-    case "MOVE_TARGET": return `Move from ${name(s.from)}. Please choose a territory to move to.`;
+    case "ATTACK_TARGET": return `Attack from ${name(s, s.from)}. Please choose a territory to attack.`;
+    case "MOVE_TARGET": return `Move from ${name(s, s.from)}. Please choose a territory to move to.`;
     case "BATTLE_RESULT": return "Click mouse to continue.";
     case "ADVANCE":
-    case "MOVE_MORE": return `Click ${name(s.to)} to move armies. Click elsewhere to continue.`;
+    case "MOVE_MORE": return `Click ${name(s, s.to)} to move armies. Click elsewhere to continue.`;
     case "GAME_OVER": return "";
   }
 }

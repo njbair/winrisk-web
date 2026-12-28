@@ -5,6 +5,13 @@ import { runComputers, threeComputers } from "./helpers.ts";
 
 const GAMES = 60;
 
+test("19: computers finish games on the Traditional map", () => {
+  for (let seed = 0; seed < GAMES; seed++) {
+    const rng = new SeededRng(seed);
+    assert.equal(runComputers(newGame(threeComputers({ map: "traditional" }), rng), rng).phase, "GAME_OVER");
+  }
+});
+
 // Acceptance test 12. Every step checks the invariants; games stop at the 400-turn pause.
 for (const mode of ["standard", "authentic"] as Mode[]) {
   for (const limitArmiesPerTerritory of [false, true]) {

@@ -4,11 +4,13 @@
 Usage: sips -s format bmp picture.webp --out picture.bmp
        python3 tools/build_parchment.py picture.bmp
 
+The picture has the borders and names of the Traditional map. The WinRisk map changes both in central Asia.
+
 Only the outlines are traced. The paper, colours and lettering are drawn by the game.
 """
 import heapq, re, struct, sys
 
-from tracing import NEUTRAL, SEA, names, smooth_map, write
+from tracing import LINKS, NAMES, NEUTRAL, SEA, smooth_map, write
 
 SCALE, DROP = 0.8, 5  # 800 x 533 picture to the 640 x 436 board
 
@@ -93,6 +95,8 @@ for y in range(145, 190):
         if blue > red + 40:
             grid[y][x] = NEUTRAL  # the Great Lakes
 
+grids = {"traditional": [row[:] for row in grid], "winrisk": grid}
+
 # In the picture Ural meets China. In WinRisk it meets Mongolia instead, so give Mongolia the land between them.
 WEDGE = [(574, 184), (581, 168), (589, 160), (600, 168), (608, 178), (616, 178), (616, 196), (604, 190), (592, 190), (582, 185)]
 
@@ -123,7 +127,6 @@ ROUTES = {
     (37, 38): ((669, 337), (674, 359)), (38, 39): ((674, 359), (704, 372)), (38, 40): ((691, 412), (699, 422)),
     (39, 40): ((704, 372), (699, 422)), (39, 41): ((704, 372), (718, 411)),
 }
-art = smooth_map(grid, H, ROUTES)
 
 
 def place(path):
@@ -151,8 +154,17 @@ LABELS = [
     ((580, 295), (580, 277), "India"), ((650, 316), (645, 301), "Siam"), ((664, 388), (630, 445), "Indonesia"),
     ((713, 363), (738, 372), "New|Guinea"), ((688, 493), (688, 467), "Western|Australia"), ((758, 477), (752, 451), "Eastern|Australia"),
 ]
-assert [text.replace("-|", "-").replace("|", " ") for _, _, text in LABELS] == names, "names do not match the spec"
-for t, (counter, name, text) in zip(art["territories"], LABELS):
-    t.update(path=place(t["path"]), label=spot(*counter), name=dict(at=spot(*name), lines=text.split("|")))
-art["neutral"], art["lines"] = place(art["neutral"]), place(art["lines"])
-write("parchment", art, "Traced from a picture of a classic world map. `lines` holds the sea routes.", "build_parchment.py")
+BOARD_NAMES = {27: "Afghanistan", 28: "Ural", 29: "Siberia", 30: "Yakutsk", 31: "Kamchatka", 32: "Irkutsk"}
+
+
+def draw(world):
+    art = smooth_map(grids[world], H, LINKS[world], ROUTES)
+    texts = [text if world == "winrisk" else BOARD_NAMES.get(t, text) for t, (_, _, text) in enumerate(LABELS)]
+    assert [text.replace("-|", "-").replace("|", " ") for text in texts] == NAMES[world], "names do not match the spec"
+    for t, (counter, name, _), text in zip(art["territories"], LABELS, texts):
+        t.update(path=place(t["path"]), label=spot(*counter), name=dict(at=spot(*name), lines=text.split("|")))
+    art["neutral"], art["lines"] = place(art["neutral"]), place(art["lines"])
+    return art
+
+
+write("parchment", draw("winrisk"), draw("traditional"), "Traced from a picture of a classic world map. `lines` holds the sea routes.", "build_parchment.py")

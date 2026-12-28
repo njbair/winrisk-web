@@ -25,7 +25,7 @@ The officialgamerules.org page itself omits most numbers (starting armies, card 
 | Card sets | May be held until 5+ cards | Every available set is traded automatically at the start of the turn [H][X] |
 | Territory shown on a traded card | +2 armies | No bonus; cards have only a symbol [X] |
 | Cards won by elimination | Trade only if holding 6+ | Trade every available set at once [X] |
-| Map | Printed board | No Yamal-Nemets (Ural) – China link; several territories renamed [H][X] |
+| Map | Printed board | Three links differ in Asia (section 3.2); several territories renamed [H][X]. The Traditional map undoes both [D] |
 
 ## 2. Configuration
 
@@ -35,6 +35,7 @@ interface GameConfig {
   lowerCardSetValues: boolean;       // default false
   limitArmiesPerTerritory: boolean;  // default false; the limit is 12
   mode: "standard" | "authentic";    // default "standard"; section 10
+  map?: "winrisk" | "traditional";   // default "winrisk"; section 3.3
 }
 interface Seat { name: string; kind: "human" | "computer" }  // name: max 10 characters
 ```
@@ -43,7 +44,8 @@ interface Seat { name: string; kind: "human" | "computer" }  // name: max 10 cha
 - Colours: seat 0 red, seat 1 green, seat 2 blue, unclaimed grey. [X]
 - Any mix is valid, including three computers. [H]
 - **Mode**: `standard` fixes three bugs in the original; `authentic` reproduces them. Everything else is identical. [D]
-- Both options [X] and the mode [D] are locked once a game starts. The mode is saved with the game and shown during play.
+- **Map**: `winrisk` is the original's map; `traditional` uses the board game's names and links. A saved game without this field is on the WinRisk map. [D]
+- Both options [X], the mode and the map [D] are locked once a game starts. The mode and map are saved with the game and shown during play.
 - **End Game** is available at any time during a game, including during computer turns. It returns to setup with no winner. [X]
 
 ## 3. Map
@@ -108,7 +110,30 @@ Extracted from the EXE's data segment. 42 territories, 82 two-way links.
 | 40 | Western Australia | Australia | 38, 39, 41 |
 | 41 | Eastern Australia | Australia | 39, 40 |
 
-Renamed from the usual board: Koryak (Kamchatka), Buryat (Irkutsk), Yamal-Nemets (Ural), Taymyr (Siberia), Kazakhstan (Afghanistan). The missing Yamal-Nemets – China link is relative to the commonly published board, since the rulebook PDF has no adjacency list.
+Renamed from the usual board: Yakut (Yakutsk), Koryak (Kamchatka), Buryat (Irkutsk), Yamal-Nemets (Ural), Taymyr (Siberia), Kazakhstan (Afghanistan).
+
+Three links differ from the commonly published board, which has 83. The rulebook PDF has no adjacency list, so this compares against [a published adjacency table](https://people.sc.fsu.edu/~jburkardt/py_src/neighbor_risk/neighbor_risk.py).
+
+| Link | WinRisk | Published board |
+|---|---|---|
+| Yamal-Nemets (Ural) – China | No | Yes |
+| Taymyr (Siberia) – China | No | Yes |
+| Yamal-Nemets (Ural) – Mongolia | Yes | No |
+
+### 3.3 The Traditional map [D]
+
+A game can use the published board's names and links instead (`map: "traditional"`, section 2). It has 83 links. Only these territories differ; the rest, the IDs, the continents and their bonuses are the same on both maps. The map works with either mode and changes no other rule.
+
+| ID | Territory | Adjacent IDs |
+|---:|---|---|
+| 27 | Afghanistan | 19, 26, 28, 35, 36 |
+| 28 | Ural | 19, 27, 29, 35 |
+| 29 | Siberia | 28, 30, 32, 33, 35 |
+| 30 | Yakutsk | 29, 31, 32 |
+| 31 | Kamchatka | 0, 30, 32, 33, 34 |
+| 32 | Irkutsk | 29, 30, 31, 33 |
+| 33 | Mongolia | 29, 31, 32, 34, 35 |
+| 35 | China | 27, 28, 29, 33, 36, 37 |
 
 ## 4. State
 
@@ -468,12 +493,15 @@ Original text, for the status area (`%s` is a name, `%i` a number):
 16. With no humans left, the game pauses at 400 turns and continues if **Keep watching** is chosen.
 17. **Roll until resolved** gives the same state as repeating the attack by hand with the same random numbers, in both modes. It is refused with 1 army left in the source and outside `BATTLE_RESULT`.
 18. With **Show cards** on, the text names the current human's cards and the next set's value, and on a computer's turn only the value.
+19. The Traditional map matches section 3.3, is symmetric and has 83 links. Attacks follow the chosen map, computers finish games on it, and a saved game without a map uses the WinRisk one.
+20. In every theme, each drawing's names and shapes cover all 42 territories, and only territories that touch a changed border or name are drawn differently.
 
 ## 14. Themes and interface [D]
 
 - Four themes, switchable at any time without affecting the game: **Original (1992)**, copied pixel for pixel from the bitmap in the EXE, **Modern (Light)**, a smooth redrawing of the same geography with sea routes for links across water, **Modern (Dark)**, the same redrawing in dark colours, and **Parchment**, a classic board map in brown ink with continent colours and territory names. On Parchment the land shows the continent, so the owner shows on the army counter.
 - `tools/build_maps.py` generates the Original and Modern maps from the EXE into `src/ui/maps`. `tools/build_parchment.py` traces the Parchment map from a picture, and stops if its borders and routes do not match the links in this spec.
-- Yamal-Nemets and China touch at a point on the Original and Modern maps but are not linked. On Parchment, Mongolia reaches between them. Valid targets are outlined when choosing one.
+- Every theme draws both maps (section 3.3). On the Traditional map China reaches up to Ural and Siberia, between Ural and Mongolia. The Parchment picture already shows this. For the Original and Modern themes the western tip of Mongolia becomes China; the Original theme is then no longer pixel for pixel there. The pictures in setup always show the WinRisk map.
+- Yamal-Nemets and China touch at a point on the Original and Modern maps but are not linked on the WinRisk map. On Parchment, Mongolia reaches between them. Valid targets are outlined when choosing one.
 - **Roll until resolved** appears beside Continue after a human's roll that leaves the source at least 2 armies. It repeats the same attack at once until the territory is captured or the source has 1 army, then reports both sides' losses. Each roll follows section 7 and the chosen mode, exactly as if selected by hand. There is no way to stop partway, and computers do not use it.
 - **Show cards**, a toolbar option that is on by default and remembered, adds a face-down card per card held to each player's row, the current human's own hand by type, and the value of the next set traded. Other players' card types are never shown, and no hand is shown on a computer's turn. Cards of eliminated players are left out (Q2). It changes only the display.
 - The game and its random state are saved in the browser after every action and resume on reload.

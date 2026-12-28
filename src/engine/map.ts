@@ -1,5 +1,5 @@
 // Map data extracted from WINRISK.EXE. See WINRISK-SPEC.md section 3.
-import type { TerritoryId } from "./types.ts";
+import type { GameState, TerritoryId, WorldMap } from "./types.ts";
 
 export interface Continent { name: string; size: number; bonus: number }
 export interface Territory { name: string; continent: number; adjacent: readonly TerritoryId[] }
@@ -13,7 +13,7 @@ export const CONTINENTS: readonly Continent[] = [
   { name: "Australia", size: 4, bonus: 2 },
 ];
 
-/** Indexed by territory ID. Adjacency lists are in ascending ID order, which the AI relies on. */
+/** The WinRisk map, indexed by territory ID. Continents are the same on both maps. Adjacency lists are in ascending ID order, which the AI relies on. */
 export const TERRITORIES: readonly Territory[] = [
   /*  0 */ { name: "Alaska", continent: 0, adjacent: [1, 3, 31] },
   /*  1 */ { name: "Northwest Territory", continent: 0, adjacent: [0, 2, 3, 4] },
@@ -59,6 +59,28 @@ export const TERRITORIES: readonly Territory[] = [
   /* 41 */ { name: "Eastern Australia", continent: 5, adjacent: [39, 40] },
 ];
 
-export function areAdjacent(a: TerritoryId, b: TerritoryId): boolean {
-  return TERRITORIES[a].adjacent.includes(b);
+/** Where the board game differs. */
+const BOARD_GAME: Record<TerritoryId, Omit<Territory, "continent">> = {
+  27: { name: "Afghanistan", adjacent: [19, 26, 28, 35, 36] },
+  28: { name: "Ural", adjacent: [19, 27, 29, 35] },
+  29: { name: "Siberia", adjacent: [28, 30, 32, 33, 35] },
+  30: { name: "Yakutsk", adjacent: [29, 31, 32] },
+  31: { name: "Kamchatka", adjacent: [0, 30, 32, 33, 34] },
+  32: { name: "Irkutsk", adjacent: [29, 30, 31, 33] },
+  33: { name: "Mongolia", adjacent: [29, 31, 32, 34, 35] },
+  35: { name: "China", adjacent: [27, 28, 29, 33, 36, 37] },
+};
+
+const WORLD_MAPS: Record<WorldMap, readonly Territory[]> = {
+  winrisk: TERRITORIES,
+  traditional: TERRITORIES.map((t, i) => ({ ...t, ...BOARD_GAME[i] })),
+};
+
+/** The territories of the map this game is played on. */
+export function territoriesOf(s: GameState): readonly Territory[] {
+  return WORLD_MAPS[s.config.map ?? "winrisk"];
+}
+
+export function areAdjacent(s: GameState, a: TerritoryId, b: TerritoryId): boolean {
+  return territoriesOf(s)[a].adjacent.includes(b);
 }

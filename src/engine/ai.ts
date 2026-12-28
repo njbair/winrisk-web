@@ -1,5 +1,5 @@
 // The original computer player. See WINRISK-SPEC.md section 9.
-import { areAdjacent, TERRITORIES } from "./map.ts";
+import { areAdjacent, TERRITORIES, territoriesOf } from "./map.ts";
 import { isFull, missing, PLAYERS } from "./queries.ts";
 import { pick, type Rng } from "./rng.ts";
 import type { Action, GameState, TerritoryId } from "./types.ts";
@@ -61,13 +61,13 @@ function lead(s: GameState, a: TerritoryId, b: TerritoryId): number {
 }
 
 function enemies(s: GameState, t: TerritoryId): TerritoryId[] {
-  return TERRITORIES[t].adjacent.filter((x) => s.territories[x].owner !== s.territories[t].owner);
+  return territoriesOf(s)[t].adjacent.filter((x) => s.territories[x].owner !== s.territories[t].owner);
 }
 
 export function attackValue(s: GameState, a: TerritoryId, b: TerritoryId): number {
   const attacker = s.territories[a].owner!;
   const defender = s.territories[b].owner!;
-  if (attacker === defender || !areAdjacent(a, b)) return NONE;
+  if (attacker === defender || !areAdjacent(s, a, b)) return NONE;
   if (missing(s, attacker, cont(b)) === 1) return 3;
   if (missing(s, defender, cont(b)) === 0) return 2;
   return cont(a) === cont(b) ? 1 : 0;
@@ -99,7 +99,7 @@ function claimTarget(s: GameState, rng: Rng): TerritoryId {
     const owned = TERRITORIES.filter((x, i) => x.continent === c && s.territories[i].owner === me).length;
     let score = owned > 0 ? 2 : 0;
     if (owned <= 1 && PLAYERS.some((p) => missing(s, p, c) <= 2)) score = BLOCK_SCORES[c];
-    if (TERRITORIES[t].adjacent.some((x) => s.territories[x].owner === me)) score++;
+    if (territoriesOf(s)[t].adjacent.some((x) => s.territories[x].owner === me)) score++;
     return score;
   }, rng)!.item;
 }
@@ -127,7 +127,7 @@ function chooseTurnAction(s: GameState, rng: Rng): Action {
 }
 
 function moveTargets(s: GameState, from: TerritoryId): TerritoryId[] {
-  return TERRITORIES[from].adjacent.filter((b) =>
+  return territoriesOf(s)[from].adjacent.filter((b) =>
     s.territories[b].owner === s.territories[from].owner && !isFull(s, b));
 }
 

@@ -3,8 +3,11 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { drawCard, setValue, tradeAllSets } from "../src/engine/cards.ts";
 import { resolveRoll } from "../src/engine/combat.ts";
-import { applyAction, canAttackAgain, chooseComputerAction as chooseComputer, CONTINENTS, newGame, reinforcements, SeededRng, TERRITORIES, type Mode } from "../src/engine/index.ts";
-import { describeCards, describeEvent } from "../src/ui/status.ts";
+import { applyAction, canAttackAgain, chooseComputerAction as chooseComputer, CONTINENTS, newGame, reinforcements, SeededRng, TERRITORIES, territoriesOf, type Mode } from "../src/engine/index.ts";
+import { modern } from "../src/ui/maps/modern.ts";
+import { original } from "../src/ui/maps/original.ts";
+import { parchment } from "../src/ui/maps/parchment.ts";
+import { describeCards, describeEvent, prompt } from "../src/ui/status.ts";
 import { board, checkInvariants, config, dice, play, scripted, threeComputers } from "./helpers.ts";
 
 const rng = () => new SeededRng(42);
@@ -25,6 +28,58 @@ test("1: map matches the spec, is symmetric and has 82 links", () => {
   assert.equal(TERRITORIES.reduce((n, t) => n + t.adjacent.length, 0) / 2, 82);
   assert.ok(!TERRITORIES[28].adjacent.includes(35));
   CONTINENTS.forEach((c, i) => assert.equal(TERRITORIES.filter((t) => t.continent === i).length, c.size));
+});
+
+test("19: the Traditional map matches the spec, is symmetric and has 83 links", () => {
+  const spec = readFileSync(new URL("../WINRISK-SPEC.md", import.meta.url), "utf8");
+  const rows = [...spec.matchAll(/^\| (\d+) \| ([^|]+) \| ([\d, ]+) \|$/gm)];
+  const map = territoriesOf(board({}, {}, config({ map: "traditional" })));
+  const expected = TERRITORIES.map((t, i) => {
+    const row = rows.find(([, id]) => Number(id) === i);
+    return row ? { ...t, name: row[2], adjacent: row[3].split(", ").map(Number) } : t;
+  });
+  assert.equal(rows.length, 8);
+  assert.deepEqual(map, expected);
+  map.forEach((t, i) => t.adjacent.forEach((j, k) => {
+    assert.ok(map[j].adjacent.includes(i));
+    assert.ok(k === 0 || t.adjacent[k - 1] < j, "neighbours are in ascending order");
+  }));
+  assert.equal(map.reduce((n, t) => n + t.adjacent.length, 0) / 2, 83);
+});
+
+test("19: attacks and names follow the chosen map", () => {
+  const allowed = (map: "winrisk" | "traditional" | undefined, from: number, to: number) => {
+    const s = play(board({ 1: [to] }, { [from]: 5 }, config({ map })), rng(), ...attack(from, to));
+    return s.lastRoll !== null;
+  };
+  for (const [from, to, traditional] of [[28, 35, true], [29, 35, true], [28, 33, false]] as const) {
+    assert.equal(allowed("traditional", from, to), traditional);
+    assert.equal(allowed("traditional", to, from), traditional);
+    assert.equal(allowed("winrisk", from, to), !traditional);
+    assert.equal(allowed(undefined, from, to), !traditional); // a game saved before maps could be chosen
+  }
+  const choosing = (map: "winrisk" | "traditional") =>
+    prompt(play(board({ 1: [35] }, { 28: 5 }, config({ map })), rng(), { type: "attackFrom", territory: 28 }));
+  assert.match(choosing("traditional"), /^Attack from Ural\./);
+  assert.match(choosing("winrisk"), /^Attack from Yamal-Nemets\./);
+});
+
+test("20: every theme draws both maps", () => {
+  const map = territoriesOf(board({}, {}, config({ map: "traditional" })));
+  const drawn = (art: typeof modern) => Object.keys(art.traditional).map(Number);
+  assert.deepEqual(drawn(original), [33, 35]);
+  assert.deepEqual(drawn(modern), [27, 28, 29, 33, 35]);
+  assert.deepEqual(drawn(parchment), [27, 28, 29, 30, 31, 32, 33, 35]);
+  assert.notEqual(original.borders!.winrisk, original.borders!.traditional);
+  for (const art of [original, modern, parchment]) {
+    assert.equal(art.territories.length, 42);
+    for (const shape of [...art.territories, ...Object.values(art.traditional)]) assert.match(shape.path, /^M.*z$/);
+  }
+  const printed = (lines: string[]) => lines.join(" ").replace("- ", "-");
+  parchment.territories.forEach((t, i) => {
+    assert.equal(printed(t.name!.lines), TERRITORIES[i].name);
+    assert.equal(printed((parchment.traditional[i] ?? t).name!.lines), map[i].name);
+  });
 });
 
 test("2: setup leaves 14 territories and 35 armies each, and the starter is up", () => {

@@ -4,6 +4,8 @@ export type TerritoryId = number;
 /** 0 infantry, 1 cavalry, 2 artillery, 3 wild */
 export type CardType = 0 | 1 | 2 | 3;
 export type Mode = "standard" | "authentic";
+/** "traditional" uses the board game's names and links in Asia (section 3.3). */
+export type WorldMap = "winrisk" | "traditional";
 export type Amount = 1 | 5 | 10;
 
 export interface Seat { name: string; kind: "human" | "computer" }
@@ -13,6 +15,8 @@ export interface GameConfig {
   lowerCardSetValues: boolean;
   limitArmiesPerTerritory: boolean;
   mode: Mode;
+  /** Missing in games saved before this option existed, which means "winrisk". */
+  map?: WorldMap;
 }
 
 export type Phase =
