@@ -138,7 +138,7 @@ main { width: 100%; margin: 0 auto; padding: 0 16px 16px; }
 #status { grid-area: status; }
 #controls { grid-area: controls; }
 #history { grid-area: history; }
-#cards { grid-area: cards; padding: 0 6px; color: var(--muted); font-size: 13px; }
+#cards { grid-area: cards; color: var(--muted); font-size: 13px; }
 #cards:empty { display: none; }
 #settings { grid-area: settings; display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--muted); }
 #settings label { display: grid; grid-template-columns: 8.5em 1fr; align-items: center; }
@@ -176,7 +176,7 @@ main { width: 100%; margin: 0 auto; padding: 0 16px 16px; }
 }
 #log li + .turn { margin-top: 6px; }
 /* The dice follow the text of a result, with those that were compared side by side. */
-.dice { display: inline-flex; gap: 7px; vertical-align: -5px; }
+.dice { display: inline-flex; gap: 7px; margin-left: 8px; vertical-align: -5px; }
 .pair { display: flex; gap: 1px; }
 .die { width: 20px; height: 20px; }
 .die rect { fill: var(--owner); stroke: var(--ink); }
