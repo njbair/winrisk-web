@@ -1,0 +1,59 @@
+# Tests and builds the game, then publishes it to GitHub Pages.
+# Pages serves the gh-pages branch, which holds only built files.
+name: Publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # push to gh-pages
+  pages: write # ask Pages to rebuild
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.4
+
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build
+
+      - uses: actions/checkout@v7
+        with:
+          ref: gh-pages
+          path: site
+      - name: Update gh-pages
+        working-directory: site
+        run: |
+          git rm -rq .
+          cp ../dist/* .
+          touch .nojekyll
+          git add -A
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q --allow-empty -m "Publish site from ${GITHUB_SHA::7}"
+          git push origin HEAD:gh-pages
+
+      # Pushes made with the workflow's own token may not start a Pages build.
+      - name: Rebuild Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
