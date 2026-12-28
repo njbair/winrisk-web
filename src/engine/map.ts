@@ -71,7 +71,7 @@ const BOARD_GAME: Record<TerritoryId, Omit<Territory, "continent">> = {
   35: { name: "China", adjacent: [27, 28, 29, 33, 36, 37] },
 };
 
-const WORLD_MAPS: Record<WorldMap, readonly Territory[]> = {
+export const WORLD_MAPS: Record<WorldMap, readonly Territory[]> = {
   winrisk: TERRITORIES,
   traditional: TERRITORIES.map((t, i) => ({ ...t, ...BOARD_GAME[i] })),
 };

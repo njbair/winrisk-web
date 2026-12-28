@@ -1,10 +1,11 @@
 import pkg from "../../package.json" with { type: "json" };
 import {
-  applyAction, areAdjacent, canAttackAgain, canUndo, chooseComputerAction, CONTINENTS, defaultConfig, isComputerTurn, isFull, newGame, SeededRng, TERRITORIES, territoriesOf,
+  applyAction, areAdjacent, canAttackAgain, canUndo, chooseComputerAction, CONTINENTS, defaultConfig, isComputerTurn, isFull, newGame, SeededRng, TERRITORIES, WORLD_MAPS,
   type Action, type Amount, type GameConfig, type GameState, type Level, type Seat, type TerritoryId, type WorldMap,
 } from "../engine/index.ts";
 import { Board, MAPS, thumbnail, type MapStyle, type Marks, type Press } from "./board.ts";
-import { describeCards, describeDice, describeEvent, prompt } from "./status.ts";
+import { drawDie, playerIcon } from "./icons.ts";
+import { describeCards, describeDice, describeEvent, pairDice, prompt, type DiceRow } from "./status.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
 
@@ -36,6 +37,8 @@ function save(key: string, value: unknown): void {
 let game: GameState | null = null;
 let rng = new SeededRng(0);
 let event = "";
+/** The dice behind `event`. */
+let dice: DiceRow[] | null = null;
 let intent: "attackFrom" | "moveFrom" = "attackFrom";
 let amount: Amount = 1;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -48,9 +51,14 @@ function act(action: Action): boolean {
   const next = applyAction(game, action, rng);
   if (next === game) return false;
   const news = describeEvent(game, next);
-  // After a repeated attack, the last roll alone would not explain the losses.
-  if (news) event = news + (action.type === "attackUntilResolved" ? "" : describeDice(next));
-  else if (next.currentPlayer !== game.currentPlayer) event = "";
+  if (news) {
+    event = news;
+    // After a repeated attack, the last roll alone would not explain the losses.
+    dice = action.type === "select" && action.territory !== null ? pairDice(game, next, action.territory) : null;
+  } else if (next.currentPlayer !== game.currentPlayer) {
+    event = "";
+    dice = null;
+  }
   if (next.currentPlayer !== game.currentPlayer) intent = "attackFrom";
   game = next;
   return true;
@@ -74,6 +82,7 @@ function start(state: GameState, generator: SeededRng): void {
   drawBoard();
   rng = generator;
   event = "";
+  dice = null;
   intent = "attackFrom";
   amount = 1;
   update();
@@ -159,8 +168,15 @@ $("#resolve").addEventListener("click", () => {
   if (game && !isComputerTurn(game) && act({ type: "attackUntilResolved" })) update();
 });
 
+for (const button of document.querySelectorAll(".help-button")) {
+  button.addEventListener("click", () => {
+    $<HTMLDialogElement>("#help").showModal();
+    $("#help > div").scrollTop = 0;
+  });
+}
+
 $("#end-game").addEventListener("click", () => {
-  if (game?.phase === "GAME_OVER") return openSetup();
+  if (!game || game.phase === "GAME_OVER") return openSetup();
   clearTimeout(timer);
   ask("End this game?", "It will not be saved.", {
     "End Game": endGame,
@@ -193,7 +209,14 @@ function marksFor(s: GameState): Marks {
 
 function render(): void {
   document.body.classList.toggle("idle", !game);
-  if (!game) return;
+  const over = !game || game.phase === "GAME_OVER";
+  $("#end-game").textContent = over ? "New Game" : "End Game";
+  $("#end-game").classList.toggle("primary", over);
+  if (!game) {
+    $("#mode").textContent = world() === "traditional" ? "Traditional map" : "";
+    $("#cards").textContent = "";
+    return renderHover();
+  }
   const s = game;
   const mine = s.phase !== "GAME_OVER" && !s.paused && !isComputerTurn(s);
   board.render(s, marksFor(s));
@@ -216,7 +239,7 @@ function render(): void {
     const count = document.createElement("span");
     const armies = owned.reduce((n, t) => n + t.armies, 0);
     count.textContent = `${owned.length} ${owned.length === 1 ? "territory" : "territories"}, ${armies} ${armies === 1 ? "army" : "armies"}`;
-    li.append(who, count);
+    li.append(playerIcon(seat.kind === "human" ? "human" : levelOf(s, seat)), who, count);
     // In authentic mode an eliminated player can keep cards, but they are out of play (Q2).
     if (showCards.checked && s.phase !== "GAME_OVER") li.append(handOf(owned.length || s.phase === "CLAIM" ? s.players[p].cards : []));
     return li;
@@ -227,18 +250,35 @@ function render(): void {
 
   $("#turn").textContent = s.phase === "GAME_OVER" ? "" : `It is ${s.config.players[s.currentPlayer].name}'s turn.`;
   $("#event").textContent = event;
+  $("#roll").textContent = dice ? describeDice(dice) : "";
   $("#prompt").textContent = mine ? prompt(s) : "";
 
   $("#intent").hidden = !(mine && s.phase === "CHOOSE_ACTION");
   $("#amounts").hidden = !(mine && ["REINFORCE", "MOVE_TARGET", "MOVE_MORE", "ADVANCE"].includes(s.phase));
   $("#undo").hidden = !(mine && canUndo(s));
+  // Undo needs the room more: it only shows once new armies have been placed.
+  $("#dice").hidden = !dice || !$("#undo").hidden;
+  $("#dice").replaceChildren(...(dice ?? []).map(rowOfDice));
   $("#resolve").hidden = !(mine && canAttackAgain(s));
   $("#next").hidden = !(mine && NEXT_LABEL[s.phase]);
   $("#next").textContent = NEXT_LABEL[s.phase] ?? "";
   for (const b of document.querySelectorAll<HTMLElement>("#intent button")) b.ariaPressed = String(b.dataset.intent === intent);
   for (const b of document.querySelectorAll<HTMLElement>("#amounts button")) b.ariaPressed = String(b.dataset.amount === String(amount));
-  $("#end-game").textContent = s.phase === "GAME_OVER" ? "New Game" : "End Game";
   renderHover();
+}
+
+/** Authentic mode has only the original computer player, which is Normal. */
+function levelOf(s: GameState, seat: Seat): Level {
+  return s.config.mode === "authentic" ? "normal" : seat.level ?? "normal";
+}
+
+function rowOfDice({ player, name, dice }: DiceRow): HTMLElement {
+  const row = document.createElement("div");
+  row.dataset.owner = String(player);
+  const who = document.createElement("span");
+  who.textContent = name;
+  row.append(who, ...dice.map(drawDie));
+  return row;
 }
 
 /** Face-down cards: everyone may see how many a player holds, but not which. */
@@ -256,14 +296,14 @@ function handOf(cards: number[]): HTMLElement {
 
 function renderHover(): void {
   const t = board.hovered;
-  if (!game || t === null) {
+  if (t === null) {
     $("#hover").textContent = "Point at a territory to see its name.";
     return;
   }
-  const { owner, armies } = game.territories[t];
+  const { owner, armies } = game?.territories[t] ?? { owner: null, armies: 0 };
   const continent = CONTINENTS[TERRITORIES[t].continent];
-  $("#hover").textContent = `${territoriesOf(game)[t].name}, ${continent.name} (+${continent.bonus})` +
-    (owner === null ? "" : `: ${game.config.players[owner].name}, ${armies} ${armies === 1 ? "army" : "armies"}`);
+  $("#hover").textContent = `${WORLD_MAPS[world()][t].name}, ${continent.name} (+${continent.bonus})` +
+    (!game || owner === null ? "" : `: ${game.config.players[owner].name}, ${armies} ${armies === 1 ? "army" : "armies"}`);
 }
 
 // --- Card display ---
@@ -278,8 +318,13 @@ showCards.addEventListener("change", () => {
 
 let theme: MapStyle = "original";
 
+/** The game's map. Without a game, the one last chosen in setup. */
+function world(): WorldMap {
+  return (game?.config ?? load<GameConfig>(CONFIG_KEY))?.map ?? "winrisk";
+}
+
 function drawBoard(): void {
-  board.setStyle(theme, game?.config.map ?? "winrisk");
+  board.setStyle(theme, world());
 }
 
 function setMap(style: MapStyle): void {
@@ -343,10 +388,10 @@ function openSetup(): void {
     Object.assign(name, { name: `name${p}`, value: seat.name, maxLength: 10, required: true, ariaLabel: `Player ${p + 1} name` });
     const kind = document.createElement("select");
     Object.assign(kind, { name: `kind${p}`, ariaLabel: `Player ${p + 1} is played by` });
-    kind.append(new Option("Human", "human"), new Option("Easy computer", "easy"), new Option("Normal computer", "normal"),
-      new Option("Hard computer", "hard"));
+    kind.append(new Option("Human", "human"), new Option("Easy", "easy"), new Option("Normal", "normal"),
+      new Option("Hard", "hard"));
     kind.value = seat.kind === "human" ? "human" : seat.level ?? "normal";
-    row.append(name, kind);
+    row.append(playerIcon(kind.value as "human" | Level), name, kind);
     return row;
   }));
   const field = (name: string) => form.elements.namedItem(name);
@@ -372,15 +417,25 @@ function offerLevels(): void {
       delete kind.dataset.standard;
     }
   }
+  showSeatIcons();
+}
+
+/** The icons follow the choices, which also teaches what they mean during the game. */
+function showSeatIcons(): void {
+  for (const row of document.querySelectorAll("#seats .seat")) {
+    row.querySelector(".player")!.replaceWith(playerIcon(row.querySelector("select")!.value as "human" | Level));
+  }
 }
 
 form.addEventListener("change", (e) => {
   const input = e.target as HTMLInputElement;
   if (input.name === "map") setMap(input.value as MapStyle);
   if (input.name === "mode") offerLevels();
+  if (input.name.startsWith("kind")) showSeatIcons();
 });
 
-form.addEventListener("submit", () => {
+/** Reads the form and remembers it for next time. */
+function readSetup(): GameConfig {
   const data = new FormData(form);
   const seat = (p: number): Seat => {
     const name = String(data.get(`name${p}`)).trim() || `Player${p + 1}`;
@@ -395,6 +450,29 @@ form.addEventListener("submit", () => {
     map: data.get("world") as WorldMap,
   };
   save(CONFIG_KEY, config);
+  return config;
+}
+
+// Leaves an empty board to look at. The choices are kept for when setup opens again.
+function cancelSetup(): void {
+  readSetup();
+  setup.close();
+  game = null;
+  drawBoard();
+  render();
+}
+
+$("#cancel-setup").addEventListener("click", cancelSetup);
+
+// Handled here because browsers can close Help and setup together on one press.
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || e.repeat || e.isComposing || !setup.open || $<HTMLDialogElement>("#help").open) return;
+  e.preventDefault();
+  cancelSetup();
+});
+
+form.addEventListener("submit", () => {
+  const config = readSetup();
   const generator = new SeededRng(crypto.getRandomValues(new Uint32Array(1))[0]);
   start(newGame(config, generator), generator);
 });
@@ -406,9 +484,4 @@ $("#version").textContent = `Version ${pkg.version}`;
 const savedMap = load<MapStyle>(MAP_KEY);
 setMap(savedMap && Object.hasOwn(MAPS, savedMap) ? savedMap : "original");
 const saved = load<{ game: GameState; seed: number }>(SAVE_KEY);
-if (saved) {
-  start(saved.game, new SeededRng(saved.seed));
-} else {
-  render();
-  openSetup();
-}
+if (saved) start(saved.game, new SeededRng(saved.seed));

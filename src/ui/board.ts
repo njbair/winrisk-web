@@ -1,5 +1,5 @@
 // Draws the map and reports clicks. Knows nothing about the rules.
-import { CONTINENTS, TERRITORIES, territoriesOf, type GameState, type TerritoryId, type WorldMap } from "../engine/index.ts";
+import { CONTINENTS, TERRITORIES, territoriesOf, WORLD_MAPS, type GameState, type TerritoryId, type WorldMap } from "../engine/index.ts";
 import { modern } from "./maps/modern.ts";
 import { original } from "./maps/original.ts";
 import { parchment } from "./maps/parchment.ts";
@@ -142,7 +142,7 @@ export class Board {
     svg.setAttribute("aria-label", "World map");
     if (style === "modern" || style === "dark") el("path", { d: art.lines, class: "lines" }, svg);
     this.shapes = art.territories.map((t, i) =>
-      el("path", { d: t.path, class: "territory", "data-territory": i, tabindex: 0, role: "button" }, svg));
+      el("path", { d: t.path, class: "territory", "data-territory": i, tabindex: 0, role: "button", "aria-label": WORLD_MAPS[world][i].name }, svg));
     if (style === "original") el("path", { d: art.lines, class: "lines" }, svg);
     this.marks = el("g", { class: "marks" }, svg);
     const names = el("g", { class: "names", "aria-hidden": "true" }, svg);

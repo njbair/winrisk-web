@@ -1,7 +1,8 @@
 /* The page follows the chosen map: grey Windows 3.1 panels or a plain modern look, light or dark,
    or brown ink on old paper. */
+/* Player colours stand out at least 3:1 from both --ink and --accent-ink, which outline the player icons. */
 :root {
-  --p0: #ff0000; --p1: #00ff00; --p2: #0000ff; --none: #808080;
+  --p0: #ff0000; --p1: #00aa00; --p2: #3535ff; --none: #808080;
   --page: #c0c0c0; --ink: #000; --muted: #333; --panel: #c0c0c0; --field: #fff; --accent: #000080; --accent-ink: #fff;
   --edge: 2px solid; --edge-colour: #fff #808080 #808080 #fff; --edge-in: #808080 #fff #fff #808080;
   --radius: 0; --font: "MS Sans Serif", Tahoma, Geneva, Verdana, sans-serif;
@@ -19,7 +20,7 @@
   --accent: #8cc4d6; --accent-ink: #10191e; --edge-colour: #45555c; --edge-in: #8cc4d6;
 }
 :root[data-map="parchment"] {
-  --p0: #b3271c; --p1: #2c6e36; --p2: #23508f; --none: #8d8069;
+  --p0: #da2f22; --p1: #348240; --p2: #3272cc; --none: #8d8069;
   --page: #ecdcb8; --ink: #37240f; --muted: #6a5233; --panel: #f7ecd0; --field: #fdf6e3; --accent: #6b3a1c; --accent-ink: #fff6e0;
   --edge: 1px solid; --edge-colour: #b89a68; --edge-in: #6b3a1c;
   --radius: 4px; --font: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
@@ -42,7 +43,8 @@ button[aria-pressed="true"], .primary { background: var(--accent); color: var(--
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 16px; }
 header h1 { font-size: 18px; }
 #mode { margin-right: auto; color: var(--muted); }
-.idle #panel, .idle #end-game { visibility: hidden; }
+/* Without a game, the panel only names the territory under the pointer. */
+.idle #panel > :not(#info) { display: none; }
 
 /* The board takes the space left over by the header and panel. */
 main { width: 100%; max-width: calc((100vh - 230px) * 640 / 436); min-width: min(100%, 560px); margin: 0 auto; padding: 0 16px 16px; }
@@ -58,7 +60,7 @@ main { width: 100%; max-width: calc((100vh - 230px) * 640 / 436); min-width: min
 .lines, .labels, .marks { pointer-events: none; }
 .labels text { text-anchor: middle; }
 
-.original { --p0: #ff0000; --p1: #00ff00; --p2: #0000ff; --none: #808080; shape-rendering: crispEdges; }
+.original { --p0: #ff0000; --p1: #00aa00; --p2: #3535ff; --none: #808080; shape-rendering: crispEdges; }
 .original .sea { fill: #000080; }
 .original .neutral { fill: #808080; }
 .original .lines { fill: #000; }
@@ -92,7 +94,7 @@ main { width: 100%; max-width: calc((100vh - 230px) * 640 / 436); min-width: min
 
 /* The land shows its continent, so the owner shows on the army counter. */
 .parchment {
-  --p0: #b3271c; --p1: #2c6e36; --p2: #23508f; --none: #8d8069;
+  --p0: #da2f22; --p1: #348240; --p2: #3272cc; --none: #8d8069;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .01' numOctaves='6' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .25 0 0 0 0 .08 .9 0 0 0 -.3'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23a)'/%3E%3Cfilter id='b' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .5' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .25 0 0 0 0 .08 1.1 0 0 0 -.42'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23b)'/%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .25 0 0 0 0 .08 .9 0 0 0 -.36'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23c)'/%3E%3C/svg%3E") #e0c591;
 }
 .parchment .sea { fill: none; }
@@ -120,25 +122,49 @@ main { width: 100%; max-width: calc((100vh - 230px) * 640 / 436); min-width: min
 
 #panel { display: grid; grid-template-columns: auto 1fr auto; gap: 8px 20px; padding-top: 10px; align-items: start; }
 #players { list-style: none; }
-#players li { display: grid; grid-template-columns: 12px 7em auto; gap: 8px; align-items: center; padding: 1px 6px; }
-#players li::before { content: ""; width: 12px; height: 12px; background: var(--owner); border: 1px solid var(--ink); }
+#players li { display: grid; grid-template-columns: 24px 6em auto; gap: 8px; align-items: center; padding: 1px 6px; }
+.player { display: block; width: 24px; height: 18px; }
+.player path { fill: var(--owner); stroke: var(--ink); stroke-width: 0.7; stroke-linejoin: round; }
 #players span { color: var(--muted); font-variant-numeric: tabular-nums; }
-.with-cards #players li { grid-template-columns: 12px 7em auto 1fr; }
+.with-cards #players li { grid-template-columns: 24px 6em auto 1fr; }
 /* Card backs, overlapping like a hand. The width fits 5, so the row does not shift as hands grow. */
 #players .hand { display: flex; min-width: 30px; justify-self: end; }
 .hand i { width: 10px; height: 14px; background: var(--field); border: 1px solid var(--ink); border-radius: 1px; }
 .hand i + i { margin-left: -5px; }
 #players .current { background: var(--accent); }
 #players .current > * { color: var(--accent-ink); }
+#players .current .player path { stroke: var(--accent-ink); }
 #players .out { text-decoration: line-through; }
 #status { min-height: 5.6em; }
 #turn { font-weight: 600; }
 /* Undo has its own row, so that it never squeezes the status text. */
 #controls { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
 #controls > div { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+/* A row per player, with the dice that were compared above each other. */
+#controls > #dice { display: grid; gap: 3px; }
+#dice > div { display: grid; grid-template-columns: auto repeat(3, 22px); gap: 4px; align-items: center; justify-content: end; }
+#dice span { margin-right: 4px; color: var(--muted); line-height: 22px; }
+.die rect { fill: var(--owner); stroke: var(--ink); }
+.die circle { fill: #fff; }
+.die.lost { opacity: 0.4; }
+.die.unused rect { fill: none; stroke: var(--muted); stroke-dasharray: 3 2.5; }
+.die.unused circle { fill: var(--muted); }
+.spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .segmented { display: flex; }
 .segmented button { min-width: 40px; }
 #info { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 24px; color: var(--muted); }
+
+/* The instructions scroll inside their dialog, above its Close button. */
+#help[open] { display: flex; flex-direction: column; gap: 16px; max-height: calc(100dvh - 24px); }
+#help > div { overflow-y: auto; padding-right: 10px; }
+#help h3 { margin: 12px 0 2px; font-size: 14px; }
+#help p + p, #help table + p, #help li + li, #help table { margin-top: 6px; }
+#help ol { padding-left: 1.4em; }
+#help table { width: 100%; border-collapse: collapse; }
+#help th, #help td { padding: 2px 0; font-weight: normal; text-align: left; vertical-align: top; }
+#help th { white-space: nowrap; }
+#help td { padding-left: 10px; }
+kbd { font: inherit; padding: 0 4px; border: 1px solid var(--muted); border-radius: 3px; }
 
 footer { margin-top: auto; padding: 8px 16px 12px; color: var(--muted); font-size: 12px; text-align: center; text-wrap: balance; }
 #version { margin-right: 0.5em; font-weight: 600; }
@@ -150,8 +176,8 @@ dialog {
 dialog::backdrop { background: rgb(0 0 0 / 0.35); }
 dialog h2 { font-size: 18px; margin-bottom: 12px; }
 .buttons { display: flex; gap: 8px; margin-top: 16px; }
-.seat { display: grid; grid-template-columns: 14px 1fr auto; gap: 8px; align-items: center; margin-bottom: 6px; }
-.seat::before { content: ""; height: 14px; background: var(--owner); border: 1px solid var(--ink); }
+.seat { display: grid; grid-template-columns: 32px 1fr auto; gap: 8px; align-items: center; margin-bottom: 6px; }
+.seat .player { width: 32px; height: 24px; }
 fieldset { margin: 12px 0; padding: 0; border: 0; }
 legend { padding: 0; font-weight: 600; }
 fieldset label { display: block; padding: 3px 0; }
@@ -167,7 +193,10 @@ fieldset label { display: block; padding: 3px 0; }
   header { padding: 8px; }
   main { padding: 0 8px 12px; }
   #panel { grid-template-columns: 1fr; }
-  #controls { flex-flow: row wrap; order: -1; }
+  /* Room for the buttons and dice, so that the players below stay put. */
+  #controls { flex-flow: row wrap; align-content: flex-start; order: -1; min-height: 89px; }
+  #controls > #dice { flex-basis: 100%; justify-content: start; }
+  #dice > div { grid-template-columns: 7em repeat(3, 22px); }
   #status { order: -2; min-height: 7em; }
   .map-cards { grid-template-columns: 1fr 1fr; }
 }

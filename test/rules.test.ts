@@ -7,7 +7,7 @@ import { applyAction, canAttackAgain, chooseComputerAction as chooseComputer, CO
 import { modern } from "../src/ui/maps/modern.ts";
 import { original } from "../src/ui/maps/original.ts";
 import { parchment } from "../src/ui/maps/parchment.ts";
-import { describeCards, describeEvent, prompt } from "../src/ui/status.ts";
+import { describeCards, describeDice, describeEvent, pairDice, prompt } from "../src/ui/status.ts";
 import { board, checkInvariants, config, dice, play, scripted, threeComputers } from "./helpers.ts";
 
 const rng = () => new SeededRng(42);
@@ -378,6 +378,39 @@ test("18: card text shows only the current human's hand", () => {
   assert.equal(describeCards(s, false), "Next set: 15 armies");
   s.config.lowerCardSetValues = true;
   assert.equal(describeCards(s, false), "Next set: 14 armies");
+});
+
+test("23: dice are shown in the pairs compared", () => {
+  const roll = (mode: Mode, armies: Record<number, number>, ...faces: number[]) => {
+    const s = board({ 1: [1, 2] }, armies, config({ mode }));
+    const after = play(s, dice(...faces), ...attack(0, 1));
+    return { after, rows: pairDice(s, after, 1) };
+  };
+  const { after, rows } = roll("standard", { 0: 9, 1: 5 }, 2, 6, 4, 4, 5);
+  assert.deepEqual(rows!.map((r) => [r.player, r.dice.map((d) => `${d.value} ${d.result}`)]), [
+    [0, ["6 won", "4 lost", "2 unused"]],
+    [1, ["5 lost", "4 won"]], // a tie
+  ]);
+  assert.equal(describeDice(rows!), "Player1 rolled 6, 4, 2. Player2 rolled 5, 4.");
+  assert.equal(pairDice(after, after, 1), null); // no new roll
+  assert.equal(roll("authentic", { 0: 9, 1: 5 }, 2, 6, 4, 4, 5).rows, null);
+
+  // One attacking die, and a capture, after which the target has a new owner.
+  assert.deepEqual(roll("standard", { 0: 2, 1: 5 }, 3, 2, 6).rows!.map((r) => r.dice.map((d) => d.result)), [["lost"], ["won", "unused"]]);
+  assert.equal(roll("standard", { 0: 9 }, 6, 6, 6, 1).rows![1].player, 1);
+
+  for (let i = 0; i < 6 ** 5; i++) {
+    const faces = Array.from({ length: 5 }, (_, k) => 1 + Math.floor(i / 6 ** k) % 6);
+    const { after, rows } = roll("standard", { 0: 9, 1: 5 }, ...faces);
+    const lost = rows!.map((r) => r.dice.filter((d) => d.result === "lost").length);
+    assert.deepEqual(lost, [after.lastRoll!.attackerLosses, after.lastRoll!.defenderLosses]);
+  }
+});
+
+test("24: the instructions list the right continent bonuses", () => {
+  const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const listed = [...page.matchAll(/<th scope="row">([A-Z][A-Za-z ]+)<\/th><td>(\d)<\/td>/g)].map(([, name, bonus]) => `${name} ${bonus}`);
+  assert.deepEqual(listed.sort(), CONTINENTS.map((c) => `${c.name} ${c.bonus}`).sort());
 });
 
 test("capturing the last territory wins", () => {

@@ -1,5 +1,5 @@
 // Status messages, using the original's wording. See WINRISK-SPEC.md section 12.
-import { setValue, territoriesOf, type GameState } from "../engine/index.ts";
+import { setValue, territoriesOf, type GameState, type PlayerId, type TerritoryId } from "../engine/index.ts";
 
 const name = (s: GameState, t: number | null) => (t === null ? "" : territoriesOf(s)[t].name);
 
@@ -31,11 +31,30 @@ function describeTotals(before: GameState, after: GameState): string {
   return `You lost ${attacker}, they lost ${defender}.`;
 }
 
-/** The dice, except in authentic mode, where they may not explain the result. */
-export function describeDice(s: GameState): string {
-  if (!s.lastRoll || s.config.mode === "authentic") return "";
-  const show = (dice: number[]) => dice.toSorted((a, b) => b - a).join(" ");
-  return ` (${show(s.lastRoll.attacker)} against ${show(s.lastRoll.defender)})`;
+export interface Die { value: number; result: "won" | "lost" | "unused" }
+export interface DiceRow { player: PlayerId; name: string; dice: Die[] }
+
+/** The roll just made against `target`: the attacker's dice, then the defender's, both highest first so
+ *  that the dice compared line up. Null without a new roll, and in authentic mode, where the dice may
+ *  not explain the result (Q1). */
+export function pairDice(before: GameState, after: GameState, target: TerritoryId): [DiceRow, DiceRow] | null {
+  const roll = after.lastRoll;
+  if (!roll || roll === before.lastRoll || after.config.mode === "authentic") return null;
+  const [attacker, defender] = [roll.attacker, roll.defender].map((dice) => dice.toSorted((a, b) => b - a));
+  const row = (player: PlayerId, dice: number[], against: number[], wins: (mine: number, theirs: number) => boolean): DiceRow => ({
+    player,
+    name: after.config.players[player].name,
+    dice: dice.map((value, i) => ({ value, result: i >= against.length ? "unused" : wins(value, against[i]) ? "won" : "lost" })),
+  });
+  return [
+    row(before.currentPlayer, attacker, defender, (a, d) => a > d),
+    row(before.territories[target].owner!, defender, attacker, (d, a) => d >= a),
+  ];
+}
+
+/** The dice in words, for screen readers. */
+export function describeDice(rows: DiceRow[]): string {
+  return rows.map(({ name, dice }) => `${name} rolled ${dice.map((d) => d.value).join(", ")}.`).join(" ");
 }
 
 const CARD_NAMES = ["infantry", "cavalry", "artillery", "wild"];
