@@ -469,8 +469,8 @@ Original text, for the status area (`%s` is a name, `%i` a number):
 
 ## 14. Themes and interface [D]
 
-- Two themes, each with its own map, switchable at any time without affecting the game: **Original (1992)**, copied pixel for pixel from the bitmap in the EXE, and **Modern**, a smooth redrawing of the same geography with sea routes for links across water.
-- `tools/build_maps.py` generates both from the EXE into `src/ui/maps`.
+- Three themes, switchable at any time without affecting the game: **Original (1992)**, copied pixel for pixel from the bitmap in the EXE, **Modern (Light)**, a smooth redrawing of the same geography with sea routes for links across water, and **Modern (Dark)**, the same redrawing in dark colours.
+- `tools/build_maps.py` generates both maps from the EXE into `src/ui/maps`.
 - Yamal-Nemets and China touch at a point on the map but are not linked. Valid targets are outlined when choosing one.
 - The game and its random state are saved in the browser after every action and resume on reload.
 

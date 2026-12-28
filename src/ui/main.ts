@@ -2,7 +2,7 @@ import {
   applyAction, areAdjacent, chooseComputerAction, CONTINENTS, defaultConfig, isComputerTurn, isFull, newGame, SeededRng, TERRITORIES,
   type Action, type Amount, type GameConfig, type GameState, type TerritoryId,
 } from "../engine/index.ts";
-import { Board, thumbnail, type MapStyle, type Marks, type Press } from "./board.ts";
+import { Board, MAPS, thumbnail, type MapStyle, type Marks, type Press } from "./board.ts";
 import { describeDice, describeEvent, prompt } from "./status.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
@@ -324,7 +324,8 @@ form.addEventListener("submit", () => {
 
 // --- Start ---
 
-setMap(load<MapStyle>(MAP_KEY) === "modern" ? "modern" : "original");
+const savedMap = load<MapStyle>(MAP_KEY);
+setMap(savedMap && Object.hasOwn(MAPS, savedMap) ? savedMap : "original");
 const saved = load<{ game: GameState; seed: number }>(SAVE_KEY);
 if (saved) {
   start(saved.game, new SeededRng(saved.seed));

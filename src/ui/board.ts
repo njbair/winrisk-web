@@ -4,11 +4,12 @@ import { modern } from "./maps/modern.ts";
 import { original } from "./maps/original.ts";
 import { MAP_HEIGHT, MAP_WIDTH, type MapArt } from "./maps/types.ts";
 
-export type MapStyle = "original" | "modern";
+export type MapStyle = "original" | "modern" | "dark";
 /** Named after the original's mouse buttons. */
 export type Press = "left" | "right" | "middle";
 
-const MAPS: Record<MapStyle, MapArt> = { original, modern };
+/** The dark theme is the modern map in other colours. */
+export const MAPS: Record<MapStyle, MapArt> = { original, modern, dark: modern };
 
 function el<K extends keyof SVGElementTagNameMap>(
   name: K, attributes: Record<string, string | number> = {}, parent?: Element,
@@ -20,7 +21,7 @@ function el<K extends keyof SVGElementTagNameMap>(
 }
 
 function mapSvg(style: MapStyle): SVGSVGElement {
-  const svg = el("svg", { viewBox: `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`, class: `map ${style}` });
+  const svg = el("svg", { viewBox: `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`, class: `map ${style === "dark" ? "modern dark" : style}` });
   el("rect", { width: MAP_WIDTH, height: MAP_HEIGHT, class: "sea" }, svg);
   el("path", { d: MAPS[style].neutral, class: "neutral" }, svg);
   return svg;
@@ -30,13 +31,13 @@ function mapSvg(style: MapStyle): SVGSVGElement {
 function coast(style: MapStyle, t: TerritoryId): string {
   const { path } = MAPS[style].territories[t];
   // In the original map, outer edges start by going right and holes never do.
-  return style === "modern" ? path : path.match(/M\d+ \d+h\d[^z]*z/g)!.join("");
+  return style !== "original" ? path : path.match(/M\d+ \d+h\d[^z]*z/g)!.join("");
 }
 
 /** A small, non-interactive picture of a map with sample owners. */
 export function thumbnail(style: MapStyle): SVGSVGElement {
   const svg = mapSvg(style);
-  if (style === "modern") el("path", { d: MAPS[style].lines, class: "lines" }, svg);
+  if (style !== "original") el("path", { d: MAPS[style].lines, class: "lines" }, svg);
   MAPS[style].territories.forEach((t, i) => el("path", { d: t.path, class: "territory", "data-owner": (i * 7) % 3 }, svg));
   if (style === "original") el("path", { d: MAPS[style].lines, class: "lines" }, svg);
   svg.setAttribute("aria-hidden", "true");
@@ -98,7 +99,7 @@ export class Board {
     const svg = mapSvg(style);
     svg.setAttribute("role", "group");
     svg.setAttribute("aria-label", "World map");
-    if (style === "modern") el("path", { d: art.lines, class: "lines" }, svg);
+    if (style !== "original") el("path", { d: art.lines, class: "lines" }, svg);
     this.shapes = art.territories.map((t, i) =>
       el("path", { d: t.path, class: "territory", "data-territory": i, tabindex: 0, role: "button" }, svg));
     if (style === "original") el("path", { d: art.lines, class: "lines" }, svg);
