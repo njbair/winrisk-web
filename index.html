@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>WinRisk</title>
   
-<link rel="stylesheet" crossorigin href="./index-sx35nv5r.css"><script type="module" crossorigin src="./index-j6efq960.js"></script></head>
+<link rel="stylesheet" crossorigin href="./index-bfy3xvcm.css"><script type="module" crossorigin src="./index-bk4tmdw7.js"></script></head>
 <body>
   <header>
     <h1>WinRisk</h1>
@@ -26,6 +26,7 @@
       </select>
     </label>
     <label><input id="show-cards" type="checkbox" checked> Show cards</label>
+    <button class="help-button" type="button">Help</button>
     <button id="end-game" type="button">End Game</button>
   </header>
 
@@ -36,6 +37,7 @@
       <div id="status" aria-live="polite">
         <p id="turn"></p>
         <p id="event"></p>
+        <p id="roll" class="spoken"></p>
         <p id="prompt"></p>
       </div>
       <div id="controls">
@@ -52,6 +54,7 @@
           <button id="resolve" type="button" title="Keep attacking until the territory falls or 1 army is left">Roll until resolved</button>
           <button id="next" type="button"></button>
         </div>
+        <div id="dice" aria-hidden="true" title="Dice are compared in pairs, highest first. Ties go to the defender. Losing dice are faded and unused dice are outlined."></div>
         <button id="undo" type="button" title="Take back the last armies you placed (Ctrl+Z or ⌘Z)">Undo</button>
       </div>
       <div id="info">
@@ -66,7 +69,7 @@
     <p>Risk is a trademark of Hasbro. This is an unofficial fan project, not affiliated with or endorsed by Hasbro.</p>
   </footer>
 
-  <dialog id="setup">
+  <dialog id="setup" closedby="none">
     <form method="dialog">
       <h2>WinRisk Setup</h2>
       <div id="seats"></div>
@@ -97,11 +100,61 @@
         </div>
         <p class="note">You can switch themes at any time during a game.</p>
       </fieldset>
-      <button class="primary">Start game</button>
+      <div class="buttons">
+        <button class="primary">Start game</button>
+        <button id="cancel-setup" type="button">Cancel</button>
+        <button class="help-button" type="button">Help</button>
+      </div>
     </form>
   </dialog>
 
-  <dialog id="message">
+  <dialog id="help" aria-label="How to play" closedby="any">
+    <div tabindex="0">
+      <h2>How to play</h2>
+      <p>Conquer all 42 territories to win.</p>
+
+      <h3>Setting up</h3>
+      <p>Players take turns claiming territories, then add their remaining armies one at a time.</p>
+
+      <h3>Your turn</h3>
+      <ol>
+        <li><strong>Reinforce.</strong> Place all your new armies: 1 for every 3 territories you own (at least 3), plus bonuses for whole continents and card sets.</li>
+        <li><strong>Attack</strong> as often as you like. Choose a territory with at least 2 armies, then an enemy territory next to it. Lines across the sea connect territories too.</li>
+        <li><strong>Move</strong> armies once, between two of your territories that are next to each other. This ends your turn. You can also end it without moving.</li>
+      </ol>
+
+      <h3>Battles</h3>
+      <p>The attacker rolls up to 3 dice and the defender up to 2. The highest dice are compared, then the second highest. The lower die in each pair loses an army, and the defender wins ties.</p>
+      <p>When you capture a territory, up to 3 armies move in. Click it again to send more, or click elsewhere to stop. At least 1 army always stays behind.</p>
+
+      <h3>Cards</h3>
+      <p>Capture a territory during your turn and you get a card at the end of it. Three of a kind, one of each kind, or any two cards with a wild make a set. Sets are traded for armies automatically, and later sets are worth more.</p>
+      <p>Knock out a player and you take their cards.</p>
+
+      <h3>Continent bonuses</h3>
+      <table>
+        <tr><th scope="row">Asia</th><td>7</td></tr>
+        <tr><th scope="row">North America</th><td>5</td></tr>
+        <tr><th scope="row">Europe</th><td>5</td></tr>
+        <tr><th scope="row">Africa</th><td>3</td></tr>
+        <tr><th scope="row">South America</th><td>2</td></tr>
+        <tr><th scope="row">Australia</th><td>2</td></tr>
+      </table>
+
+      <h3>Mouse and keyboard</h3>
+      <p>Click territories and use the buttons below the map, or use these shortcuts:</p>
+      <table>
+        <tr><th scope="row">Left click or <kbd>←</kbd></th><td>Place or move 1, or attack</td></tr>
+        <tr><th scope="row">Right click or <kbd>→</kbd></th><td>Place or move 5, or start a move</td></tr>
+        <tr><th scope="row">Middle click or <kbd>↑</kbd></th><td>Place or move 10, or end your turn</td></tr>
+        <tr><th scope="row"><kbd>Ctrl</kbd> or <kbd>⌘</kbd> + <kbd>Z</kbd></th><td>Undo placing armies</td></tr>
+      </table>
+      <p>The arrow keys act on the territory under the pointer.</p>
+    </div>
+    <form method="dialog"><button class="primary">Close</button></form>
+  </dialog>
+
+  <dialog id="message" closedby="none">
     <h2></h2>
     <p></p>
     <div class="buttons"></div>
