@@ -26,6 +26,13 @@ function mapSvg(style: MapStyle): SVGSVGElement {
   return svg;
 }
 
+/** A territory's shape without its lakes, which would show up as dots when outlined. */
+function coast(style: MapStyle, t: TerritoryId): string {
+  const { path } = MAPS[style].territories[t];
+  // In the original map, outer edges start by going right and holes never do.
+  return style === "modern" ? path : path.match(/M\d+ \d+h\d[^z]*z/g)!.join("");
+}
+
 /** A small, non-interactive picture of a map with sample owners. */
 export function thumbnail(style: MapStyle): SVGSVGElement {
   const svg = mapSvg(style);
@@ -113,7 +120,7 @@ export class Board {
     });
     this.marks.replaceChildren();
     const outline = (t: TerritoryId, kind: string) =>
-      el("path", { d: MAPS[this.style].territories[t].path, class: kind }, this.marks);
+      el("path", { d: coast(this.style, t), class: kind }, this.marks);
     for (const t of marks.targets) outline(t, "target");
     if (marks.from !== null) outline(marks.from, "from");
     if (marks.to !== null) outline(marks.to, "to");

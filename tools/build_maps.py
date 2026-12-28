@@ -75,25 +75,54 @@ adjacent = {int(m[0]): set(map(int, m[1].split(","))) for m in re.findall(r"^\| 
 assert len(adjacent) == 42
 
 
+def rings(t, cell):
+    """Outlines of a region as lattice points, with the region on the right."""
+    edges = collections.defaultdict(list)
+    for y in range(H):
+        for x in range(W):
+            if cell(x, y) != t:
+                continue
+            if cell(x, y - 1) != t: edges[x, y].append((x + 1, y))
+            if cell(x + 1, y) != t: edges[x + 1, y].append((x + 1, y + 1))
+            if cell(x, y + 1) != t: edges[x + 1, y + 1].append((x, y + 1))
+            if cell(x - 1, y) != t: edges[x, y + 1].append((x, y))
+    out = []
+    while edges:
+        start = next(iter(edges))
+        ring, p, heading = [start], start, None
+        while True:
+            options = edges[p]
+            if heading and len(options) > 1:  # corner touch: turn right to keep the pieces separate
+                right = (-heading[1], heading[0])
+                options.sort(key=lambda q: (q[0] - p[0], q[1] - p[1]) != right)
+            q = options.pop(0)
+            if not options:
+                del edges[p]
+            heading, p = (q[0] - p[0], q[1] - p[1]), q
+            if p == start:
+                break
+            ring.append(p)
+        out.append(ring)
+    return out
+
+
 # --- Original: exact pixels ---
 
 def pixel_path(inside):
-    """Rows of pixels, merged into rectangles where consecutive rows match."""
-    open_, out = {}, []
-    for y in range(VIEW_H + 1):
-        runs, x = set(), 0
-        while y < VIEW_H and x < W:
-            if inside(x, y):
-                start = x
-                while x < W and inside(x, y):
-                    x += 1
-                runs.add((start, x))
-            x += 1
-        for run in [r for r in open_ if r not in runs]:
-            top = open_.pop(run)
-            out.append(f"M{run[0]} {top}h{run[1] - run[0]}v{y - top}h{run[0] - run[1]}z")
-        for run in runs:
-            open_.setdefault(run, y)
+    """The outer edge (and any holes) of a set of pixels, so it can be outlined as well as filled.
+
+    Outer edges start at their top left corner going right. Holes never start going right;
+    src/ui/board.ts relies on this to tell them apart.
+    """
+    out = []
+    for ring in rings(1, lambda x, y: int(0 <= x < W and 0 <= y < VIEW_H and inside(x, y))):
+        n = len(ring)
+        corners = [p for i, p in enumerate(ring) if not ring[i - 1][0] == p[0] == ring[(i + 1) % n][0]
+                   and not ring[i - 1][1] == p[1] == ring[(i + 1) % n][1]]
+        d = f"M{corners[0][0]} {corners[0][1]}"
+        for (ax, ay), (bx, by) in zip(corners, corners[1:]):
+            d += f"h{bx - ax}" if ay == by else f"v{by - ay}"
+        out.append(d + "z")
     return "".join(out)
 
 
@@ -137,37 +166,6 @@ def cell(x, y):
 def is_junction(x, y):
     a, b, c, d = cell(x - 1, y - 1), cell(x, y - 1), cell(x - 1, y), cell(x, y)
     return len({a, b, c, d}) > 2 or (a == d and b == c and a != b)
-
-
-def rings(t):
-    """Outlines of a region as lattice points, with the region on the right."""
-    edges = collections.defaultdict(list)
-    for y in range(H):
-        for x in range(W):
-            if grid[y][x] != t:
-                continue
-            if cell(x, y - 1) != t: edges[x, y].append((x + 1, y))
-            if cell(x + 1, y) != t: edges[x + 1, y].append((x + 1, y + 1))
-            if cell(x, y + 1) != t: edges[x + 1, y + 1].append((x, y + 1))
-            if cell(x - 1, y) != t: edges[x, y + 1].append((x, y))
-    out = []
-    while edges:
-        start = next(iter(edges))
-        ring, p, heading = [start], start, None
-        while True:
-            options = edges[p]
-            if heading and len(options) > 1:  # corner touch: turn right to keep the pieces separate
-                right = (-heading[1], heading[0])
-                options.sort(key=lambda q: (q[0] - p[0], q[1] - p[1]) != right)
-            q = options.pop(0)
-            if not options:
-                del edges[p]
-            heading, p = (q[0] - p[0], q[1] - p[1]), q
-            if p == start:
-                break
-            ring.append(p)
-        out.append(ring)
-    return out
 
 
 def simplify(line, tolerance):
@@ -240,7 +238,7 @@ def number(v):
 
 def curve_path(t):
     out = []
-    for ring in rings(t):
+    for ring in rings(t, cell):
         if len(ring) >= 8:
             out.append("M" + "L".join(f"{number(x)} {number(y)}" for x, y in smooth_ring(ring)) + "z")
     return "".join(out)
