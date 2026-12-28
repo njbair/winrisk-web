@@ -23,11 +23,8 @@
       <ol id="players"></ol>
       <div id="status" aria-live="polite">
         <p id="turn"></p>
-        <p id="event"></p>
-        <p id="roll" class="spoken"></p>
         <p id="prompt"></p>
       </div>
-      <div id="dice" class="dice" aria-hidden="true" title="Dice are compared in pairs, highest first. Ties go to the defender. Losing dice are faded and unused dice are outlined."></div>
       <div id="controls">
         <div>
           <div id="intent" class="segmented" role="group" aria-label="Click to">
@@ -43,6 +40,10 @@
           <button id="next" type="button"></button>
         </div>
         <button id="undo" type="button" title="Take back the last armies you placed (Ctrl+Z or ⌘Z)">Undo</button>
+      </div>
+      <div id="history">
+        <ol id="log" role="log" aria-label="Game log" tabindex="0"></ol>
+        <button id="log-size" type="button" aria-expanded="false" aria-controls="log">Show more</button>
       </div>
       <div id="info">
         <p id="hover"></p>
@@ -148,7 +149,7 @@
           </ol>
 
           <h3>Battles</h3>
-          <p>The attacker rolls up to 3 dice and the defender up to 2. The highest dice are compared, then the second highest. The lower die in each pair loses an army, and the defender wins ties.</p>
+          <p>The attacker rolls up to 3 dice and the defender up to 2. The highest dice are compared, then the second highest. The lower die in each pair loses an army, and the defender wins ties. The log shows the dice in these pairs, the attacker's first, with the losing die faded.</p>
           <p>When you capture a territory, up to 3 armies move in. Click it again to send more, or click elsewhere to stop. At least 1 army always stays behind.</p>
 
           <h3>Cards</h3>

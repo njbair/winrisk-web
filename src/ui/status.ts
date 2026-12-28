@@ -1,60 +1,55 @@
 // Status messages, using the original's wording. See WINRISK-SPEC.md section 12.
-import { setValue, territoriesOf, type GameState, type PlayerId, type TerritoryId } from "../engine/index.ts";
+import { setValue, territoriesOf, type GameState } from "../engine/index.ts";
+import type { Entry, RollEntry } from "./log.ts";
 
 const name = (s: GameState, t: number | null) => (t === null ? "" : territoriesOf(s)[t].name);
 
-/** What just happened, or null if nothing worth reporting did. */
-export function describeEvent(before: GameState, after: GameState): string | null {
-  if (after.lastRoll === before.lastRoll || !after.lastRoll) return null;
-  const totals = before.phase === "BATTLE_RESULT" ? ` ${describeTotals(before, after)}` : "";
-  const captured = after.territories.findIndex((t, i) => t.owner !== before.territories[i].owner);
-  if (captured >= 0) {
-    const loser = before.territories[captured].owner!;
-    const eliminated = !after.territories.some((t) => t.owner === loser);
-    return `${name(after, captured)} was conquered.${eliminated ? ` ${after.config.players[loser].name} is out of the game.` : ""}${totals}`;
+const count = (n: number) => `${n} ${n === 1 ? "army" : "armies"}`;
+
+/** A log entry in words. */
+export function describeEntry(s: GameState, e: Entry): string {
+  switch (e.kind) {
+    case "turn": return `Turn ${e.number}: ${s.config.players[e.player].name}`;
+    case "trade": return `Traded cards for ${count(e.armies)}.`;
+    case "place": {
+      const placed = Object.entries(e.armies);
+      const total = placed.reduce((sum, [, n]) => sum + n, 0);
+      if (placed.length === 1) return `Placed ${count(total)} in ${name(s, Number(placed[0][0]))}.`;
+      return `Placed ${count(total)}: ${placed.map(([t, n]) => `${name(s, Number(t))} ${n}`).join(", ")}.`;
+    }
+    case "battle": return `${name(s, e.from)} attacks ${name(s, e.to)}.`;
+    case "roll": return describeRoll(s, e);
+    case "move": return `Moved ${count(e.armies)} from ${name(s, e.from)} to ${name(s, e.to)}.`;
   }
-  if (totals) return `The attack ran out of armies.${totals}`;
-  const { attackerLosses, defenderLosses } = after.lastRoll;
-  if (attackerLosses && defenderLosses) return "Both sides lose 1 army.";
-  const lost = attackerLosses || defenderLosses;
-  return `${attackerLosses ? "Attacker" : "Defender"} loses ${lost} ${lost === 1 ? "army" : "armies"}.`;
 }
 
-/** Both sides' losses over a repeated attack, which only humans make. */
-function describeTotals(before: GameState, after: GameState): string {
-  const from = before.from!;
-  const to = before.to!;
-  const captured = after.territories[to].owner === before.currentPlayer;
-  const left = after.territories[from].armies + (captured ? after.territories[to].armies : 0);
-  const attacker = before.territories[from].armies - left;
-  const defender = before.territories[to].armies - (captured ? 0 : after.territories[to].armies);
-  return `You lost ${attacker}, they lost ${defender}.`;
+function describeRoll(s: GameState, e: RollEntry): string {
+  const [attacker, defender] = e.losses;
+  // Only humans repeat an attack.
+  const totals = e.repeated ? ` You lost ${attacker}, they lost ${defender}.` : "";
+  if (e.conquered) {
+    return `${name(s, e.to)} was conquered.${e.eliminated ? ` ${s.config.players[e.defender].name} is out of the game.` : ""}${totals}`;
+  }
+  if (totals) return `The attack ran out of armies.${totals}`;
+  if (attacker && defender) return "Both sides lose 1 army.";
+  return `${attacker ? "Attacker" : "Defender"} loses ${count(attacker || defender)}.`;
 }
 
 export interface Die { value: number; result: "won" | "lost" | "unused" }
-export interface DiceRow { player: PlayerId; name: string; dice: Die[] }
 
-/** The roll just made against `target`: the attacker's dice, then the defender's, both highest first so
- *  that the dice compared line up. Null without a new roll, and in authentic mode, where the dice may
- *  not explain the result (Q1). */
-export function pairDice(before: GameState, after: GameState, target: TerritoryId): [DiceRow, DiceRow] | null {
-  const roll = after.lastRoll;
-  if (!roll || roll === before.lastRoll || after.config.mode === "authentic") return null;
-  const [attacker, defender] = [roll.attacker, roll.defender].map((dice) => dice.toSorted((a, b) => b - a));
-  const row = (player: PlayerId, dice: number[], against: number[], wins: (mine: number, theirs: number) => boolean): DiceRow => ({
-    player,
-    name: after.config.players[player].name,
-    dice: dice.map((value, i) => ({ value, result: i >= against.length ? "unused" : wins(value, against[i]) ? "won" : "lost" })),
-  });
-  return [
-    row(before.currentPlayer, attacker, defender, (a, d) => a > d),
-    row(before.territories[target].owner!, defender, attacker, (d, a) => d >= a),
-  ];
+/** The attacker's dice, then the defender's, both highest first so that the dice compared line up. */
+export function pairDice([attacker, defender]: [number[], number[]]): [Die[], Die[]] {
+  const [a, d] = [attacker, defender].map((dice) => dice.toSorted((x, y) => y - x));
+  const judge = (dice: number[], against: number[], wins: (mine: number, theirs: number) => boolean): Die[] =>
+    dice.map((value, i) => ({ value, result: i >= against.length ? "unused" : wins(value, against[i]) ? "won" : "lost" }));
+  return [judge(a, d, (mine, theirs) => mine > theirs), judge(d, a, (mine, theirs) => mine >= theirs)];
 }
 
 /** The dice in words, for screen readers. */
-export function describeDice(rows: DiceRow[]): string {
-  return rows.map(({ name, dice }) => `${name} rolled ${dice.map((d) => d.value).join(", ")}.`).join(" ");
+export function describeDice(s: GameState, e: RollEntry): string {
+  if (!e.dice) return "";
+  return pairDice(e.dice).map((dice, i) =>
+    `${s.config.players[i ? e.defender : e.attacker].name} rolled ${dice.map((d) => d.value).join(", ")}.`).join(" ");
 }
 
 const CARD_NAMES = ["infantry", "cavalry", "artillery", "wild"];

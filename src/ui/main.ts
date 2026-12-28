@@ -5,7 +5,8 @@ import {
 } from "../engine/index.ts";
 import { Board, MAPS, thumbnail, type MapStyle, type Marks, type Press } from "./board.ts";
 import { drawDie, playerIcon } from "./icons.ts";
-import { describeCards, describeDice, describeEvent, pairDice, prompt, type DiceRow } from "./status.ts";
+import { numberTurns, record, type Entry } from "./log.ts";
+import { describeCards, describeDice, describeEntry, pairDice, prompt } from "./status.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
 
@@ -36,9 +37,7 @@ function save(key: string, value: unknown): void {
 
 let game: GameState | null = null;
 let rng = new SeededRng(0);
-let event = "";
-/** The dice behind `event`. */
-let dice: DiceRow[] | null = null;
+let log: readonly Entry[] = [];
 let intent: "attackFrom" | "moveFrom" = "attackFrom";
 let amount: Amount = 1;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -51,15 +50,7 @@ function act(action: Action): boolean {
   if (!game) return false;
   const next = applyAction(game, action, rng);
   if (next === game) return false;
-  const news = describeEvent(game, next);
-  if (news) {
-    event = news;
-    // After a repeated attack, the last roll alone would not explain the losses.
-    dice = action.type === "select" && action.territory !== null ? pairDice(game, next, action.territory) : null;
-  } else if (next.currentPlayer !== game.currentPlayer) {
-    event = "";
-    dice = null;
-  }
+  log = record(log, game, action, next);
   if (next.currentPlayer !== game.currentPlayer) intent = "attackFrom";
   game = next;
   return true;
@@ -72,17 +63,17 @@ function update(): void {
     save(SAVE_KEY, null);
     return;
   }
-  save(SAVE_KEY, { game, seed: rng.state });
+  save(SAVE_KEY, { game, seed: rng.state, log });
   if (game.paused) askToKeepWatching();
   else if (isComputerTurn(game)) scheduleComputer();
 }
 
-function start(state: GameState, generator: SeededRng): void {
+function start(state: GameState, generator: SeededRng, history: readonly Entry[] = []): void {
   game = state;
   drawBoard();
   rng = generator;
-  event = "";
-  dice = null;
+  log = history;
+  following = true;
   intent = "attackFrom";
   amount = 1;
   update();
@@ -282,16 +273,12 @@ function render(): void {
   $("#cards").textContent = cardsShown() && s.phase !== "GAME_OVER" ? describeCards(s, mine) : "";
 
   $("#turn").textContent = winner !== null ? `${winner} Has Conquered The World!` : s.phase === "GAME_OVER" ? "" : `It is ${s.config.players[s.currentPlayer].name}'s turn.`;
-  $("#event").textContent = event;
-  $("#roll").textContent = dice ? describeDice(dice) : "";
+  renderLog();
   $("#prompt").textContent = mine ? prompt(s) : "";
 
   $("#intent").hidden = !(mine && s.phase === "CHOOSE_ACTION");
   $("#amounts").hidden = !(mine && ["REINFORCE", "MOVE_TARGET", "MOVE_MORE", "ADVANCE"].includes(s.phase));
   $("#undo").hidden = !(mine && canUndo(s));
-  // Undo needs the room more: it only shows once new armies have been placed.
-  $("#dice").hidden = !dice || !$("#undo").hidden;
-  $("#dice").replaceChildren(...(dice ?? []).map(rowOfDice));
   $("#resolve").hidden = !(mine && canAttackAgain(s));
   $("#next").hidden = !(mine && NEXT_LABEL[s.phase]);
   $("#next").textContent = NEXT_LABEL[s.phase] ?? "";
@@ -305,14 +292,79 @@ function levelOf(s: GameState, seat: Seat): Level {
   return s.config.mode === "authentic" ? "normal" : seat.level ?? "normal";
 }
 
-function rowOfDice({ player, name, dice }: DiceRow): HTMLElement {
-  const row = document.createElement("div");
-  row.dataset.owner = String(player);
-  const who = document.createElement("span");
-  who.textContent = name;
-  row.append(who, ...dice.map(drawDie));
-  return row;
+// --- Log ---
+
+const logList = $<HTMLOListElement>("#log");
+/** The entries on the page. Only changes are drawn, so that screen readers read each entry once. */
+let drawnLog: readonly Entry[] = [];
+
+function renderLog(): void {
+  if (log === drawnLog || !game) return;
+  // Older entries drop out at the start. Another game replaces them all.
+  const start = log.length ? drawnLog.indexOf(log[0]) : -1;
+  const kept = start < 0 ? [] : drawnLog.slice(start);
+  while (logList.childElementCount > kept.length) logList.firstElementChild!.remove();
+  log.forEach((entry, i) => {
+    if (entry === kept[i]) return;
+    const line = drawEntry(game!, entry);
+    if (i < logList.childElementCount) logList.children[i].replaceWith(line);
+    else logList.append(line);
+  });
+  while (logList.childElementCount > log.length) logList.lastElementChild!.remove();
+  drawnLog = log;
+  followLog();
 }
+
+/** One line. A roll ends with its dice, in the pairs that were compared, the attacker's first. */
+function drawEntry(s: GameState, entry: Entry): HTMLElement {
+  const line = document.createElement("li");
+  line.className = entry.kind;
+  line.append(describeEntry(s, entry));
+  if (entry.kind === "turn") line.dataset.owner = String(entry.player);
+  if (entry.kind !== "roll" || !entry.dice) return line;
+  const span = (className: string, ...content: (Node | string)[]) => {
+    const e = document.createElement("span");
+    e.className = className;
+    e.append(...content);
+    return e;
+  };
+  const rows = pairDice(entry.dice);
+  const pairs = Array.from({ length: Math.max(...rows.map((row) => row.length)) }, (_, i) =>
+    span("pair", ...rows.flatMap((row, side) => {
+      if (!row[i]) return [];
+      const die = drawDie(row[i]);
+      die.setAttribute("data-owner", String(side ? entry.defender : entry.attacker));
+      return [die];
+    })));
+  const dice = span("dice", ...pairs);
+  dice.ariaHidden = "true";
+  dice.title = "The dice that were compared, the attacker's first. Ties go to the defender. Losing dice are faded and unused dice are outlined.";
+  line.append(" ", dice, span("spoken", describeDice(s, entry)));
+  return line;
+}
+
+/** The log stays at its newest entry, unless the player has scrolled up to read. */
+let following = true;
+let logHeight = 0;
+
+function followLog(): void {
+  if (following) logList.scrollTop = logList.scrollHeight;
+}
+
+logList.addEventListener("scroll", () => {
+  // Changes of size scroll too, but not on purpose.
+  if (logList.clientHeight === logHeight) following = logList.scrollTop + logHeight > logList.scrollHeight - 12;
+});
+new ResizeObserver(() => {
+  logHeight = logList.clientHeight;
+  followLog();
+}).observe(logList);
+
+$("#log-size").addEventListener("click", () => {
+  const whole = logList.classList.toggle("whole");
+  $("#log-size").ariaExpanded = String(whole);
+  $("#log-size").textContent = whole ? "Show less" : "Show more";
+});
 
 /** Face-down cards: everyone may see how many a player holds, but not which. */
 function handOf(cards: number[]): HTMLElement {
@@ -605,10 +657,10 @@ $("#version").textContent = `Version ${pkg.version}`;
 
 const savedMap = load<MapStyle>(MAP_KEY);
 setMap(savedMap && Object.hasOwn(MAPS, savedMap) ? savedMap : "original");
-const saved = load<{ game: GameState; seed: number }>(SAVE_KEY);
+const saved = load<{ game: GameState; seed: number; log?: Entry[] }>(SAVE_KEY);
 if (saved) {
   try {
-    start(saved.game, new SeededRng(saved.seed));
+    start(saved.game, new SeededRng(saved.seed), numberTurns(saved.log ?? []));
   } catch {
     // The save is damaged or incomplete. Open without a game, as if there were none.
     clearTimeout(timer);
