@@ -138,7 +138,7 @@ main { width: 100%; margin: 0 auto; padding: 0 16px 16px; }
 #status { grid-area: status; }
 #controls { grid-area: controls; }
 #history { grid-area: history; }
-#cards { grid-area: cards; color: var(--muted); }
+#cards { grid-area: cards; padding: 0 6px; color: var(--muted); font-size: 13px; }
 #cards:empty { display: none; }
 #settings { grid-area: settings; display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--muted); }
 #settings label { display: grid; grid-template-columns: 8.5em 1fr; align-items: center; }
@@ -150,7 +150,7 @@ main { width: 100%; margin: 0 auto; padding: 0 16px 16px; }
 #players span { color: var(--muted); font-variant-numeric: tabular-nums; }
 .with-cards #players li { grid-template-columns: 24px 6em auto 1fr; }
 /* Card backs, overlapping like a hand. The width fits 5, so the row does not shift as hands grow. */
-#players .hand { display: flex; min-width: 30px; justify-self: end; }
+#players .hand { display: flex; justify-content: end; min-width: 30px; justify-self: end; }
 .hand i { width: 10px; height: 14px; background: var(--field); border: 1px solid var(--ink); border-radius: 1px; }
 .hand i + i { margin-left: -5px; }
 #players .current { background: var(--accent); }
@@ -267,7 +267,7 @@ fieldset label { display: block; padding: 3px 0; }
   #panel {
     gap: 12px; padding: 12px; background: var(--panel);
     border: var(--edge); border-color: var(--edge-in); border-radius: var(--radius);
-    grid-template: "players" auto "status" auto "controls" auto "history" minmax(96px, 1fr) "cards" auto "settings" auto / 100%;
+    grid-template: "players" auto "cards" auto "status" auto "controls" auto "history" minmax(96px, 1fr) "settings" auto / 100%;
   }
   /* Two lines per player, with the cards at the end. */
   #players li, .with-cards #players li { grid-template-columns: 24px 1fr auto; gap: 0 8px; padding: 3px 6px; }
@@ -275,6 +275,8 @@ fieldset label { display: block; padding: 3px 0; }
   #players span { grid-area: 2 / 2; }
   #players .hand { grid-area: 1 / 3 / 3; align-self: center; }
   #status { min-height: 5.6em; }
+  /* Always two lines, so that the buttons below stay put when a hand is shown. */
+  #cards { min-height: 2.8em; margin-top: -6px; }
   /* The log takes the height that is left, and does not ask for more. */
   #history { display: grid; grid-template-rows: 100%; align-self: stretch; contain: size; }
   #log-size { display: none; }
