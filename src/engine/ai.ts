@@ -1,4 +1,6 @@
-// The original computer player. See WINRISK-SPEC.md section 9.
+// The original computer player, which is also Normal. See WINRISK-SPEC.md section 9.
+import { chooseEasyAction } from "./ai-easy.ts";
+import { chooseHardAction } from "./ai-hard.ts";
 import { areAdjacent, TERRITORIES, territoriesOf } from "./map.ts";
 import { isFull, missing, PLAYERS } from "./queries.ts";
 import { pick, type Rng } from "./rng.ts";
@@ -9,8 +11,15 @@ const ALL: readonly TerritoryId[] = TERRITORIES.map((_, i) => i);
 /** Score for blocking a continent, indexed like CONTINENTS. */
 const BLOCK_SCORES = [8, 4, 8, 6, 10, 4];
 
-/** The computer's next action for the current player. */
+/** The computer's next action for the current player, at that player's level. */
 export function chooseComputerAction(s: GameState, rng: Rng): Action {
+  const { level } = s.config.players[s.currentPlayer];
+  if (s.config.mode === "standard" && level === "easy") return chooseEasyAction(s, rng);
+  if (s.config.mode === "standard" && level === "hard") return chooseHardAction(s, rng);
+  return chooseNormalAction(s, rng);
+}
+
+function chooseNormalAction(s: GameState, rng: Rng): Action {
   switch (s.phase) {
     case "CLAIM":
       return select(claimTarget(s, rng));

@@ -133,7 +133,9 @@ main { width: 100%; max-width: calc((100vh - 230px) * 640 / 436); min-width: min
 #players .out { text-decoration: line-through; }
 #status { min-height: 5.6em; }
 #turn { font-weight: 600; }
-#controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+/* Undo has its own row, so that it never squeezes the status text. */
+#controls { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+#controls > div { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .segmented { display: flex; }
 .segmented button { min-width: 40px; }
 #info { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 24px; color: var(--muted); }
@@ -165,7 +167,7 @@ fieldset label { display: block; padding: 3px 0; }
   header { padding: 8px; }
   main { padding: 0 8px 12px; }
   #panel { grid-template-columns: 1fr; }
-  #controls { justify-content: flex-start; order: -1; }
+  #controls { flex-flow: row wrap; order: -1; }
   #status { order: -2; min-height: 7em; }
   .map-cards { grid-template-columns: 1fr 1fr; }
 }

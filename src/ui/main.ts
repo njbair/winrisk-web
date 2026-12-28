@@ -1,7 +1,7 @@
 import pkg from "../../package.json" with { type: "json" };
 import {
-  applyAction, areAdjacent, canAttackAgain, chooseComputerAction, CONTINENTS, defaultConfig, isComputerTurn, isFull, newGame, SeededRng, TERRITORIES, territoriesOf,
-  type Action, type Amount, type GameConfig, type GameState, type TerritoryId, type WorldMap,
+  applyAction, areAdjacent, canAttackAgain, canUndo, chooseComputerAction, CONTINENTS, defaultConfig, isComputerTurn, isFull, newGame, SeededRng, TERRITORIES, territoriesOf,
+  type Action, type Amount, type GameConfig, type GameState, type Level, type Seat, type TerritoryId, type WorldMap,
 } from "../engine/index.ts";
 import { Board, MAPS, thumbnail, type MapStyle, type Marks, type Press } from "./board.ts";
 import { describeCards, describeDice, describeEvent, prompt } from "./status.ts";
@@ -98,7 +98,8 @@ function computerStep(): void {
   // Large stacks move several armies per step, so a turn never drags on.
   const waiting = phase === "REINFORCE" ? game.players[currentPlayer].pool
     : phase === "ADVANCE" || phase === "MOVE_MORE" ? game.territories[game.from!].armies : 1;
-  for (let i = Math.ceil(waiting / 20); i > 0 && game.phase === phase && game.currentPlayer === currentPlayer && !game.paused; i--) {
+  const stop = performance.now() + 60; // keeps the page responsive while Hard thinks
+  for (let i = Math.ceil(waiting / 20); i > 0 && performance.now() < stop && game.phase === phase && game.currentPlayer === currentPlayer && !game.paused; i--) {
     act(chooseComputerAction(game, rng));
   }
   update();
@@ -120,7 +121,17 @@ function actionFor(s: GameState, territory: TerritoryId | null, button: Press): 
   return { type: "select", territory, amount: button === "middle" ? 10 : button === "right" ? 5 : amount };
 }
 
+function undo(): void {
+  if (game && !isComputerTurn(game) && act({ type: "undo" })) update();
+}
+
+$("#undo").addEventListener("click", undo);
+
 document.addEventListener("keydown", (e) => {
+  if (e.key.toLowerCase() === "z" && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && !document.querySelector("dialog[open]")) {
+    e.preventDefault();
+    return undo();
+  }
   const button = ({ ArrowLeft: "left", ArrowUp: "middle", ArrowRight: "right" } as const)[e.key as "ArrowLeft"];
   if (!button || document.querySelector("dialog[open]") || (e.target as Element).closest("select, input")) return;
   e.preventDefault();
@@ -220,6 +231,7 @@ function render(): void {
 
   $("#intent").hidden = !(mine && s.phase === "CHOOSE_ACTION");
   $("#amounts").hidden = !(mine && ["REINFORCE", "MOVE_TARGET", "MOVE_MORE", "ADVANCE"].includes(s.phase));
+  $("#undo").hidden = !(mine && canUndo(s));
   $("#resolve").hidden = !(mine && canAttackAgain(s));
   $("#next").hidden = !(mine && NEXT_LABEL[s.phase]);
   $("#next").textContent = NEXT_LABEL[s.phase] ?? "";
@@ -331,8 +343,9 @@ function openSetup(): void {
     Object.assign(name, { name: `name${p}`, value: seat.name, maxLength: 10, required: true, ariaLabel: `Player ${p + 1} name` });
     const kind = document.createElement("select");
     Object.assign(kind, { name: `kind${p}`, ariaLabel: `Player ${p + 1} is played by` });
-    kind.append(new Option("Human", "human"), new Option("Computer", "computer"));
-    kind.value = seat.kind;
+    kind.append(new Option("Human", "human"), new Option("Easy computer", "easy"), new Option("Normal computer", "normal"),
+      new Option("Hard computer", "hard"));
+    kind.value = seat.kind === "human" ? "human" : seat.level ?? "normal";
     row.append(name, kind);
     return row;
   }));
@@ -342,20 +355,38 @@ function openSetup(): void {
   (field("mode") as RadioNodeList).value = config.mode;
   (field("world") as RadioNodeList).value = config.map ?? "winrisk";
   (field("map") as RadioNodeList).value = document.documentElement.dataset.map!;
+  offerLevels();
   setup.showModal();
+}
+
+/** Authentic mode has only the original computer player. Choices it rules out come back with Standard. */
+function offerLevels(): void {
+  const authentic = (form.elements.namedItem("mode") as RadioNodeList).value === "authentic";
+  for (const kind of document.querySelectorAll<HTMLSelectElement>("#seats select")) {
+    for (const option of kind.options) option.disabled = authentic && (option.value === "easy" || option.value === "hard");
+    if (authentic && kind.selectedOptions[0].disabled) {
+      kind.dataset.standard = kind.value;
+      kind.value = "normal";
+    } else if (!authentic && kind.dataset.standard) {
+      if (kind.value === "normal") kind.value = kind.dataset.standard;
+      delete kind.dataset.standard;
+    }
+  }
 }
 
 form.addEventListener("change", (e) => {
   const input = e.target as HTMLInputElement;
   if (input.name === "map") setMap(input.value as MapStyle);
+  if (input.name === "mode") offerLevels();
 });
 
 form.addEventListener("submit", () => {
   const data = new FormData(form);
-  const seat = (p: number) => ({
-    name: String(data.get(`name${p}`)).trim() || `Player${p + 1}`,
-    kind: data.get(`kind${p}`) as "human" | "computer",
-  });
+  const seat = (p: number): Seat => {
+    const name = String(data.get(`name${p}`)).trim() || `Player${p + 1}`;
+    const kind = data.get(`kind${p}`) as "human" | Level;
+    return kind === "human" ? { name, kind } : { name, kind: "computer", level: kind };
+  };
   const config: GameConfig = {
     players: [seat(0), seat(1), seat(2)],
     lowerCardSetValues: data.has("lower"),

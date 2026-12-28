@@ -37,7 +37,11 @@ interface GameConfig {
   mode: "standard" | "authentic";    // default "standard"; section 10
   map?: "winrisk" | "traditional";   // default "winrisk"; section 3.3
 }
-interface Seat { name: string; kind: "human" | "computer" }  // name: max 10 characters
+interface Seat {
+  name: string;                        // max 10 characters
+  kind: "human" | "computer";
+  level?: "easy" | "normal" | "hard";  // computers only, default "normal"; section 9
+}
 ```
 
 - Defaults: seat 0 is human, seats 1 and 2 are computers, named `Player1`, `Player2`, `Player3`. [X]
@@ -45,7 +49,8 @@ interface Seat { name: string; kind: "human" | "computer" }  // name: max 10 cha
 - Any mix is valid, including three computers. [H]
 - **Mode**: `standard` fixes three bugs in the original; `authentic` reproduces them. Everything else is identical. [D]
 - **Map**: `winrisk` is the original's map; `traditional` uses the board game's names and links. A saved game without this field is on the WinRisk map. [D]
-- Both options [X], the mode and the map [D] are locked once a game starts. The mode and map are saved with the game and shown during play.
+- **Level**: each computer has its own. Authentic mode offers only `normal` and ignores any other value. [D]
+- Both options [X], the levels, the mode and the map [D] are locked once a game starts. The mode and map are saved with the game and shown during play.
 - **End Game** is available at any time during a game, including during computer turns. It returns to setup with no winner. [X]
 
 ## 3. Map
@@ -158,6 +163,7 @@ interface GameState {
   lastRoll: { attacker: number[]; defender: number[];
               attackerLosses: number; defenderLosses: number } | null;
   winner: PlayerId | null;                 // null in GAME_OVER means ended early
+  placements?: { territory: TerritoryId; armies: number; pool: number }[];  // for undo, section 14
   unattendedTurns: number;                 // section 10.4
   paused: boolean;                         // section 10.4
 }
@@ -315,7 +321,9 @@ Increment `setsTraded`; let `n` be the new value.
 
 ## 9. Computer player [X]
 
-The original has a single AI with no difficulty levels. It uses only visible information and makes one choice at a time, always with 1-army inputs. Add a short delay per action so people can follow. [D]
+The original has a single AI with no difficulty levels. Sections 9.1 and 9.2 describe it, and it is the **Normal** level here. Easy (9.3) and Hard (9.4) are additions for standard mode. Every level uses the same dice and armies and only what all players can see: owners, armies and how many cards each player holds. [D]
+
+The original uses only visible information and makes one choice at a time, always with 1-army inputs. Add a short delay per action so people can follow. [D]
 
 All selections take the highest score and break ties uniformly at random. `NONE` is −1000.
 
@@ -380,6 +388,44 @@ This runs again after every roll. The AI may attack while outnumbered.
 - Standard: `threat(to) > threat(from)`
 - Authentic: `threat(from) > threat(to)` (Q3)
 
+### 9.3 Easy [D]
+
+Easy picks at random where the original scores:
+
+- **Claim**: any free territory. **Deploy and reinforce**: any own territory with an enemy neighbour, 1 army at a time.
+- **Attack**: before each roll it stops with 4% probability. Otherwise it attacks from a random territory with at least 2 armies to a random enemy neighbour that has no more armies than it does. It stops when there is none.
+- **Advance**: everything if the source has no enemy neighbour left, otherwise until the two are about even.
+- **Move**: all armies of a random territory without enemy neighbours, to a neighbour that has one if possible.
+
+### 9.4 Hard [D]
+
+Hard scores whole positions and picks the action with the best expected score. The score is its share of all three players' strength, where strength is:
+
+- the player's armies, plus
+- 4 turns of income: territories, plus continent bonuses weighed by how likely each continent is to survive the strongest neighbouring enemies, and a little for partly owned ones, plus
+- cards held, each worth a third of the next set. A capture this turn counts as a card.
+
+A small bonus for armies near the enemy brings stacks forward without ever outweighing a win.
+
+- **Claim**: prefers continents that are easy to hold, territories next to its own, and denying an opponent a nearly complete continent.
+- **Deploy and reinforce**: tries the whole pool on each border territory followed by the best attack from there, and picks the best.
+- **Attack**: plans up to 9 captures by one stack, using exact odds of fighting each battle to the end, and counts an eliminated player's cards. It attacks only if the plan improves its score, and plans again after every roll.
+- **Advance and move**: moves everything or nothing, whichever scores better.
+
+### 9.5 Measured strength [D]
+
+One player of the level against two Normal ones, taking each seat in turn. By chance each would win 33%.
+
+| Level | Options | Games | Won |
+|---|---|---:|---:|
+| Easy | none | 1000 | 2% |
+| Easy | Traditional map | 500 | 2% |
+| Hard | none | 217 | 75% |
+| Hard | 12-army limit | 159 | 81% |
+| Hard | Traditional map | 109 | 83% |
+
+All of these games finished within 400 turns. So did 44 games between three Hard players and 799 of 800 between three Easy ones.
+
 ## 10. Standard and authentic modes
 
 ### 10.1 Differences
@@ -413,7 +459,7 @@ The attacker's second die can never beat `a1`, so the defender always wins the s
 
 ### 10.3 Presentation [D]
 
-- Setup offers **Standard** (default) and **Authentic**, described as: "Plays like the 1992 original, including its bugs. Defenders are stronger, and computer-only games may never finish."
+- Setup offers **Standard** (default) and **Authentic**, described as: "Plays like the 1992 original, including its bugs. Defenders are stronger, computer-only games may never finish, and computers play only at Normal."
 - In authentic mode show only the loss messages from section 12, as the original did, not the dice. Dice shown under Q1 would appear to contradict the result.
 - Do not reproduce 16-bit integer limits or 1992 timing.
 
@@ -495,6 +541,8 @@ Original text, for the status area (`%s` is a name, `%i` a number):
 18. With **Show cards** on, the text names the current human's cards and the next set's value, and on a computer's turn only the value.
 19. The Traditional map matches section 3.3, is symmetric and has 83 links. Attacks follow the chosen map, computers finish games on it, and a saved game without a map uses the WinRisk one.
 20. In every theme, each drawing's names and shapes cover all 42 territories, and only territories that touch a changed border or name are drawn differently.
+21. **Undo** restores exactly the state before each reinforcement click, including after the last army and with armies lost to the limit. It is refused once the player attacks, moves or passes, during setup, and for computers.
+22. Easy, Normal and Hard finish computer-only games. One Hard player beats two Normal ones more often than chance, and one Easy player less often. Authentic mode plays the same whatever the level. Hard does not depend on which card types opponents hold.
 
 ## 14. Themes and interface [D]
 
@@ -503,12 +551,13 @@ Original text, for the status area (`%s` is a name, `%i` a number):
 - Every theme draws both maps (section 3.3). On the Traditional map China reaches up to Ural and Siberia, between Ural and Mongolia. The Parchment picture already shows this. For the Original and Modern themes the western tip of Mongolia becomes China; the Original theme is then no longer pixel for pixel there. The pictures in setup always show the WinRisk map.
 - Yamal-Nemets and China touch at a point on the Original and Modern maps but are not linked on the WinRisk map. On Parchment, Mongolia reaches between them. Valid targets are outlined when choosing one.
 - **Roll until resolved** appears beside Continue after a human's roll that leaves the source at least 2 armies. It repeats the same attack at once until the territory is captured or the source has 1 army, then reports both sides' losses. Each roll follows section 7 and the chosen mode, exactly as if selected by hand. There is no way to stop partway, and computers do not use it.
+- **Undo** (button, Ctrl+Z or ⌘Z) takes back a human's reinforcement clicks, latest first and one whole click at a time, back to the start of the current batch of armies. It still works after the last army is placed. Attacking, moving or passing makes the placements final, even if the target choice is then cancelled. An elimination that brings new armies starts a new batch. Armies lost to the 12-army limit come back. Setup placements, dice, moves and card trades cannot be undone, and computers do not use it. Each click stores the territory's armies and the pool before it, saved with the game.
 - **Show cards**, a toolbar option that is on by default and remembered, adds a face-down card per card held to each player's row, the current human's own hand by type, and the value of the next set traded. Other players' card types are never shown, and no hand is shown on a computer's turn. Cards of eliminated players are left out (Q2). It changes only the display.
 - The game and its random state are saved in the browser after every action and resume on reload.
 
 ## 15. Suggested additions, not in the original
 
-Leave these out of the first version unless wanted: undo during reinforcement, AI difficulty levels, and saved games.
+Leave these out of the first version unless wanted: saved games.
 
 ## 16. Versions [D]
 

@@ -37,6 +37,11 @@ export function canAttackAgain(s: GameState): boolean {
   return s.phase === "BATTLE_RESULT" && s.territories[s.from!].armies > 1;
 }
 
+/** True while the last reinforcement can still be taken back. */
+export function canUndo(s: GameState): boolean {
+  return !s.paused && (s.phase === "REINFORCE" || s.phase === "CHOOSE_ACTION") && !!s.placements?.length;
+}
+
 /** False once every human has been eliminated, or if there never was one. */
 export function humansRemain(s: GameState): boolean {
   return PLAYERS.some((p) =>

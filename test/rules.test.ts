@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { drawCard, setValue, tradeAllSets } from "../src/engine/cards.ts";
 import { resolveRoll } from "../src/engine/combat.ts";
-import { applyAction, canAttackAgain, chooseComputerAction as chooseComputer, CONTINENTS, newGame, reinforcements, SeededRng, TERRITORIES, territoriesOf, type Mode } from "../src/engine/index.ts";
+import { applyAction, canAttackAgain, chooseComputerAction as chooseComputer, CONTINENTS, newGame, reinforcements, SeededRng, TERRITORIES, territoriesOf, type GameState, type Mode } from "../src/engine/index.ts";
 import { modern } from "../src/ui/maps/modern.ts";
 import { original } from "../src/ui/maps/original.ts";
 import { parchment } from "../src/ui/maps/parchment.ts";
@@ -212,6 +212,61 @@ test("reinforcing in fives and tens", () => {
   assert.deepEqual(after(5, 5), [10, 0, "CHOOSE_ACTION"]);
   assert.deepEqual(after(4, 5), [6, 3, "REINFORCE"]);
   assert.deepEqual(after(12, 10, true), [12, 5, "REINFORCE"]);
+});
+
+test("21: undo takes back reinforcement clicks", () => {
+  const start = { ...board({ 1: [1] }, {}), phase: "REINFORCE" as const, placements: [] };
+  start.players[0].pool = 12;
+  const undo = { type: "undo" } as const;
+  assert.equal(applyAction(start, undo, dice()), start);
+
+  // Unwind every click, starting from after the last army.
+  const states = [start as GameState];
+  for (const click of [sel(0, 10), sel(2), sel(0)]) states.push(play(states.at(-1)!, dice(), click));
+  assert.equal(states.at(-1)!.phase, "CHOOSE_ACTION");
+  let s = states.at(-1)!;
+  for (const earlier of states.slice(0, -1).reverse()) {
+    s = play(s, dice(), undo);
+    assert.deepEqual(s, earlier);
+  }
+  assert.equal(applyAction(s, undo, dice()), s);
+
+  // Attacking, moving or passing makes the placements final, even if cancelled.
+  const placed = states.at(-1)!;
+  for (const type of ["attackFrom", "moveFrom"] as const) {
+    const choosing = play(placed, dice(), { type, territory: 0 });
+    assert.equal(applyAction(choosing, undo, dice()), choosing);
+    const cancelled = play(choosing, dice(), sel(null));
+    assert.equal(applyAction(cancelled, undo, dice()), cancelled);
+  }
+  const passed = play(placed, rng(), { type: "pass" });
+  assert.equal(applyAction(passed, undo, rng()), passed);
+});
+
+test("21: undo gives back armies lost to the limit", () => {
+  const s = { ...board({ 1: range(1, 41) }, { 0: 9 }, config({ limitArmiesPerTerritory: true })), phase: "REINFORCE" as const, placements: [] };
+  s.players[0].pool = 7;
+  const full = play(s, dice(), sel(0, 5));
+  assert.deepEqual([full.territories[0].armies, full.players[0].pool, full.phase], [12, 0, "CHOOSE_ACTION"]);
+  assert.deepEqual(play(full, dice(), { type: "undo" }), s);
+});
+
+test("21: an elimination starts a new batch, and setup and computers have no undo", () => {
+  const s = board({ 1: [1], 2: [41] }, { 0: 20 });
+  s.players[1].cards = [3, 0, 0, 0];
+  s.placements = [{ territory: 0, armies: 15, pool: 5 }];
+  const won = play(s, dice(6, 6, 6, 1), ...attack(0, 1), sel(null));
+  assert.deepEqual([won.phase, won.players[0].pool, won.placements], ["REINFORCE", 4, []]);
+  assert.equal(applyAction(won, { type: "undo" }, dice()), won);
+
+  let setup = newGame(config(), rng());
+  setup = play(setup, rng(), sel(0));
+  assert.equal(applyAction(setup, { type: "undo" }, rng()), setup);
+
+  const computer = { ...board({ 1: [1] }, {}, threeComputers()), phase: "REINFORCE" as const };
+  computer.players[0].pool = 3;
+  const after = play(computer, dice(), sel(0));
+  assert.equal(applyAction(after, { type: "undo" }, dice()), after);
 });
 
 test("10: moving ends the turn, an invalid target does not", () => {

@@ -2,7 +2,7 @@
 import { drawCard, shuffledDeck, tradeAllSets } from "./cards.ts";
 import { resolveRoll } from "./combat.ts";
 import { areAdjacent, TERRITORIES } from "./map.ts";
-import { ARMY_LIMIT, canAttackAgain, humansRemain, isFull, PLAYERS, reinforcements, territoriesOwned } from "./queries.ts";
+import { ARMY_LIMIT, canAttackAgain, canUndo, humansRemain, isFull, PLAYERS, reinforcements, territoriesOwned } from "./queries.ts";
 import type { Rng } from "./rng.ts";
 import type { Action, Amount, GameConfig, GameState, PlayerId, TerritoryId } from "./types.ts";
 
@@ -75,6 +75,8 @@ function step(s: GameState, action: Action, rng: Rng): boolean {
     s.paused = false;
     return true;
   }
+
+  if (action.type === "undo") return undo(s);
 
   switch (s.phase) {
     case "CLAIM":
@@ -156,6 +158,7 @@ function endTurn(s: GameState, rng: Rng): void {
 /** Trades all sets, then reinforces if there is anything to place. */
 function tradeAndPlace(s: GameState, rng: Rng): void {
   tradeAllSets(s, s.currentPlayer, rng);
+  s.placements = [];
   toReinforce(s);
 }
 
@@ -176,11 +179,24 @@ function toChooseAction(s: GameState): void {
 function reinforce(s: GameState, t: TerritoryId | null, amount: Amount): boolean {
   if (!owns(s, t) || isFull(s, t)) return false;
   const p = s.players[s.currentPlayer];
+  if (s.config.players[s.currentPlayer].kind === "human") {
+    s.placements = [...(s.placements ?? []), { territory: t, armies: s.territories[t].armies, pool: p.pool }];
+  }
   let n: number = p.pool >= amount ? amount : 1;
   if (s.config.limitArmiesPerTerritory) n = Math.min(n, ARMY_LIMIT - s.territories[t].armies);
   s.territories[t].armies += n;
   p.pool -= n;
   toReinforce(s);
+  return true;
+}
+
+function undo(s: GameState): boolean {
+  if (!canUndo(s)) return false;
+  const { territory, armies, pool } = s.placements!.at(-1)!;
+  s.placements = s.placements!.slice(0, -1);
+  s.territories[territory].armies = armies;
+  s.players[s.currentPlayer].pool = pool;
+  s.phase = "REINFORCE";
   return true;
 }
 
@@ -191,6 +207,7 @@ function chooseAction(s: GameState, action: Action, rng: Rng): boolean {
   }
   if (action.type !== "attackFrom" && action.type !== "moveFrom") return false;
   if (!owns(s, action.territory) || s.territories[action.territory].armies < 2) return false;
+  s.placements = [];
   s.from = action.territory;
   s.phase = action.type === "attackFrom" ? "ATTACK_TARGET" : "MOVE_TARGET";
   return true;
