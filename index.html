@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>WinRisk</title>
   
-<link rel="stylesheet" crossorigin href="./index-b1zsz1wa.css"><script type="module" crossorigin src="./index-zhwp3kfs.js"></script></head>
+<link rel="stylesheet" crossorigin href="./index-sx35nv5r.css"><script type="module" crossorigin src="./index-j6efq960.js"></script></head>
 <body>
   <header>
     <h1>WinRisk</h1>
@@ -39,17 +39,20 @@
         <p id="prompt"></p>
       </div>
       <div id="controls">
-        <div id="intent" class="segmented" role="group" aria-label="Click to">
-          <button type="button" data-intent="attackFrom">Attack</button>
-          <button type="button" data-intent="moveFrom">Move</button>
+        <div>
+          <div id="intent" class="segmented" role="group" aria-label="Click to">
+            <button type="button" data-intent="attackFrom">Attack</button>
+            <button type="button" data-intent="moveFrom">Move</button>
+          </div>
+          <div id="amounts" class="segmented" role="group" aria-label="Armies per click">
+            <button type="button" data-amount="1">1</button>
+            <button type="button" data-amount="5">5</button>
+            <button type="button" data-amount="10">10</button>
+          </div>
+          <button id="resolve" type="button" title="Keep attacking until the territory falls or 1 army is left">Roll until resolved</button>
+          <button id="next" type="button"></button>
         </div>
-        <div id="amounts" class="segmented" role="group" aria-label="Armies per click">
-          <button type="button" data-amount="1">1</button>
-          <button type="button" data-amount="5">5</button>
-          <button type="button" data-amount="10">10</button>
-        </div>
-        <button id="resolve" type="button" title="Keep attacking until the territory falls or 1 army is left">Roll until resolved</button>
-        <button id="next" type="button"></button>
+        <button id="undo" type="button" title="Take back the last armies you placed (Ctrl+Z or ⌘Z)">Undo</button>
       </div>
       <div id="info">
         <p id="hover"></p>
@@ -76,7 +79,7 @@
         <legend>Rules</legend>
         <label><input type="radio" name="mode" value="standard" checked> Standard</label>
         <label><input type="radio" name="mode" value="authentic"> Authentic</label>
-        <p class="note">Authentic plays like the 1992 original, including its bugs. Defenders are stronger, and computer-only games may never finish.</p>
+        <p class="note">Authentic plays like the 1992 original, including its bugs. Defenders are stronger, computer-only games may never finish, and computers play only at Normal.</p>
       </fieldset>
       <fieldset>
         <legend>Map</legend>
