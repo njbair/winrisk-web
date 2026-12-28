@@ -43,8 +43,9 @@ let intent: "attackFrom" | "moveFrom" = "attackFrom";
 let amount: Amount = 1;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-const showCards = $<HTMLInputElement>("#show-cards");
-const board = new Board($("#board"), press, renderHover);
+const cardDisplay = $<HTMLSelectElement>("#card-display");
+const cardsShown = () => cardDisplay.value === "show";
+const board = new Board($("#map"), press, renderHover);
 
 function act(action: Action): boolean {
   if (!game) return false;
@@ -117,6 +118,8 @@ function computerStep(): void {
 // --- Player input ---
 
 function press(territory: TerritoryId | null, button: Press): void {
+  // These cover the messages and buttons in the sidebar, so the first click only closes them.
+  if (help.open || ending.open || message.open) return dismiss();
   if (!game || game.paused || game.phase === "GAME_OVER" || isComputerTurn(game)) return;
   if (act(actionFor(game, territory, button))) update();
 }
@@ -170,21 +173,50 @@ $("#resolve").addEventListener("click", () => {
 
 for (const button of document.querySelectorAll(".help-button")) {
   button.addEventListener("click", () => {
-    $<HTMLDialogElement>("#help").showModal();
+    if (help.open) return help.close();
+    // The sidebar holds one of them at a time. The choices are kept for when setup opens again.
+    if (setup.open && sidebar.matches) {
+      readSetup();
+      setup.close();
+      drawBoard();
+      render();
+    }
+    if (ending.open) keepPlaying();
+    if (message.open) dismissMessage();
+    show(help);
     $("#help > div").scrollTop = 0;
   });
 }
 
 $("#end-game").addEventListener("click", () => {
+  if (setup.open) return cancelSetup();
+  if (ending.open) return keepPlaying();
   if (!game || game.phase === "GAME_OVER") return openSetup();
-  clearTimeout(timer);
-  ask("End this game?", "It will not be saved.", {
-    "End Game": endGame,
-    "Keep playing": () => { if (game && isComputerTurn(game)) scheduleComputer(); },
-  });
+  help.close();
+  message.close();
+  show(ending);
+});
+
+function keepPlaying(): void {
+  ending.close();
+  resume();
+}
+
+function resume(): void {
+  if (game?.paused) {
+    act({ type: "keepWatching" });
+    update();
+  } else if (game && isComputerTurn(game)) scheduleComputer();
+}
+
+$("#keep-playing").addEventListener("click", keepPlaying);
+$("#confirm-end").addEventListener("click", () => {
+  ending.close();
+  endGame();
 });
 
 function endGame(): void {
+  help.close();
   clearTimeout(timer);
   act({ type: "endGame" });
   update();
@@ -211,6 +243,7 @@ function render(): void {
   const over = !game || game.phase === "GAME_OVER";
   $("#end-game").textContent = over ? "New Game" : "End Game";
   $("#end-game").classList.toggle("primary", over);
+  document.body.classList.toggle("over", over);
   if (!game) {
     $("#mode").textContent = world() === "traditional" ? "Traditional map" : "";
     $("#cards").textContent = "";
@@ -218,7 +251,7 @@ function render(): void {
   }
   const s = game;
   const mine = s.phase !== "GAME_OVER" && !s.paused && !isComputerTurn(s);
-  board.render(s, marksFor(s));
+  if (gameOnBoard()) board.render(s, marksFor(s));
 
   $("#mode").textContent = [
     s.config.mode === "authentic" ? "Authentic rules" : "Standard rules",
@@ -240,12 +273,12 @@ function render(): void {
     count.textContent = `${owned.length} ${owned.length === 1 ? "territory" : "territories"}, ${armies} ${armies === 1 ? "army" : "armies"}`;
     li.append(playerIcon(seat.kind === "human" ? "human" : levelOf(s, seat)), who, count);
     // In authentic mode an eliminated player can keep cards, but they are out of play (Q2).
-    if (showCards.checked && s.phase !== "GAME_OVER") li.append(handOf(owned.length || s.phase === "CLAIM" ? s.players[p].cards : []));
+    if (cardsShown() && s.phase !== "GAME_OVER") li.append(handOf(owned.length || s.phase === "CLAIM" ? s.players[p].cards : []));
     return li;
   }));
 
-  document.body.classList.toggle("with-cards", showCards.checked);
-  $("#cards").textContent = showCards.checked && s.phase !== "GAME_OVER" ? describeCards(s, mine) : "";
+  document.body.classList.toggle("with-cards", cardsShown());
+  $("#cards").textContent = cardsShown() && s.phase !== "GAME_OVER" ? describeCards(s, mine) : "";
 
   $("#turn").textContent = s.phase === "GAME_OVER" ? "" : `It is ${s.config.players[s.currentPlayer].name}'s turn.`;
   $("#event").textContent = event;
@@ -299,17 +332,18 @@ function renderHover(): void {
     $("#hover").textContent = "Point at a territory to see its name.";
     return;
   }
-  const { owner, armies } = game?.territories[t] ?? { owner: null, armies: 0 };
+  const shown = gameOnBoard();
+  const { owner, armies } = shown?.territories[t] ?? { owner: null, armies: 0 };
   const continent = CONTINENTS[TERRITORIES[t].continent];
   $("#hover").textContent = `${WORLD_MAPS[world()][t].name}, ${continent.name} (+${continent.bonus})` +
-    (!game || owner === null ? "" : `: ${game.config.players[owner].name}, ${armies} ${armies === 1 ? "army" : "armies"}`);
+    (!shown || owner === null ? "" : `: ${shown.config.players[owner].name}, ${armies} ${armies === 1 ? "army" : "armies"}`);
 }
 
 // --- Card display ---
 
-showCards.checked = load<boolean>(CARDS_KEY) ?? true;
-showCards.addEventListener("change", () => {
-  save(CARDS_KEY, showCards.checked);
+cardDisplay.value = load<boolean>(CARDS_KEY) ?? true ? "show" : "hide";
+cardDisplay.addEventListener("change", () => {
+  save(CARDS_KEY, cardsShown());
   render();
 });
 
@@ -317,9 +351,15 @@ showCards.addEventListener("change", () => {
 
 let theme: MapStyle = "original";
 
-/** The game's map. Without a game, the one last chosen in setup. */
+/** The map on the board: the choice in setup while that is open, else the game's, else the one last chosen. */
 function world(): WorldMap {
+  if (setup.open) return (form.elements.namedItem("world") as RadioNodeList).value as WorldMap;
   return (game?.config ?? load<GameConfig>(CONFIG_KEY))?.map ?? "winrisk";
+}
+
+/** Setup can show another map than the one a finished game was played on. The game is then left off it. */
+function gameOnBoard(): GameState | null {
+  return game && (game.config.map ?? "winrisk") === world() ? game : null;
 }
 
 function drawBoard(): void {
@@ -329,6 +369,7 @@ function drawBoard(): void {
 function setMap(style: MapStyle): void {
   document.documentElement.dataset.map = style;
   $<HTMLSelectElement>("#map-choice").value = style;
+  $<HTMLInputElement>(`#setup [name="map"][value="${style}"]`).checked = true;
   save(MAP_KEY, style);
   theme = style;
   drawBoard();
@@ -339,12 +380,90 @@ $("#map-choice").addEventListener("change", (e) => setMap((e.target as HTMLSelec
 
 // --- Dialogs ---
 
+/** When the page has a sidebar. The same as in style.css. */
+const sidebar = matchMedia("(min-width: 1000px), (min-width: 800px) and (max-height: 600px)");
+const help = $<HTMLDialogElement>("#help");
+const setup = $<HTMLDialogElement>("#setup");
+const ending = $<HTMLDialogElement>("#ending");
 const message = $<HTMLDialogElement>("#message");
-message.addEventListener("cancel", (e) => e.preventDefault());
 
-function ask(title: string, text: string, choices: Record<string, () => void>): void {
+/** What had the keyboard focus before a dialog opened. */
+let returnTo: Element | null = null;
+
+/** Browsers do this too, but not to a map that is still switched off, or that was redrawn in another theme. */
+function returnFocus(): void {
+  if (document.querySelector("dialog[open]")) return;
+  const focused = document.activeElement;
+  const lost = !focused || focused === document.body || !!focused.closest("dialog, #paused");
+  const territory = returnTo?.getAttribute("data-territory");
+  const target = territory ? $(`#map [data-territory="${territory}"]`) : returnTo as HTMLElement | null;
+  if (lost) target?.focus({ preventScroll: true });
+  returnTo = null;
+}
+
+/** All dialogs open inside the sidebar, or as a window over the page if there is none. */
+function show(dialog: HTMLDialogElement): void {
+  // The computers wait until it closes.
+  clearTimeout(timer);
+  const focused = document.activeElement;
+  if (focused && focused !== document.body && !focused.closest("dialog, #paused")) returnTo = focused;
+  // In the sidebar the browser must not close Help on a press elsewhere: that click would then also do something.
+  if (dialog === help) help.setAttribute("closedby", sidebar.matches ? "none" : "any");
+  if (sidebar.matches) dialog.show();
+  else dialog.showModal();
+  showOpen();
+}
+
+/** The toolbar's buttons look pressed while what they opened is open, and the map beside it shows that the game waits. */
+function showOpen(): void {
+  $("header .help-button").ariaExpanded = help.open ? "true" : null;
+  $("#end-game").ariaExpanded = setup.open || ending.open ? "true" : null;
+  const paused = sidebar.matches && !!game && game.phase !== "GAME_OVER" && (help.open || ending.open || message.open);
+  $("#paused").hidden = !paused;
+  $("#map").inert = paused;
+  returnFocus();
+}
+
+/** Closes the panel that holds up the game, and plays on. */
+function dismiss(): void {
+  if (help.open) help.close();
+  else if (ending.open) keepPlaying();
+  else if (message.open) dismissMessage();
+}
+
+// The other mouse buttons play too, so they also resume.
+$("#paused").addEventListener("mousedown", (e) => e.button === 1 && e.preventDefault());
+for (const type of ["click", "contextmenu", "auxclick"]) {
+  $("#paused").addEventListener(type, (e) => {
+    e.preventDefault();
+    dismiss();
+  });
+}
+
+for (const dialog of [setup, ending, message, help]) dialog.addEventListener("close", showOpen);
+help.addEventListener("close", () => {
+  // Something else can have opened in its place.
+  if (!document.querySelector("dialog[open]")) resume();
+});
+for (const dialog of [setup, ending, message]) dialog.addEventListener("cancel", (e) => e.preventDefault());
+
+sidebar.addEventListener("change", () => {
+  if (sidebar.matches && setup.open) help.close();
+  for (const dialog of [setup, ending, message, help]) {
+    if (!dialog.open) continue;
+    dialog.close();
+    show(dialog);
+  }
+});
+
+let dismissal = () => {};
+
+/** `otherwise` is the choice that Escape, Help or a click on the board stands for. */
+function ask(title: string, text: string, choices: Record<string, () => void>, otherwise: string): void {
+  dismissal = choices[otherwise];
   $("#message h2").textContent = title;
-  $("#message p").textContent = text;
+  $("#question").textContent = text;
+  $("#result").hidden = true;
   $("#message .buttons").replaceChildren(...Object.entries(choices).map(([label, run]) => {
     const b = document.createElement("button");
     b.type = "button";
@@ -355,36 +474,44 @@ function ask(title: string, text: string, choices: Record<string, () => void>): 
     });
     return b;
   }));
-  if (!message.open) message.showModal();
+  help.close();
+  if (!message.open) show(message);
+}
+
+function dismissMessage(): void {
+  message.close();
+  dismissal();
 }
 
 function announceWinner(name: string): void {
-  ask(`${name} Has Conquered The World!`, "Play Again?", { Yes: openSetup, No: () => {} });
+  ask(`${name} Has Conquered The World!`, "Play Again?", { Yes: openSetup, No: () => {} }, "No");
+  // The announcement covers the last attack, so it repeats it.
+  $("#result").hidden = false;
+  $("#final-event").textContent = event;
+  $("#final-roll").textContent = dice ? describeDice(dice) : "";
+  $("#final-dice").replaceChildren(...(dice ?? []).map(rowOfDice));
 }
 
 function askToKeepWatching(): void {
   ask("Still watching?", "Only computers are left, and they have played another 400 turns.", {
-    "Keep watching": () => {
-      act({ type: "keepWatching" });
-      update();
-    },
+    "Keep watching": resume,
     "End Game": endGame,
-  });
+  }, "Keep watching");
 }
 
-const setup = $<HTMLDialogElement>("#setup");
 const form = $<HTMLFormElement>("#setup form");
-setup.addEventListener("cancel", (e) => e.preventDefault());
 for (const span of document.querySelectorAll<HTMLElement>("[data-thumb]")) span.append(thumbnail(span.dataset.thumb as MapStyle));
 
 function openSetup(): void {
+  help.close();
+  message.close();
   const config = load<GameConfig>(CONFIG_KEY) ?? defaultConfig();
   $("#seats").replaceChildren(...config.players.map((seat, p) => {
     const row = document.createElement("div");
     row.className = "seat";
     row.dataset.owner = String(p);
     const name = document.createElement("input");
-    Object.assign(name, { name: `name${p}`, value: seat.name, maxLength: 10, required: true, ariaLabel: `Player ${p + 1} name` });
+    Object.assign(name, { name: `name${p}`, value: seat.name, maxLength: 10, required: true, autofocus: p === 0, ariaLabel: `Player ${p + 1} name` });
     const kind = document.createElement("select");
     Object.assign(kind, { name: `kind${p}`, ariaLabel: `Player ${p + 1} is played by` });
     kind.append(new Option("Human", "human"), new Option("Easy", "easy"), new Option("Normal", "normal"),
@@ -400,7 +527,9 @@ function openSetup(): void {
   (field("world") as RadioNodeList).value = config.map ?? "winrisk";
   (field("map") as RadioNodeList).value = document.documentElement.dataset.map!;
   offerLevels();
-  setup.showModal();
+  show(setup);
+  drawBoard();
+  render();
 }
 
 /** Authentic mode has only the original computer player. Choices it rules out come back with Standard. */
@@ -430,8 +559,28 @@ form.addEventListener("change", (e) => {
   const input = e.target as HTMLInputElement;
   if (input.name === "map") setMap(input.value as MapStyle);
   if (input.name === "mode") offerLevels();
+  if (input.name === "world") {
+    drawBoard();
+    render();
+  }
   if (input.name.startsWith("kind")) showSeatIcons();
 });
+
+/** In the sidebar: puts the tooltip that shows under its choice, or above it at the bottom of the window. */
+function placeTooltip(): void {
+  if (!sidebar.matches) return;
+  for (const tip of form.querySelectorAll<HTMLElement>(".explains")) {
+    if (!tip.offsetHeight) continue;
+    const choice = tip.previousElementSibling!.getBoundingClientRect();
+    const fits = choice.bottom + tip.offsetHeight <= innerHeight;
+    tip.style.left = `${choice.left}px`;
+    tip.style.top = `${fits ? choice.bottom : choice.top - tip.offsetHeight}px`;
+  }
+}
+
+form.addEventListener("mouseover", placeTooltip);
+form.addEventListener("focusin", placeTooltip);
+document.addEventListener("scroll", placeTooltip, true);
 
 /** Reads the form and remembers it for next time. */
 function readSetup(): GameConfig {
@@ -463,11 +612,13 @@ function cancelSetup(): void {
 
 $("#cancel-setup").addEventListener("click", cancelSetup);
 
-// Handled here because browsers can close Help and setup together on one press.
+// Handled here because browsers can close Help and setup together on one press, and close nothing in the sidebar.
 document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape" || e.repeat || e.isComposing || !setup.open || $<HTMLDialogElement>("#help").open) return;
+  if (e.key !== "Escape" || e.repeat || e.isComposing || help.matches(":modal")) return;
+  if (help.open || ending.open || message.open) dismiss();
+  else if (setup.open) cancelSetup();
+  else return;
   e.preventDefault();
-  cancelSetup();
 });
 
 form.addEventListener("submit", () => {
@@ -483,4 +634,14 @@ $("#version").textContent = `Version ${pkg.version}`;
 const savedMap = load<MapStyle>(MAP_KEY);
 setMap(savedMap && Object.hasOwn(MAPS, savedMap) ? savedMap : "original");
 const saved = load<{ game: GameState; seed: number }>(SAVE_KEY);
-if (saved) start(saved.game, new SeededRng(saved.seed));
+if (saved) {
+  try {
+    start(saved.game, new SeededRng(saved.seed));
+  } catch {
+    // The save is damaged or incomplete. Open without a game, as if there were none.
+    clearTimeout(timer);
+    game = null;
+    drawBoard();
+    render();
+  }
+}
