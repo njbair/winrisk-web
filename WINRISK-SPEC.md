@@ -469,9 +469,9 @@ Original text, for the status area (`%s` is a name, `%i` a number):
 
 ## 14. Themes and interface [D]
 
-- Three themes, switchable at any time without affecting the game: **Original (1992)**, copied pixel for pixel from the bitmap in the EXE, **Modern (Light)**, a smooth redrawing of the same geography with sea routes for links across water, and **Modern (Dark)**, the same redrawing in dark colours.
-- `tools/build_maps.py` generates both maps from the EXE into `src/ui/maps`.
-- Yamal-Nemets and China touch at a point on the map but are not linked. Valid targets are outlined when choosing one.
+- Four themes, switchable at any time without affecting the game: **Original (1992)**, copied pixel for pixel from the bitmap in the EXE, **Modern (Light)**, a smooth redrawing of the same geography with sea routes for links across water, **Modern (Dark)**, the same redrawing in dark colours, and **Parchment**, a classic board map in brown ink with continent colours and territory names. On Parchment the land shows the continent, so the owner shows on the army counter.
+- `tools/build_maps.py` generates the Original and Modern maps from the EXE into `src/ui/maps`. `tools/build_parchment.py` traces the Parchment map from a picture, and stops if its borders and routes do not match the links in this spec.
+- Yamal-Nemets and China touch at a point on the Original and Modern maps but are not linked. On Parchment, Mongolia reaches between them. Valid targets are outlined when choosing one.
 - The game and its random state are saved in the browser after every action and resume on reload.
 
 ## 15. Suggested additions, not in the original

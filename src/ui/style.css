@@ -1,4 +1,5 @@
-/* The page follows the chosen map: grey Windows 3.1 panels or a plain modern look, light or dark. */
+/* The page follows the chosen map: grey Windows 3.1 panels or a plain modern look, light or dark,
+   or brown ink on old paper. */
 :root {
   --p0: #ff0000; --p1: #00ff00; --p2: #0000ff; --none: #808080;
   --page: #c0c0c0; --ink: #000; --muted: #333; --panel: #c0c0c0; --field: #fff; --accent: #000080; --accent-ink: #fff;
@@ -16,6 +17,12 @@
   --p0: #cf5a4b; --p1: #3f9468; --p2: #4a7ccb; --none: #5b6b71;
   --page: #161e22; --ink: #e6edef; --muted: #a3b3b9; --panel: #222d32; --field: #10171a;
   --accent: #8cc4d6; --accent-ink: #10191e; --edge-colour: #45555c; --edge-in: #8cc4d6;
+}
+:root[data-map="parchment"] {
+  --p0: #b3271c; --p1: #2c6e36; --p2: #23508f; --none: #8d8069;
+  --page: #ecdcb8; --ink: #37240f; --muted: #6a5233; --panel: #f7ecd0; --field: #fdf6e3; --accent: #6b3a1c; --accent-ink: #fff6e0;
+  --edge: 1px solid; --edge-colour: #b89a68; --edge-in: #6b3a1c;
+  --radius: 4px; --font: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -83,6 +90,34 @@ main { max-width: calc((100vh - 230px) * 640 / 436); min-width: min(100%, 560px)
 .dark .territory { stroke: #0f171b; }
 .dark .from, .dark .to, .dark .target { stroke: #fff; }
 
+/* The land shows its continent, so the owner shows on the army counter. */
+.parchment {
+  --p0: #b3271c; --p1: #2c6e36; --p2: #23508f; --none: #8d8069;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .01' numOctaves='6' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .25 0 0 0 0 .08 .9 0 0 0 -.3'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23a)'/%3E%3Cfilter id='b' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .5' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .25 0 0 0 0 .08 1.1 0 0 0 -.42'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23b)'/%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .25 0 0 0 0 .08 .9 0 0 0 -.36'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23c)'/%3E%3C/svg%3E") #e0c591;
+}
+.parchment .sea { fill: none; }
+.parchment .neutral { fill: #3f79a8; stroke: #37240f; stroke-width: 0.5; }
+.parchment .lines { fill: none; stroke: #37240f; stroke-width: 0.7; }
+.parchment .dot { fill: #c8321f; }
+.parchment .coast { stroke: #2a1a0a; stroke-width: 2.6; stroke-linejoin: round; }
+.parchment .land { fill: #f6edd3; }
+.parchment .soak { pointer-events: none; }
+.parchment .c0 { fill: #e2792c; }
+.parchment .c1 { fill: #d3ab14; }
+.parchment .c2 { fill: #7370c4; }
+.parchment .c3 { fill: #ad6c36; }
+.parchment .c4 { fill: #8fae1f; }
+.parchment .c5 { fill: #c243ae; }
+.parchment .territory { fill: transparent; stroke: #2a1a0a; stroke-width: 0.6; stroke-linejoin: round; }
+.parchment .territory:is(:hover, :focus-visible) { fill: rgb(255 255 255 / 0.45); }
+.parchment .names { pointer-events: none; }
+.parchment .names text { text-anchor: middle; fill: #2a1a0a; font: 600 6.2px var(--font); }
+.parchment .labels rect, .parchment .counter { fill: var(--owner); stroke: #fff6e0; stroke-width: 1.1; }
+.parchment .labels text { fill: #fff; font: 700 9px var(--font); font-variant-numeric: lining-nums; }
+.parchment .marks path { stroke: #2a1a0a; stroke-width: 2.4; stroke-linejoin: round; }
+.parchment .from, .parchment .to { fill: rgb(255 255 255 / 0.5); }
+.parchment .target { fill: rgb(255 255 255 / 0.3); stroke-dasharray: 4 2.5; }
+
 #panel { display: grid; grid-template-columns: auto 1fr auto; gap: 8px 24px; padding-top: 10px; align-items: start; }
 #players { list-style: none; }
 #players li { display: grid; grid-template-columns: 12px 7em auto; gap: 8px; align-items: center; padding: 1px 6px; }
@@ -99,7 +134,7 @@ main { max-width: calc((100vh - 230px) * 640 / 436); min-width: min(100%, 560px)
 #hover { grid-column: 1 / -1; color: var(--muted); }
 
 dialog {
-  width: min(480px, calc(100vw - 24px)); padding: 20px; background: var(--page); color: var(--ink);
+  width: min(540px, calc(100vw - 24px)); padding: 20px; background: var(--page); color: var(--ink);
   border: var(--edge); border-color: var(--edge-colour); border-radius: var(--radius);
 }
 dialog::backdrop { background: rgb(0 0 0 / 0.35); }
@@ -111,7 +146,7 @@ fieldset { margin: 12px 0; padding: 0; border: 0; }
 legend { padding: 0; font-weight: 600; }
 fieldset label { display: block; padding: 3px 0; }
 .note { color: var(--muted); font-size: 13px; }
-.map-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.map-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .thumb { display: block; margin: 4px 0; border: 2px solid transparent; }
 .map-cards input { position: absolute; opacity: 0; }
 .map-cards input:checked + .thumb { border-color: var(--accent); }
@@ -124,4 +159,5 @@ fieldset label { display: block; padding: 3px 0; }
   #panel { grid-template-columns: 1fr; }
   #controls { justify-content: flex-start; order: -1; }
   #status { order: -2; min-height: 7em; }
+  .map-cards { grid-template-columns: 1fr 1fr; }
 }

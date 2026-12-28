@@ -1,15 +1,16 @@
 // Draws the map and reports clicks. Knows nothing about the rules.
-import { TERRITORIES, type GameState, type TerritoryId } from "../engine/index.ts";
+import { CONTINENTS, TERRITORIES, type GameState, type TerritoryId } from "../engine/index.ts";
 import { modern } from "./maps/modern.ts";
 import { original } from "./maps/original.ts";
+import { parchment } from "./maps/parchment.ts";
 import { MAP_HEIGHT, MAP_WIDTH, type MapArt } from "./maps/types.ts";
 
-export type MapStyle = "original" | "modern" | "dark";
+export type MapStyle = "original" | "modern" | "dark" | "parchment";
 /** Named after the original's mouse buttons. */
 export type Press = "left" | "right" | "middle";
 
 /** The dark theme is the modern map in other colours. */
-export const MAPS: Record<MapStyle, MapArt> = { original, modern, dark: modern };
+export const MAPS: Record<MapStyle, MapArt> = { original, modern, dark: modern, parchment };
 
 function el<K extends keyof SVGElementTagNameMap>(
   name: K, attributes: Record<string, string | number> = {}, parent?: Element,
@@ -23,8 +24,33 @@ function el<K extends keyof SVGElementTagNameMap>(
 function mapSvg(style: MapStyle): SVGSVGElement {
   const svg = el("svg", { viewBox: `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`, class: `map ${style === "dark" ? "modern dark" : style}` });
   el("rect", { width: MAP_WIDTH, height: MAP_HEIGHT, class: "sea" }, svg);
+  if (style === "parchment") paintLand(svg);
   el("path", { d: MAPS[style].neutral, class: "neutral" }, svg);
   return svg;
+}
+
+let paintings = 0;
+
+/** Parchment land: pale inside, with each continent's colour soaking in from its coast. */
+function paintLand(svg: SVGSVGElement): void {
+  // Each picture needs its own IDs, because the setup window shows this map too.
+  const coastId = `coast-${++paintings}`, dotId = `dot-${paintings}`;
+  const defs = el("defs", {}, svg);
+  const filter = el("filter", { id: coastId, x: "-5%", y: "-5%", width: "110%", height: "110%" }, defs);
+  el("feGaussianBlur", { in: "SourceAlpha", stdDeviation: 6 }, filter);
+  const edge = el("feComponentTransfer", { result: "edge" }, filter);
+  el("feFuncA", { type: "table", tableValues: "1 1 0.9 0.4 0.12" }, edge);
+  el("feComposite", { in: "SourceGraphic", in2: "edge", operator: "in" }, filter);
+  const dot = el("marker", { id: dotId, viewBox: "-2 -2 4 4", markerWidth: 4, markerHeight: 4, markerUnits: "userSpaceOnUse" }, defs);
+  el("circle", { r: 1.9, class: "dot" }, dot);
+  CONTINENTS.forEach((_, c) => {
+    const d = parchment.territories.filter((_, t) => TERRITORIES[t].continent === c).map((t) => t.path).join("");
+    el("path", { d, class: "coast" }, svg);
+    el("path", { d, class: "land" }, svg);
+    el("path", { d, class: `soak c${c}`, filter: `url(#${coastId})` }, svg);
+  });
+  const routes = el("path", { d: parchment.lines, class: "lines" }, svg);
+  for (const end of ["start", "mid", "end"]) routes.setAttribute(`marker-${end}`, `url(#${dotId})`);
 }
 
 /** A territory's shape without its lakes, which would show up as dots when outlined. */
@@ -37,9 +63,13 @@ function coast(style: MapStyle, t: TerritoryId): string {
 /** A small, non-interactive picture of a map with sample owners. */
 export function thumbnail(style: MapStyle): SVGSVGElement {
   const svg = mapSvg(style);
-  if (style !== "original") el("path", { d: MAPS[style].lines, class: "lines" }, svg);
+  if (style === "modern" || style === "dark") el("path", { d: MAPS[style].lines, class: "lines" }, svg);
   MAPS[style].territories.forEach((t, i) => el("path", { d: t.path, class: "territory", "data-owner": (i * 7) % 3 }, svg));
   if (style === "original") el("path", { d: MAPS[style].lines, class: "lines" }, svg);
+  if (style === "parchment") {
+    // Owners show on the counters here, drawn large enough to see at this size.
+    parchment.territories.forEach((t, i) => el("circle", { cx: t.label[0], cy: t.label[1], r: 11, class: "counter", "data-owner": (i * 7) % 3 }, svg));
+  }
   svg.setAttribute("aria-hidden", "true");
   return svg;
 }
@@ -99,11 +129,15 @@ export class Board {
     const svg = mapSvg(style);
     svg.setAttribute("role", "group");
     svg.setAttribute("aria-label", "World map");
-    if (style !== "original") el("path", { d: art.lines, class: "lines" }, svg);
+    if (style === "modern" || style === "dark") el("path", { d: art.lines, class: "lines" }, svg);
     this.shapes = art.territories.map((t, i) =>
       el("path", { d: t.path, class: "territory", "data-territory": i, tabindex: 0, role: "button" }, svg));
     if (style === "original") el("path", { d: art.lines, class: "lines" }, svg);
     this.marks = el("g", { class: "marks" }, svg);
+    const names = el("g", { class: "names", "aria-hidden": "true" }, svg);
+    for (const { name } of art.territories) {
+      name?.lines.forEach((line, i) => el("text", { x: name.at[0], y: name.at[1] + i * 6.6 }, names).textContent = line);
+    }
     const labels = el("g", { class: "labels" }, svg);
     this.labels = art.territories.map(() => {
       const g = el("g", {}, labels);
@@ -117,6 +151,7 @@ export class Board {
       const owner = t.owner === null ? "Unclaimed" : s.config.players[t.owner].name;
       this.shapes[i].setAttribute("data-owner", String(t.owner ?? "none"));
       this.shapes[i].setAttribute("aria-label", `${TERRITORIES[i].name}, ${owner}, ${t.armies} armies`);
+      this.labels[i].box.setAttribute("data-owner", String(t.owner ?? "none"));
       this.placeLabel(i, t.armies);
     });
     this.marks.replaceChildren();
@@ -138,6 +173,10 @@ export class Board {
       const width = Math.max(2, digits.length) * 5.6 + 1;
       set(box, { x, y: y - 11, width, height: 11 });
       set(text, { x: x + width / 2, y: y - 2 });
+    } else if (this.style === "parchment") {
+      const width = Math.max(14, digits.length * 5 + 6);
+      set(box, { x: x - width / 2, y: y - 7, width, height: 14, rx: 7 });
+      set(text, { x, y: y + 3.1 });
     } else {
       const width = Math.max(12, digits.length * 5 + 6);
       set(box, { x: x - width / 2, y: y - 6, width, height: 12, rx: 6 });

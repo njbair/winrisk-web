@@ -1,9 +1,9 @@
 export interface MapArt {
   /** SVG path and army label position for each territory ID. */
-  territories: { path: string; label: number[] }[];
-  /** Land that is not part of the game, such as New Zealand. */
+  territories: { path: string; label: number[]; name?: { at: number[]; lines: string[] } }[];
+  /** Not part of the game: spare land, or the Great Lakes on the parchment map. */
   neutral: string;
-  /** Original: every black line. Modern: sea routes. */
+  /** Original: every black line. Others: sea routes. */
   lines: string;
 }
 
