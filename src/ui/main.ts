@@ -1,0 +1,334 @@
+import {
+  applyAction, areAdjacent, chooseComputerAction, CONTINENTS, defaultConfig, isComputerTurn, isFull, newGame, SeededRng, TERRITORIES,
+  type Action, type Amount, type GameConfig, type GameState, type TerritoryId,
+} from "../engine/index.ts";
+import { Board, thumbnail, type MapStyle, type Marks, type Press } from "./board.ts";
+import { describeDice, describeEvent, prompt } from "./status.ts";
+
+const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
+
+// --- Saved data ---
+
+const SAVE_KEY = "winrisk-game-1";
+const MAP_KEY = "winrisk-map";
+const CONFIG_KEY = "winrisk-config-1";
+
+function load<T>(key: string): T | null {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "null") as T | null;
+  } catch {
+    return null;
+  }
+}
+
+function save(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Playing without saving is fine, for example in a private window.
+  }
+}
+
+// --- Game ---
+
+let game: GameState | null = null;
+let rng = new SeededRng(0);
+let event = "";
+let intent: "attackFrom" | "moveFrom" = "attackFrom";
+let amount: Amount = 1;
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+const board = new Board($("#board"), press, renderHover);
+
+function act(action: Action): boolean {
+  if (!game) return false;
+  const next = applyAction(game, action, rng);
+  if (next === game) return false;
+  const news = describeEvent(game, next);
+  if (news) event = news + describeDice(next);
+  else if (next.currentPlayer !== game.currentPlayer) event = "";
+  if (next.currentPlayer !== game.currentPlayer) intent = "attackFrom";
+  game = next;
+  return true;
+}
+
+function update(): void {
+  render();
+  if (!game) return;
+  if (game.phase === "GAME_OVER") {
+    save(SAVE_KEY, null);
+    if (game.winner !== null) announceWinner(game.config.players[game.winner].name);
+    return;
+  }
+  save(SAVE_KEY, { game, seed: rng.state });
+  if (game.paused) askToKeepWatching();
+  else if (isComputerTurn(game)) scheduleComputer();
+}
+
+function start(state: GameState, generator: SeededRng): void {
+  game = state;
+  rng = generator;
+  event = "";
+  intent = "attackFrom";
+  amount = 1;
+  update();
+}
+
+// --- Computer turns ---
+
+/** Milliseconds before the computer's next step, at normal speed. */
+const DELAYS: Partial<Record<GameState["phase"], number>> = {
+  CLAIM: 90, DEPLOY: 45, REINFORCE: 110, CHOOSE_ACTION: 300, ATTACK_TARGET: 350, BATTLE_RESULT: 600, ADVANCE: 180, MOVE_MORE: 120,
+  MOVE_TARGET: 350,
+};
+
+function scheduleComputer(): void {
+  clearTimeout(timer);
+  timer = setTimeout(computerStep, DELAYS[game!.phase]! * Number($<HTMLSelectElement>("#speed").value));
+}
+
+function computerStep(): void {
+  if (!game || !isComputerTurn(game)) return;
+  const { phase, currentPlayer } = game;
+  // Large stacks move several armies per step, so a turn never drags on.
+  const waiting = phase === "REINFORCE" ? game.players[currentPlayer].pool
+    : phase === "ADVANCE" || phase === "MOVE_MORE" ? game.territories[game.from!].armies : 1;
+  for (let i = Math.ceil(waiting / 20); i > 0 && game.phase === phase && game.currentPlayer === currentPlayer && !game.paused; i--) {
+    act(chooseComputerAction(game, rng));
+  }
+  update();
+}
+
+// --- Player input ---
+
+function press(territory: TerritoryId | null, button: Press): void {
+  if (!game || game.paused || game.phase === "GAME_OVER" || isComputerTurn(game)) return;
+  if (act(actionFor(game, territory, button))) update();
+}
+
+function actionFor(s: GameState, territory: TerritoryId | null, button: Press): Action {
+  if (s.phase === "BATTLE_RESULT") return { type: "acknowledge" };
+  if (s.phase === "CHOOSE_ACTION") {
+    if (button === "middle") return { type: "pass" };
+    return { type: button === "right" ? "moveFrom" : intent, territory: territory ?? -1 };
+  }
+  return { type: "select", territory, amount: button === "middle" ? 10 : button === "right" ? 5 : amount };
+}
+
+document.addEventListener("keydown", (e) => {
+  const button = ({ ArrowLeft: "left", ArrowUp: "middle", ArrowRight: "right" } as const)[e.key as "ArrowLeft"];
+  if (!button || document.querySelector("dialog[open]") || (e.target as Element).closest("select, input")) return;
+  e.preventDefault();
+  press(board.hovered, button);
+});
+
+$("#intent").addEventListener("click", (e) => {
+  const choice = (e.target as HTMLElement).dataset.intent;
+  if (choice) intent = choice as typeof intent;
+  render();
+});
+
+$("#amounts").addEventListener("click", (e) => {
+  const choice = (e.target as HTMLElement).dataset.amount;
+  if (choice) amount = Number(choice) as Amount;
+  render();
+});
+
+$("#next").addEventListener("click", () => {
+  if (!game) return;
+  press(null, game.phase === "CHOOSE_ACTION" ? "middle" : "left");
+});
+
+$("#end-game").addEventListener("click", () => {
+  if (game?.phase === "GAME_OVER") return openSetup();
+  clearTimeout(timer);
+  ask("End this game?", "It will not be saved.", {
+    "End Game": endGame,
+    "Keep playing": () => { if (game && isComputerTurn(game)) scheduleComputer(); },
+  });
+});
+
+function endGame(): void {
+  clearTimeout(timer);
+  act({ type: "endGame" });
+  update();
+  openSetup();
+}
+
+// --- Drawing ---
+
+const NEXT_LABEL: Partial<Record<GameState["phase"], string>> = {
+  CHOOSE_ACTION: "End turn", ATTACK_TARGET: "Cancel", MOVE_TARGET: "Cancel", BATTLE_RESULT: "Continue", ADVANCE: "Done moving",
+  MOVE_MORE: "End turn",
+};
+
+function marksFor(s: GameState): Marks {
+  const targets = s.phase !== "ATTACK_TARGET" && s.phase !== "MOVE_TARGET" ? [] : TERRITORIES.flatMap((_, t) => {
+    if (!areAdjacent(s.from!, t)) return [];
+    const own = s.territories[t].owner === s.currentPlayer;
+    return (s.phase === "ATTACK_TARGET" ? !own : own && !isFull(s, t)) ? [t] : [];
+  });
+  return { from: s.from, to: s.to, targets };
+}
+
+function render(): void {
+  document.body.classList.toggle("idle", !game);
+  if (!game) return;
+  const s = game;
+  const mine = s.phase !== "GAME_OVER" && !s.paused && !isComputerTurn(s);
+  board.render(s, marksFor(s));
+
+  $("#mode").textContent = [
+    s.config.mode === "authentic" ? "Authentic rules" : "Standard rules",
+    s.config.limitArmiesPerTerritory ? "12-army limit" : "",
+    s.config.lowerCardSetValues ? "lower card values" : "",
+  ].filter(Boolean).join(" · ");
+
+  $("#players").replaceChildren(...s.config.players.map((seat, p) => {
+    const owned = s.territories.filter((t) => t.owner === p);
+    const li = document.createElement("li");
+    li.dataset.owner = String(p);
+    li.classList.toggle("current", p === s.currentPlayer);
+    li.classList.toggle("out", s.phase !== "CLAIM" && owned.length === 0);
+    const who = document.createElement("strong");
+    who.textContent = seat.name;
+    const count = document.createElement("span");
+    const armies = owned.reduce((n, t) => n + t.armies, 0);
+    count.textContent = `${owned.length} ${owned.length === 1 ? "territory" : "territories"}, ${armies} ${armies === 1 ? "army" : "armies"}`;
+    li.append(who, count);
+    return li;
+  }));
+
+  $("#turn").textContent = s.phase === "GAME_OVER" ? "" : `It is ${s.config.players[s.currentPlayer].name}'s turn.`;
+  $("#event").textContent = event;
+  $("#prompt").textContent = mine ? prompt(s) : "";
+
+  $("#intent").hidden = !(mine && s.phase === "CHOOSE_ACTION");
+  $("#amounts").hidden = !(mine && ["REINFORCE", "MOVE_TARGET", "MOVE_MORE", "ADVANCE"].includes(s.phase));
+  $("#next").hidden = !(mine && NEXT_LABEL[s.phase]);
+  $("#next").textContent = NEXT_LABEL[s.phase] ?? "";
+  for (const b of document.querySelectorAll<HTMLElement>("#intent button")) b.ariaPressed = String(b.dataset.intent === intent);
+  for (const b of document.querySelectorAll<HTMLElement>("#amounts button")) b.ariaPressed = String(b.dataset.amount === String(amount));
+  $("#end-game").textContent = s.phase === "GAME_OVER" ? "New Game" : "End Game";
+  renderHover();
+}
+
+function renderHover(): void {
+  const t = board.hovered;
+  if (!game || t === null) {
+    $("#hover").textContent = "Point at a territory to see its name.";
+    return;
+  }
+  const { owner, armies } = game.territories[t];
+  const continent = CONTINENTS[TERRITORIES[t].continent];
+  $("#hover").textContent = `${TERRITORIES[t].name}, ${continent.name} (+${continent.bonus})` +
+    (owner === null ? "" : `: ${game.config.players[owner].name}, ${armies} ${armies === 1 ? "army" : "armies"}`);
+}
+
+// --- Map choice ---
+
+function setMap(style: MapStyle): void {
+  document.documentElement.dataset.map = style;
+  $<HTMLSelectElement>("#map-choice").value = style;
+  save(MAP_KEY, style);
+  board.setStyle(style);
+  render();
+}
+
+$("#map-choice").addEventListener("change", (e) => setMap((e.target as HTMLSelectElement).value as MapStyle));
+
+// --- Dialogs ---
+
+const message = $<HTMLDialogElement>("#message");
+message.addEventListener("cancel", (e) => e.preventDefault());
+
+function ask(title: string, text: string, choices: Record<string, () => void>): void {
+  $("#message h2").textContent = title;
+  $("#message p").textContent = text;
+  $("#message .buttons").replaceChildren(...Object.entries(choices).map(([label, run]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      message.close();
+      run();
+    });
+    return b;
+  }));
+  if (!message.open) message.showModal();
+}
+
+function announceWinner(name: string): void {
+  ask(`${name} Has Conquered The World!`, "Play Again?", { Yes: openSetup, No: () => {} });
+}
+
+function askToKeepWatching(): void {
+  ask("Still watching?", "Only computers are left, and they have played another 400 turns.", {
+    "Keep watching": () => {
+      act({ type: "keepWatching" });
+      update();
+    },
+    "End Game": endGame,
+  });
+}
+
+const setup = $<HTMLDialogElement>("#setup");
+const form = $<HTMLFormElement>("#setup form");
+setup.addEventListener("cancel", (e) => e.preventDefault());
+for (const span of document.querySelectorAll<HTMLElement>("[data-thumb]")) span.append(thumbnail(span.dataset.thumb as MapStyle));
+
+function openSetup(): void {
+  const config = load<GameConfig>(CONFIG_KEY) ?? defaultConfig();
+  $("#seats").replaceChildren(...config.players.map((seat, p) => {
+    const row = document.createElement("div");
+    row.className = "seat";
+    row.dataset.owner = String(p);
+    const name = document.createElement("input");
+    Object.assign(name, { name: `name${p}`, value: seat.name, maxLength: 10, required: true, ariaLabel: `Player ${p + 1} name` });
+    const kind = document.createElement("select");
+    Object.assign(kind, { name: `kind${p}`, ariaLabel: `Player ${p + 1} is played by` });
+    kind.append(new Option("Human", "human"), new Option("Computer", "computer"));
+    kind.value = seat.kind;
+    row.append(name, kind);
+    return row;
+  }));
+  const field = (name: string) => form.elements.namedItem(name);
+  (field("lower") as HTMLInputElement).checked = config.lowerCardSetValues;
+  (field("limit") as HTMLInputElement).checked = config.limitArmiesPerTerritory;
+  (field("mode") as RadioNodeList).value = config.mode;
+  (field("map") as RadioNodeList).value = document.documentElement.dataset.map!;
+  setup.showModal();
+}
+
+form.addEventListener("change", (e) => {
+  const input = e.target as HTMLInputElement;
+  if (input.name === "map") setMap(input.value as MapStyle);
+});
+
+form.addEventListener("submit", () => {
+  const data = new FormData(form);
+  const seat = (p: number) => ({
+    name: String(data.get(`name${p}`)).trim() || `Player${p + 1}`,
+    kind: data.get(`kind${p}`) as "human" | "computer",
+  });
+  const config: GameConfig = {
+    players: [seat(0), seat(1), seat(2)],
+    lowerCardSetValues: data.has("lower"),
+    limitArmiesPerTerritory: data.has("limit"),
+    mode: data.get("mode") as GameConfig["mode"],
+  };
+  save(CONFIG_KEY, config);
+  const generator = new SeededRng(crypto.getRandomValues(new Uint32Array(1))[0]);
+  start(newGame(config, generator), generator);
+});
+
+// --- Start ---
+
+setMap(load<MapStyle>(MAP_KEY) === "modern" ? "modern" : "original");
+const saved = load<{ game: GameState; seed: number }>(SAVE_KEY);
+if (saved) {
+  start(saved.game, new SeededRng(saved.seed));
+} else {
+  render();
+  openSetup();
+}

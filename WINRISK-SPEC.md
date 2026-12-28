@@ -1,0 +1,479 @@
+# WinRisk game logic specification
+
+Target: a browser recreation of **Windows Risk 2.11** (Steve Stancliff, December 1992).
+Scope: rules, state, turn flow and computer players. Visual design and the modem-play menu (`Comm`) are out of scope.
+
+## 1. Sources and precedence
+
+Each rule is tagged with where it comes from. When sources disagree, the higher one wins.
+
+| Tag | Source | Used for |
+|---|---|---|
+| **[H]** | `WINRISK.HLP` | The author's stated rules and options |
+| **[X]** | `WINRISK.EXE`, read by static disassembly (never run) | Everything the help file leaves out: map, turn flow, AI |
+| **[R]** | Parker Brothers Risk rulebook ©1993, the PDF linked from the officialgamerules.org page | Confirmation and gaps |
+| **[D]** | Decision made in this spec | Bug fixes and browser adaptations |
+
+The officialgamerules.org page itself omits most numbers (starting armies, card values, continent bonuses), so **[R]** always means the linked PDF. The PDF points to the printed board for continent bonuses; those values come from **[X]**.
+
+### 1.1 How WinRisk differs from the rulebook
+
+| Topic | Rulebook | WinRisk |
+|---|---|---|
+| Players | 2–6 | Always exactly 3 seats, each human or computer [H][X] |
+| Dice | Players choose how many | Always the maximum allowed [H] |
+| Card sets | May be held until 5+ cards | Every available set is traded automatically at the start of the turn [H][X] |
+| Territory shown on a traded card | +2 armies | No bonus; cards have only a symbol [X] |
+| Cards won by elimination | Trade only if holding 6+ | Trade every available set at once [X] |
+| Map | Printed board | No Yamal-Nemets (Ural) – China link; several territories renamed [H][X] |
+
+## 2. Configuration
+
+```ts
+interface GameConfig {
+  players: [Seat, Seat, Seat];
+  lowerCardSetValues: boolean;       // default false
+  limitArmiesPerTerritory: boolean;  // default false; the limit is 12
+  mode: "standard" | "authentic";    // default "standard"; section 10
+}
+interface Seat { name: string; kind: "human" | "computer" }  // name: max 10 characters
+```
+
+- Defaults: seat 0 is human, seats 1 and 2 are computers, named `Player1`, `Player2`, `Player3`. [X]
+- Colours: seat 0 red, seat 1 green, seat 2 blue, unclaimed grey. [X]
+- Any mix is valid, including three computers. [H]
+- **Mode**: `standard` fixes three bugs in the original; `authentic` reproduces them. Everything else is identical. [D]
+- Both options [X] and the mode [D] are locked once a game starts. The mode is saved with the game and shown during play.
+- **End Game** is available at any time during a game, including during computer turns. It returns to setup with no winner. [X]
+
+## 3. Map
+
+### 3.1 Continents [X]
+
+| Continent | Territory IDs | Size | Bonus armies |
+|---|---|---:|---:|
+| North America | 0–8 | 9 | 5 |
+| South America | 9–12 | 4 | 2 |
+| Europe | 13–19 | 7 | 5 |
+| Africa | 20–25 | 6 | 3 |
+| Asia | 26–37 | 12 | 7 |
+| Australia | 38–41 | 4 | 2 |
+
+### 3.2 Territories and adjacency [X]
+
+Extracted from the EXE's data segment. 42 territories, 82 two-way links.
+
+| ID | Territory | Continent | Adjacent IDs |
+|---:|---|---|---|
+| 0 | Alaska | North America | 1, 3, 31 |
+| 1 | Northwest Territory | North America | 0, 2, 3, 4 |
+| 2 | Greenland | North America | 1, 4, 5, 13 |
+| 3 | Alberta | North America | 0, 1, 4, 6 |
+| 4 | Ontario | North America | 1, 2, 3, 5, 6, 7 |
+| 5 | Quebec | North America | 2, 4, 7 |
+| 6 | Western US | North America | 3, 4, 7, 8 |
+| 7 | Eastern US | North America | 4, 5, 6, 8 |
+| 8 | Central America | North America | 6, 7, 9 |
+| 9 | Venezuela | South America | 8, 10, 11 |
+| 10 | Peru | South America | 9, 11, 12 |
+| 11 | Brazil | South America | 9, 10, 12, 20 |
+| 12 | Argentina | South America | 10, 11 |
+| 13 | Iceland | Europe | 2, 14, 15 |
+| 14 | Scandinavia | Europe | 13, 15, 17, 19 |
+| 15 | Great Britain | Europe | 13, 14, 16, 17 |
+| 16 | Western Europe | Europe | 15, 17, 18, 20 |
+| 17 | Northern Europe | Europe | 14, 15, 16, 18, 19 |
+| 18 | Southern Europe | Europe | 16, 17, 19, 20, 21, 26 |
+| 19 | Ukraine | Europe | 14, 17, 18, 26, 27, 28 |
+| 20 | North Africa | Africa | 11, 16, 18, 21, 22, 23 |
+| 21 | Egypt | Africa | 18, 20, 22, 26 |
+| 22 | East Africa | Africa | 20, 21, 23, 24, 25, 26 |
+| 23 | Congo | Africa | 20, 22, 24 |
+| 24 | South Africa | Africa | 22, 23, 25 |
+| 25 | Madagascar | Africa | 22, 24 |
+| 26 | Middle East | Asia | 18, 19, 21, 22, 27, 36 |
+| 27 | Kazakhstan | Asia | 19, 26, 28, 35, 36 |
+| 28 | Yamal-Nemets | Asia | 19, 27, 29, 33 |
+| 29 | Taymyr | Asia | 28, 30, 32, 33 |
+| 30 | Yakut | Asia | 29, 31, 32 |
+| 31 | Koryak | Asia | 0, 30, 32, 33, 34 |
+| 32 | Buryat | Asia | 29, 30, 31, 33 |
+| 33 | Mongolia | Asia | 28, 29, 31, 32, 34, 35 |
+| 34 | Japan | Asia | 31, 33 |
+| 35 | China | Asia | 27, 33, 36, 37 |
+| 36 | India | Asia | 26, 27, 35, 37 |
+| 37 | Siam | Asia | 35, 36, 38 |
+| 38 | Indonesia | Australia | 37, 39, 40 |
+| 39 | New Guinea | Australia | 38, 40, 41 |
+| 40 | Western Australia | Australia | 38, 39, 41 |
+| 41 | Eastern Australia | Australia | 39, 40 |
+
+Renamed from the usual board: Koryak (Kamchatka), Buryat (Irkutsk), Yamal-Nemets (Ural), Taymyr (Siberia), Kazakhstan (Afghanistan). The missing Yamal-Nemets – China link is relative to the commonly published board, since the rulebook PDF has no adjacency list.
+
+## 4. State
+
+```ts
+type PlayerId = 0 | 1 | 2;
+type TerritoryId = number;                 // 0..41
+type CardType = 0 | 1 | 2 | 3;             // infantry, cavalry, artillery, wild
+
+interface GameState {
+  config: GameConfig;                      // locked, and saved with the game
+  phase: Phase;
+  currentPlayer: PlayerId;
+  territories: { owner: PlayerId | null; armies: number }[];   // length 42
+  players: { pool: number; cards: [number, number, number, number] }[];
+  deck: CardType[];                        // shuffled
+  deckIndex: number;                       // next card to draw
+  setsTraded: number;                      // whole game, all players
+  capturedThisTurn: boolean;
+  from: TerritoryId | null;
+  to: TerritoryId | null;
+  eliminationPending: PlayerId | null;
+  lastRoll: { attacker: number[]; defender: number[];
+              attackerLosses: number; defenderLosses: number } | null;
+  winner: PlayerId | null;                 // null in GAME_OVER means ended early
+  unattendedTurns: number;                 // section 10.4
+  paused: boolean;                         // section 10.4
+}
+```
+
+Invariants:
+
+- After claiming, every territory has an owner and at least 1 army.
+- `pool` is never negative.
+- With the army limit on, no territory exceeds 12.
+- A player with 0 territories (after claiming) is eliminated and never takes a turn.
+
+Implementation [D]: write the engine as a pure reducer, `(state, action, rng) => state`, with a seedable RNG. The UI and AI submit the same actions. Actions that are not allowed return the same state object. The engine is in `src/engine`; its actions are defined in `types.ts`.
+
+## 5. Setup
+
+1. Give each player a pool of **35** armies. [X][R]
+2. Clear cards, `setsTraded` and `capturedThisTurn`. Shuffle the deck (section 8).
+3. Pick the starting player uniformly at random. [X]
+4. **Claim** (`CLAIM`): the current player picks an unclaimed territory and puts 1 army on it. Play passes to the next seat after each claim, until all 42 are taken. [X][R]
+5. **Deploy** (`DEPLOY`): the current player adds exactly **1** army to a territory they own. Play passes after each army, until all pools are empty. [X][R]
+   The 5- and 10-army inputs do not apply here. [X]
+6. The first normal turn goes to the starting player.
+
+Seat order is always 0 → 1 → 2 → 0. Each player ends setup with 14 territories and 35 armies placed.
+
+## 6. Turn flow
+
+### 6.1 Phases
+
+| Phase | Waiting for | Next |
+|---|---|---|
+| `CLAIM` | An unclaimed territory | `CLAIM`, or `DEPLOY` when all are claimed |
+| `DEPLOY` | An own territory | `DEPLOY`, or start of turn when all pools are empty |
+| `REINFORCE` | An own territory and an amount | `REINFORCE`, or `CHOOSE_ACTION` when the pool is empty |
+| `CHOOSE_ACTION` | Attack source, move source, or pass | `ATTACK_TARGET`, `MOVE_TARGET`, or end of turn |
+| `ATTACK_TARGET` | An adjacent enemy territory | Section 7 |
+| `BATTLE_RESULT` | Acknowledgement | `CHOOSE_ACTION` |
+| `ADVANCE` | More armies to move in, or stop | `ADVANCE`, `REINFORCE` or `CHOOSE_ACTION` |
+| `MOVE_TARGET` | An adjacent own territory | `MOVE_MORE`, or end of turn |
+| `MOVE_MORE` | More armies to move, or stop | `MOVE_MORE`, or end of turn |
+| `GAME_OVER` | New game | – |
+
+Clicks that are invalid in the current phase are ignored, except where a rule below says otherwise.
+
+### 6.2 End of turn and start of turn [X]
+
+Run in this order:
+
+1. If `capturedThisTurn`, the outgoing player draws **one** card. Reset the flag. [X][R]
+2. Advance to the next seat that owns at least one territory.
+3. Set the pool (replacing any old value) to
+   `max(3, floor(territoriesOwned / 3)) + bonuses of fully owned continents`.
+4. Trade every available card set (section 8.2), adding its armies to the pool.
+5. If the army limit is on and all of the player's territories hold 12, set the pool to 0. Those armies are lost. [X][R, expert variation]
+6. Go to `REINFORCE` if the pool is above 0, otherwise `CHOOSE_ACTION`.
+
+### 6.3 Reinforce
+
+The player places **1, 5 or 10** armies per input on a territory they own. [H]
+
+- 5 requires a pool of at least 5, and 10 a pool of at least 10. Otherwise the input places 1. [X]
+- With the limit on, a territory at 12 is not a valid target, and a multi-army placement stops at 12. The rest stay in the pool. [X]
+- After each placement, repeat the check in 6.2 step 5.
+
+All reinforcements must be placed before attacking.
+
+### 6.4 Choose action [X]
+
+- **Attack from**: an own territory with at least 2 armies → `ATTACK_TARGET`.
+- **Move from**: an own territory with at least 2 armies → `MOVE_TARGET`.
+- **Pass** → end of turn.
+
+A player may attack any number of times. A move ends the turn, so there is one move per turn and no attacking afterwards.
+
+### 6.5 Move (fortify) [X][R]
+
+1. The target must be owned, directly adjacent to the source and, with the limit on, below 12. An invalid target returns to `CHOOSE_ACTION`; the turn continues.
+2. Choosing the target immediately moves that input's amount (section 6.6).
+3. If the source still has more than 1 army and the target is not full, enter `MOVE_MORE`. Otherwise the turn ends.
+4. In `MOVE_MORE`, selecting the target again moves more. Selecting anything else ends the turn.
+
+### 6.6 Amounts when moving armies [X]
+
+Applies to `MOVE_TARGET`, `MOVE_MORE` and `ADVANCE`. At least 1 army always stays behind.
+
+| Input | Condition | Otherwise |
+|---|---|---|
+| 1 | Source has more than 1 | Not allowed |
+| 5 | Source has more than 5 and, with the limit on, target has 7 or fewer | Moves 1 |
+| 10 | Source has more than 10 and, with the limit on, target has 2 or fewer | Moves 1 |
+
+## 7. Combat
+
+### 7.1 Target selection
+
+The target must be adjacent to the source and owned by another player. Anything else returns to `CHOOSE_ACTION`. [X]
+
+### 7.2 One roll
+
+Each attack selection resolves **exactly one roll**. To continue, the player selects source and target again. [X]
+
+1. Attacker dice: `min(3, sourceArmies - 1)`. Defender dice: `min(2, targetArmies)`. [H][X][R]
+2. Sort both sets from high to low.
+3. In authentic mode, apply Q1 (section 10.2) to the defender's dice.
+4. Compare the highest pair, then the second pair if both sides have one. The higher die wins; **ties go to the defender**. The loser of each pair loses 1 army.
+5. If the target still has armies, show the result (`BATTLE_RESULT`), then return to `CHOOSE_ACTION`.
+
+### 7.3 Capture [X]
+
+When the target reaches 0 armies:
+
+1. Set `capturedThisTurn`.
+2. If the defender owned only this territory, set `eliminationPending` to them.
+3. Move armies in automatically, using the source's count after losses: **3** if the source has more than 4, otherwise **all but 1**. This always meets the rulebook minimum of the number of dice rolled.
+4. Transfer ownership.
+5. If the attacker now owns all 42 territories, set `winner` and go to `GAME_OVER`.
+6. If the source still has more than 1 army and, with the limit on, the target is below 12, enter `ADVANCE`. Selecting the captured territory moves more (section 6.6); selecting anything else stops.
+7. When advancing is finished or was not possible, resolve any elimination (7.4). Otherwise return to `CHOOSE_ACTION`.
+
+### 7.4 Elimination [X]
+
+In authentic mode, skip this section if the capture did not enter `ADVANCE` (Q2, section 10.2).
+
+1. Give all of the eliminated player's cards to the attacker.
+2. Immediately trade every available set, adding the armies to the pool.
+3. Apply 6.2 step 5, then go to `REINFORCE` if the pool is above 0, otherwise `CHOOSE_ACTION`. The same turn continues.
+
+The game continues if a human is eliminated and computers remain. [X]
+
+## 8. Cards
+
+### 8.1 Deck
+
+- 44 cards: 14 infantry, 14 cavalry, 14 artillery, 2 wild. [X][R]
+- Shuffle uniformly at the start of the game. Draw in order.
+- Before drawing, if 43 cards have been drawn, reshuffle all 44 and restart. Cards in hands are not removed first (quirk Q5). [X]
+
+### 8.2 Trading
+
+Trading is automatic; players never choose. Repeat until no set is found, checking in this order: [X]
+
+1. **Three of a kind**: infantry, then cavalry, then artillery.
+2. **One of each** of the three types.
+3. **Wild**: at least 1 wild and at least 3 cards in total. Remove 1 wild, then 2 cards one at a time. For each, pick at random among the types still held, each type equally likely. This may use the second wild.
+
+### 8.3 Set values [H][X]
+
+Increment `setsTraded`; let `n` be the new value.
+
+| n | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | n ≥ 6 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| Standard | 4 | 6 | 8 | 10 | 12 | 15 | 20 | 25 | `5 × (n − 3)` |
+| Lower Card Set Values | 4 | 6 | 8 | 10 | 12 | 14 | 16 | 18 | `2n + 2` |
+
+## 9. Computer player [X]
+
+The original has a single AI with no difficulty levels. It uses only visible information and makes one choice at a time, always with 1-army inputs. Add a short delay per action so people can follow. [D]
+
+All selections take the highest score and break ties uniformly at random. `NONE` is −1000.
+
+### 9.1 Helpers
+
+```text
+missing(p, c)  = size(c) - territories of c owned by p
+
+attackValue(a, b):                    # a attacks b
+  if owner(a) == owner(b) or not adjacent(a, b): return NONE
+  if missing(owner(a), cont(b)) == 1: return 3    # completes a continent for the attacker
+  if missing(owner(b), cont(b)) == 0: return 2    # breaks an enemy continent
+  if cont(a) == cont(b):              return 1
+  return 0
+
+lead(a, b) = max(0, armies(a) - armies(b))
+
+threat(t):
+  e = first adjacent enemy territory, in ascending ID order     # quirk Q4
+  if there is none: return NONE
+  s = lead(e, t)
+  if armies(t) == 1:                    s += 3
+  if missing(owner(t), cont(t)) == 0:   s += 1
+  for each player p other than owner(t):
+    if missing(p, cont(t)) == 1:        s += 1
+  return s
+```
+
+### 9.2 Decisions
+
+**Claim.** Score each unclaimed territory:
+
+1. Start at 2 if the AI owns another territory in that continent, otherwise 0.
+2. Block opponents. If the AI owns at most 1 territory in the continent and some player is missing 2 or fewer there, *replace* the score with: Asia 10, North America 8, Europe 8, Africa 6, South America 4, Australia 4.
+3. Add 1 if it is adjacent to any territory the AI owns.
+
+**Deploy and reinforce.** Score each own territory `t` (skip those at 12 if the limit is on):
+
+```text
+s = max(0, max over all b of attackValue(t, b))
+if s > 0: s += threat(t)
+```
+
+**Attack or stop.** For each own territory `a` with at least 2 armies, take the best `attackValue(a, b) + lead(a, b)` over enemy neighbours `b`. Pick the best `a`.
+
+- If no attack exists, stop attacking.
+- If the best score is below 4, stop attacking with 50% probability.
+- Otherwise attack from `a`.
+
+This runs again after every roll. The AI may attack while outnumbered.
+
+**Attack target.** From `a`, pick `b` with the highest `attackValue(a, b) + lead(a, b)`.
+
+**Move.** Once attacking stops, consider each own territory `a` that has at least 2 armies and **no** enemy neighbours:
+
+- For each adjacent own territory `b` (below 12 if the limit is on), score `threat(b) + armies(a) - 1`.
+- Pick the `a` with the best positive score. If there is none, pass.
+- Then pick the adjacent own `b` with the highest `threat(b)`.
+
+**Keep moving** (`ADVANCE`, `MOVE_MORE`). Before each further army, recompute both threats, then continue only if:
+
+- Standard: `threat(to) > threat(from)`
+- Authentic: `threat(from) > threat(to)` (Q3)
+
+## 10. Standard and authentic modes
+
+### 10.1 Differences
+
+These behaviours come from reading the disassembly and look unintentional. A single `mode` setting controls them; there are no separate flags. [D]
+
+| ID | Original behaviour | Standard | Authentic |
+|---|---|---|---|
+| **Q1** Defender dice | The defender's lower die can be replaced by the attacker's highest die | Fixed | Original |
+| **Q2** Lost cards | An eliminated player's cards are awarded only if the capture enters `ADVANCE` | Fixed | Original |
+| **Q3** AI moves | The AI's test for moving more armies is backwards, so it moves a single army when fortifying from a safe territory | Fixed | Original |
+| **Q4** AI threat | `threat` considers only the lowest-ID enemy neighbour, not the strongest | Original | Original |
+| **Q5** Reshuffle | Includes cards still in hands; the 44th card is never drawn | Original | Original |
+
+Q1 and Q2 apply to humans and computers alike. Q3 affects computers only.
+
+### 10.2 Authentic behaviour in detail [X]
+
+**Q1.** Applies only when the defender rolls 2 dice. Roll order matters, so keep the unsorted rolls `d1` and `d2`; `a1` is the attacker's highest die.
+
+```text
+if d2 > d1: defender = [d2, a1]     # should have been [d2, d1]
+else:       defender = [d1, d2]
+```
+
+The attacker's second die can never beat `a1`, so the defender always wins the second pair when `d2 > d1`. If the attacker rolled 1 die, only the first pair is compared and Q1 changes nothing.
+
+**Q2.** `ADVANCE` is skipped when the source had 4 or fewer armies at capture (section 7.3). In that case the eliminated player keeps their cards, which are out of play for the rest of the game. No sets are traded, `eliminationPending` is cleared and the turn returns to `CHOOSE_ACTION`. The normal end-of-turn card is still earned.
+
+**Q3.** A safe territory has a threat of −1000, so when fortifying from one the authentic test always stops after the first army.
+
+### 10.3 Presentation [D]
+
+- Setup offers **Standard** (default) and **Authentic**, described as: "Plays like the 1992 original, including its bugs. Defenders are stronger, and computer-only games may never finish."
+- In authentic mode show only the loss messages from section 12, as the original did, not the dice. Dice shown under Q1 would appear to contradict the result.
+- Do not reproduce 16-bit integer limits or 1992 timing.
+
+### 10.4 Stalled games [D]
+
+Applies in either mode once no human is left in the game, whether from the start or by elimination:
+
+- After every 400 player turns, pause and offer **Keep watching** or **End Game**. Never end the game automatically.
+- Stacks and reinforcements can reach thousands. The engine still places armies one at a time, but the UI should group the animation so that a turn takes a few seconds at most.
+
+### 10.5 Measured effect
+
+Effect of Q1, computed over all dice outcomes:
+
+| Dice | Mode | Defender loses 2 | Each loses 1 | Attacker loses 2 |
+|---|---|---:|---:|---:|
+| 3 v 2 | Standard | 37.17% | 33.58% | 29.26% |
+| 3 v 2 | Authentic | 22.06% | 36.90% | 41.05% |
+| 2 v 2 | Standard | 22.76% | 32.41% | 44.83% |
+| 2 v 2 | Authentic | 13.50% | 33.56% | 52.93% |
+
+Three-computer games were simulated from this spec, 60 per combination of the two options (480 in total), with a 400-turn cutoff. A turn here is one player's turn.
+
+| Mode | Army limit | Finished | Median turns (finished games) |
+|---|---|---:|---:|
+| Standard | Off | 120 of 120 | 62–64 |
+| Standard | On | 120 of 120 | 59–62 |
+| Authentic | Off | 20 of 120 | 55–68 |
+| Authentic | On | 117 of 120 | 88–101 |
+
+In authentic mode with no army limit, most games stalled while stacks grew into the thousands; section 10.4 handles this. Turning on the army limit avoids nearly all stalls.
+
+## 11. Input mapping
+
+| Action | Original mouse | Original key | Browser alternative [D] |
+|---|---|---|---|
+| Place or move 1; attack from | Left | ← | Click or tap |
+| Place or move 5; move from | Right | → | Shift+click, or an on-screen button |
+| Place or move 10; pass | Middle | ↑ | Ctrl/Cmd+click, or an on-screen button |
+
+- The arrow keys act on the territory under the pointer. [H][X]
+- Suppress the browser context menu over the board.
+- On-screen 1 / 5 / 10 and Attack / Move / Pass controls are needed for touch.
+- Ignore human input during a computer's turn. [X]
+
+## 12. Prompts [X]
+
+Original text, for the status area (`%s` is a name, `%i` a number):
+
+- `It is %s's turn.`
+- `Please claim a territory.`
+- `You have %i armies left to place.` / `Please place an army.`
+- `Please choose a territory to attack from (Left)` / `or move from (Right) or pass (Middle).`
+- `Attack from %s.` / `Please choose a territory to attack.`
+- `Move from %s.` / `Please choose a territory to move to.`
+- `Defender loses 1 army.` / `Defender loses 2 armies.` / `Attacker loses 1 army.` / `Attacker loses 2 armies.` / `Both sides lose 1 army.`
+- `%s was conquered.` / `Click %s to move armies.` / `Click elsewhere to continue.`
+- `%s Has Conquered The World!` / `Play Again?`
+
+## 13. Acceptance tests
+
+1. Adjacency is symmetric, has 82 links, and has no Yamal-Nemets – China link.
+2. After setup, each player has 14 territories, 35 armies placed and an empty pool, and the starting player is up.
+3. 8 territories and no continent gives 3 armies; 14 gives 4; exactly the 12 Asian territories gives 4 + 7 = 11.
+4. Set values follow 4, 6, 8, 10, 12, 15, 20, 25, or 4, 6, 8, 10, 12, 14, 16, 18 with the lower-values option.
+5. A hand of 3 infantry and 1 wild trades the infantry and keeps the wild.
+6. Capturing three territories in one turn earns one card, drawn at the end of the turn.
+7. Capturing with 5 armies left in the source moves 3 and enters `ADVANCE`. With 4 left it moves 3 and skips `ADVANCE`.
+8. Eliminating a player with 4 armies left in the source transfers their cards in standard mode. In authentic mode it does not, and the turn returns to `CHOOSE_ACTION`.
+9. With the limit on, a player whose territories all hold 12 goes straight to `CHOOSE_ACTION`.
+10. Moving armies ends the turn; choosing an invalid move target does not.
+11. Enumerating every 3 v 2 and 2 v 2 roll gives exactly the table in section 10.5 for each mode.
+12. In both modes, a game between three computers with a fixed seed never breaks an invariant from section 4 and gives the same result when repeated. Cap the test at 400 turns, since authentic games may not finish.
+13. Authentic Q1: attacker 6, 5 against defender rolls 2 then 3 costs each side 1 army. Rolls of 3 then 2 cost the defender 2. In standard mode both orders cost the defender 2.
+14. Authentic Q2: eliminating a player with 5 armies left in the source enters `ADVANCE` and does transfer their cards.
+15. Q3: a computer fortifying from a safe stack of 10 next to a border territory with 1 army, facing an enemy with 5, moves 1 army in authentic mode and 9 in standard mode.
+16. With no humans left, the game pauses at 400 turns and continues if **Keep watching** is chosen.
+
+## 14. Maps and interface [D]
+
+- Two maps, switchable at any time without affecting the game: **Original (1992)**, copied pixel for pixel from the bitmap in the EXE, and **Modern**, a smooth redrawing of the same geography with sea routes for links across water.
+- `tools/build_maps.py` generates both from the EXE into `src/ui/maps`.
+- Yamal-Nemets and China touch at a point on the map but are not linked. Valid targets are outlined when choosing one.
+- The game and its random state are saved in the browser after every action and resume on reload.
+
+## 15. Suggested additions, not in the original
+
+Leave these out of the first version unless wanted: a "roll until resolved" attack button, a visible card count, undo during reinforcement, AI difficulty levels, and saved games.

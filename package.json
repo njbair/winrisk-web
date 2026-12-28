@@ -1,0 +1,13 @@
+{
+  "name": "winrisk-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "dev": "bun --port=5199 ./index.html",
+    "build": "bun build ./index.html --outdir=dist --minify",
+    "test": "node --test 'test/*.test.ts'",
+    "typecheck": "deno check src"
+  }
+}
