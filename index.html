@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-map="original">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WinRisk</title>
+  
+<link rel="stylesheet" crossorigin href="./index-t3asqwq9.css"><script type="module" crossorigin src="./index-9b54fmdx.js"></script></head>
+<body>
+  <header>
+    <h1>WinRisk</h1>
+    <span id="mode"></span>
+    <label>Theme
+      <select id="map-choice">
+        <option value="original">Original (1992)</option>
+        <option value="modern">Modern (Light)</option>
+        <option value="dark">Modern (Dark)</option>
+        <option value="parchment">Parchment</option>
+      </select>
+    </label>
+    <label>Computer speed
+      <select id="speed">
+        <option value="2.5">Slow</option>
+        <option value="1" selected>Normal</option>
+        <option value="0.1">Fast</option>
+      </select>
+    </label>
+    <button id="end-game" type="button">End Game</button>
+  </header>
+
+  <main>
+    <div id="board"></div>
+    <section id="panel">
+      <ol id="players"></ol>
+      <div id="status" aria-live="polite">
+        <p id="turn"></p>
+        <p id="event"></p>
+        <p id="prompt"></p>
+      </div>
+      <div id="controls">
+        <div id="intent" class="segmented" role="group" aria-label="Click to">
+          <button type="button" data-intent="attackFrom">Attack</button>
+          <button type="button" data-intent="moveFrom">Move</button>
+        </div>
+        <div id="amounts" class="segmented" role="group" aria-label="Armies per click">
+          <button type="button" data-amount="1">1</button>
+          <button type="button" data-amount="5">5</button>
+          <button type="button" data-amount="10">10</button>
+        </div>
+        <button id="next" type="button"></button>
+      </div>
+      <p id="hover"></p>
+    </section>
+  </main>
+
+  <dialog id="setup">
+    <form method="dialog">
+      <h2>WinRisk Setup</h2>
+      <div id="seats"></div>
+      <fieldset>
+        <legend>Options</legend>
+        <label><input type="checkbox" name="lower"> Lower card set values (14, 16… instead of 15, 20…)</label>
+        <label><input type="checkbox" name="limit"> Limit armies to 12 per territory</label>
+      </fieldset>
+      <fieldset>
+        <legend>Rules</legend>
+        <label><input type="radio" name="mode" value="standard" checked> Standard</label>
+        <label><input type="radio" name="mode" value="authentic"> Authentic</label>
+        <p class="note">Authentic plays like the 1992 original, including its bugs. Defenders are stronger, and computer-only games may never finish.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Theme</legend>
+        <div class="map-cards">
+          <label><input type="radio" name="map" value="original"><span class="thumb" data-thumb="original"></span>Original (1992)</label>
+          <label><input type="radio" name="map" value="modern"><span class="thumb" data-thumb="modern"></span>Modern (Light)</label>
+          <label><input type="radio" name="map" value="dark"><span class="thumb" data-thumb="dark"></span>Modern (Dark)</label>
+          <label><input type="radio" name="map" value="parchment"><span class="thumb" data-thumb="parchment"></span>Parchment</label>
+        </div>
+        <p class="note">You can switch themes at any time during a game.</p>
+      </fieldset>
+      <button class="primary">Start game</button>
+    </form>
+  </dialog>
+
+  <dialog id="message">
+    <h2></h2>
+    <p></p>
+    <div class="buttons"></div>
+  </dialog>
+
+  
+</body>
+</html>
