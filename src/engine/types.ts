@@ -63,5 +63,7 @@ export type Action =
   | { type: "moveFrom"; territory: TerritoryId }
   | { type: "pass" }
   | { type: "acknowledge" }
+  /** After a roll: repeat the attack until the territory falls or 1 army is left to attack with. */
+  | { type: "attackUntilResolved" }
   | { type: "keepWatching" }
   | { type: "endGame" };

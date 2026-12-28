@@ -1,10 +1,10 @@
 import pkg from "../../package.json" with { type: "json" };
 import {
-  applyAction, areAdjacent, chooseComputerAction, CONTINENTS, defaultConfig, isComputerTurn, isFull, newGame, SeededRng, TERRITORIES,
+  applyAction, areAdjacent, canAttackAgain, chooseComputerAction, CONTINENTS, defaultConfig, isComputerTurn, isFull, newGame, SeededRng, TERRITORIES,
   type Action, type Amount, type GameConfig, type GameState, type TerritoryId,
 } from "../engine/index.ts";
 import { Board, MAPS, thumbnail, type MapStyle, type Marks, type Press } from "./board.ts";
-import { describeDice, describeEvent, prompt } from "./status.ts";
+import { describeCards, describeDice, describeEvent, prompt } from "./status.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
 
@@ -13,6 +13,7 @@ const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => document
 const SAVE_KEY = "winrisk-game-1";
 const MAP_KEY = "winrisk-map";
 const CONFIG_KEY = "winrisk-config-1";
+const CARDS_KEY = "winrisk-show-cards";
 
 function load<T>(key: string): T | null {
   try {
@@ -39,6 +40,7 @@ let intent: "attackFrom" | "moveFrom" = "attackFrom";
 let amount: Amount = 1;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
+const showCards = $<HTMLInputElement>("#show-cards");
 const board = new Board($("#board"), press, renderHover);
 
 function act(action: Action): boolean {
@@ -46,7 +48,8 @@ function act(action: Action): boolean {
   const next = applyAction(game, action, rng);
   if (next === game) return false;
   const news = describeEvent(game, next);
-  if (news) event = news + describeDice(next);
+  // After a repeated attack, the last roll alone would not explain the losses.
+  if (news) event = news + (action.type === "attackUntilResolved" ? "" : describeDice(next));
   else if (next.currentPlayer !== game.currentPlayer) event = "";
   if (next.currentPlayer !== game.currentPlayer) intent = "attackFrom";
   game = next;
@@ -140,6 +143,10 @@ $("#next").addEventListener("click", () => {
   press(null, game.phase === "CHOOSE_ACTION" ? "middle" : "left");
 });
 
+$("#resolve").addEventListener("click", () => {
+  if (game && !isComputerTurn(game) && act({ type: "attackUntilResolved" })) update();
+});
+
 $("#end-game").addEventListener("click", () => {
   if (game?.phase === "GAME_OVER") return openSetup();
   clearTimeout(timer);
@@ -197,8 +204,13 @@ function render(): void {
     const armies = owned.reduce((n, t) => n + t.armies, 0);
     count.textContent = `${owned.length} ${owned.length === 1 ? "territory" : "territories"}, ${armies} ${armies === 1 ? "army" : "armies"}`;
     li.append(who, count);
+    // In authentic mode an eliminated player can keep cards, but they are out of play (Q2).
+    if (showCards.checked && s.phase !== "GAME_OVER") li.append(handOf(owned.length || s.phase === "CLAIM" ? s.players[p].cards : []));
     return li;
   }));
+
+  document.body.classList.toggle("with-cards", showCards.checked);
+  $("#cards").textContent = showCards.checked && s.phase !== "GAME_OVER" ? describeCards(s, mine) : "";
 
   $("#turn").textContent = s.phase === "GAME_OVER" ? "" : `It is ${s.config.players[s.currentPlayer].name}'s turn.`;
   $("#event").textContent = event;
@@ -206,12 +218,26 @@ function render(): void {
 
   $("#intent").hidden = !(mine && s.phase === "CHOOSE_ACTION");
   $("#amounts").hidden = !(mine && ["REINFORCE", "MOVE_TARGET", "MOVE_MORE", "ADVANCE"].includes(s.phase));
+  $("#resolve").hidden = !(mine && canAttackAgain(s));
   $("#next").hidden = !(mine && NEXT_LABEL[s.phase]);
   $("#next").textContent = NEXT_LABEL[s.phase] ?? "";
   for (const b of document.querySelectorAll<HTMLElement>("#intent button")) b.ariaPressed = String(b.dataset.intent === intent);
   for (const b of document.querySelectorAll<HTMLElement>("#amounts button")) b.ariaPressed = String(b.dataset.amount === String(amount));
   $("#end-game").textContent = s.phase === "GAME_OVER" ? "New Game" : "End Game";
   renderHover();
+}
+
+/** Face-down cards: everyone may see how many a player holds, but not which. */
+function handOf(cards: number[]): HTMLElement {
+  const hand = document.createElement("span");
+  hand.className = "hand";
+  const n = cards.reduce((a, b) => a + b, 0);
+  if (n) {
+    hand.role = "img";
+    hand.title = hand.ariaLabel = `${n} ${n === 1 ? "card" : "cards"}`;
+    hand.append(...Array.from({ length: n }, () => document.createElement("i")));
+  }
+  return hand;
 }
 
 function renderHover(): void {
@@ -225,6 +251,14 @@ function renderHover(): void {
   $("#hover").textContent = `${TERRITORIES[t].name}, ${continent.name} (+${continent.bonus})` +
     (owner === null ? "" : `: ${game.config.players[owner].name}, ${armies} ${armies === 1 ? "army" : "armies"}`);
 }
+
+// --- Card display ---
+
+showCards.checked = load<boolean>(CARDS_KEY) ?? true;
+showCards.addEventListener("change", () => {
+  save(CARDS_KEY, showCards.checked);
+  render();
+});
 
 // --- Map choice ---
 

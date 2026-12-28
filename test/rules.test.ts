@@ -3,8 +3,9 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { drawCard, setValue, tradeAllSets } from "../src/engine/cards.ts";
 import { resolveRoll } from "../src/engine/combat.ts";
-import { applyAction, chooseComputerAction as chooseComputer, CONTINENTS, newGame, reinforcements, SeededRng, TERRITORIES, type Mode } from "../src/engine/index.ts";
-import { board, config, dice, play, scripted, threeComputers } from "./helpers.ts";
+import { applyAction, canAttackAgain, chooseComputerAction as chooseComputer, CONTINENTS, newGame, reinforcements, SeededRng, TERRITORIES, type Mode } from "../src/engine/index.ts";
+import { describeCards, describeEvent } from "../src/ui/status.ts";
+import { board, checkInvariants, config, dice, play, scripted, threeComputers } from "./helpers.ts";
 
 const rng = () => new SeededRng(42);
 const sel = (territory: number | null, amount: 1 | 5 | 10 = 1) => ({ type: "select", territory, amount }) as const;
@@ -212,6 +213,61 @@ test("one roll per attack, then back to choosing", () => {
   assert.equal(s.phase, "CHOOSE_ACTION");
   assert.equal(play(s, rng(), ...attack(0, 3)).phase, "CHOOSE_ACTION"); // own territory
   assert.equal(play(s, rng(), ...attack(0, 40)).phase, "CHOOSE_ACTION"); // not adjacent
+});
+
+test("17: roll until resolved matches attacking by hand", () => {
+  const outcomes = { captured: 0, failed: 0 };
+  for (const mode of MODES) {
+    for (const limitArmiesPerTerritory of [false, true]) {
+      for (let seed = 1; seed <= 100; seed++) {
+        const cfg = config({ mode, limitArmiesPerTerritory });
+        const [a, b] = [new SeededRng(seed), new SeededRng(seed)];
+        // Player 1's only territory, so capturing it also covers elimination and its cards.
+        const first = play(board({ 1: [1], 2: [41] }, { 0: 2 + (seed % 11), 1: 5 }, cfg), a, ...attack(0, 1));
+        first.players[1].cards = [3, 0, 0, 0];
+        b.state = a.state;
+        if (!canAttackAgain(first)) {
+          assert.equal(applyAction(first, { type: "attackUntilResolved" }, a), first);
+          continue;
+        }
+        let byHand = first;
+        while (canAttackAgain(byHand)) byHand = play(byHand, a, { type: "acknowledge" }, ...attack(0, 1));
+        const atOnce = play(first, b, { type: "attackUntilResolved" });
+        assert.deepEqual(atOnce, byHand);
+        assert.equal(a.state, b.state);
+        checkInvariants(atOnce);
+        const text = describeEvent(first, atOnce)!;
+        if (atOnce.territories[1].owner === 0) {
+          outcomes.captured++;
+          assert.match(text, /was conquered\. Player2 is out of the game\. You lost \d+, they lost [1-5]\.$/);
+        } else {
+          outcomes.failed++;
+          assert.equal(atOnce.territories[0].armies, 1);
+          assert.match(text, /^The attack ran out of armies\. You lost \d+, they lost [0-4]\.$/);
+        }
+      }
+    }
+  }
+  assert.ok(outcomes.captured > 50 && outcomes.failed > 50, JSON.stringify(outcomes));
+});
+
+test("roll until resolved is refused without a battle to continue", () => {
+  const s = board({ 1: [1] }, { 0: 5 });
+  assert.equal(applyAction(s, { type: "attackUntilResolved" }, dice()), s);
+  const choosing = play(s, dice(), { type: "attackFrom", territory: 0 });
+  assert.equal(applyAction(choosing, { type: "attackUntilResolved" }, dice()), choosing);
+});
+
+test("18: card text shows only the current human's hand", () => {
+  const s = board({ 1: [1], 2: [2] });
+  assert.equal(describeCards(s, true), "Your cards: none · Next set: 4 armies");
+  s.players[0].cards = [2, 0, 1, 1];
+  s.players[1].cards = [0, 2, 0, 0];
+  s.setsTraded = 5;
+  assert.equal(describeCards(s, true), "Your cards: 2 infantry, 1 artillery, 1 wild · Next set: 15 armies");
+  assert.equal(describeCards(s, false), "Next set: 15 armies");
+  s.config.lowerCardSetValues = true;
+  assert.equal(describeCards(s, false), "Next set: 14 armies");
 });
 
 test("capturing the last territory wins", () => {

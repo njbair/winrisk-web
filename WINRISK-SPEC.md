@@ -233,7 +233,7 @@ The target must be adjacent to the source and owned by another player. Anything 
 
 ### 7.2 One roll
 
-Each attack selection resolves **exactly one roll**. To continue, the player selects source and target again. [X]
+Each attack selection resolves **exactly one roll**. To continue, the player selects source and target again. [X] The browser version adds a shortcut, section 14.
 
 1. Attacker dice: `min(3, sourceArmies - 1)`. Defender dice: `min(2, targetArmies)`. [H][X][R]
 2. Sort both sets from high to low.
@@ -466,17 +466,21 @@ Original text, for the status area (`%s` is a name, `%i` a number):
 14. Authentic Q2: eliminating a player with 5 armies left in the source enters `ADVANCE` and does transfer their cards.
 15. Q3: a computer fortifying from a safe stack of 10 next to a border territory with 1 army, facing an enemy with 5, moves 1 army in authentic mode and 9 in standard mode.
 16. With no humans left, the game pauses at 400 turns and continues if **Keep watching** is chosen.
+17. **Roll until resolved** gives the same state as repeating the attack by hand with the same random numbers, in both modes. It is refused with 1 army left in the source and outside `BATTLE_RESULT`.
+18. With **Show cards** on, the text names the current human's cards and the next set's value, and on a computer's turn only the value.
 
 ## 14. Themes and interface [D]
 
 - Four themes, switchable at any time without affecting the game: **Original (1992)**, copied pixel for pixel from the bitmap in the EXE, **Modern (Light)**, a smooth redrawing of the same geography with sea routes for links across water, **Modern (Dark)**, the same redrawing in dark colours, and **Parchment**, a classic board map in brown ink with continent colours and territory names. On Parchment the land shows the continent, so the owner shows on the army counter.
 - `tools/build_maps.py` generates the Original and Modern maps from the EXE into `src/ui/maps`. `tools/build_parchment.py` traces the Parchment map from a picture, and stops if its borders and routes do not match the links in this spec.
 - Yamal-Nemets and China touch at a point on the Original and Modern maps but are not linked. On Parchment, Mongolia reaches between them. Valid targets are outlined when choosing one.
+- **Roll until resolved** appears beside Continue after a human's roll that leaves the source at least 2 armies. It repeats the same attack at once until the territory is captured or the source has 1 army, then reports both sides' losses. Each roll follows section 7 and the chosen mode, exactly as if selected by hand. There is no way to stop partway, and computers do not use it.
+- **Show cards**, a toolbar option that is on by default and remembered, adds a face-down card per card held to each player's row, the current human's own hand by type, and the value of the next set traded. Other players' card types are never shown, and no hand is shown on a computer's turn. Cards of eliminated players are left out (Q2). It changes only the display.
 - The game and its random state are saved in the browser after every action and resume on reload.
 
 ## 15. Suggested additions, not in the original
 
-Leave these out of the first version unless wanted: a "roll until resolved" attack button, a visible card count, undo during reinforcement, AI difficulty levels, and saved games.
+Leave these out of the first version unless wanted: undo during reinforcement, AI difficulty levels, and saved games.
 
 ## 16. Versions [D]
 

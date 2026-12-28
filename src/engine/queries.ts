@@ -32,6 +32,11 @@ export function isFull(s: GameState, t: TerritoryId): boolean {
   return s.config.limitArmiesPerTerritory && s.territories[t].armies >= ARMY_LIMIT;
 }
 
+/** True after a roll that left the attacker enough armies to repeat it. */
+export function canAttackAgain(s: GameState): boolean {
+  return s.phase === "BATTLE_RESULT" && s.territories[s.from!].armies > 1;
+}
+
 /** False once every human has been eliminated, or if there never was one. */
 export function humansRemain(s: GameState): boolean {
   return PLAYERS.some((p) =>

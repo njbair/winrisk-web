@@ -118,20 +118,25 @@ main { width: 100%; max-width: calc((100vh - 230px) * 640 / 436); min-width: min
 .parchment .from, .parchment .to { fill: rgb(255 255 255 / 0.5); }
 .parchment .target { fill: rgb(255 255 255 / 0.3); stroke-dasharray: 4 2.5; }
 
-#panel { display: grid; grid-template-columns: auto 1fr auto; gap: 8px 24px; padding-top: 10px; align-items: start; }
+#panel { display: grid; grid-template-columns: auto 1fr auto; gap: 8px 20px; padding-top: 10px; align-items: start; }
 #players { list-style: none; }
 #players li { display: grid; grid-template-columns: 12px 7em auto; gap: 8px; align-items: center; padding: 1px 6px; }
 #players li::before { content: ""; width: 12px; height: 12px; background: var(--owner); border: 1px solid var(--ink); }
 #players span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.with-cards #players li { grid-template-columns: 12px 7em auto 1fr; }
+/* Card backs, overlapping like a hand. The width fits 5, so the row does not shift as hands grow. */
+#players .hand { display: flex; min-width: 30px; justify-self: end; }
+.hand i { width: 10px; height: 14px; background: var(--field); border: 1px solid var(--ink); border-radius: 1px; }
+.hand i + i { margin-left: -5px; }
 #players .current { background: var(--accent); }
-#players .current * { color: var(--accent-ink); }
+#players .current > * { color: var(--accent-ink); }
 #players .out { text-decoration: line-through; }
 #status { min-height: 5.6em; }
 #turn { font-weight: 600; }
 #controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .segmented { display: flex; }
 .segmented button { min-width: 40px; }
-#hover { grid-column: 1 / -1; color: var(--muted); }
+#info { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 24px; color: var(--muted); }
 
 footer { margin-top: auto; padding: 8px 16px 12px; color: var(--muted); font-size: 12px; text-align: center; text-wrap: balance; }
 #version { margin-right: 0.5em; font-weight: 600; }

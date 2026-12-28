@@ -2,7 +2,7 @@
 import { drawCard, shuffledDeck, tradeAllSets } from "./cards.ts";
 import { resolveRoll } from "./combat.ts";
 import { areAdjacent, TERRITORIES } from "./map.ts";
-import { ARMY_LIMIT, humansRemain, isFull, PLAYERS, reinforcements, territoriesOwned } from "./queries.ts";
+import { ARMY_LIMIT, canAttackAgain, humansRemain, isFull, PLAYERS, reinforcements, territoriesOwned } from "./queries.ts";
 import type { Rng } from "./rng.ts";
 import type { Action, Amount, GameConfig, GameState, PlayerId, TerritoryId } from "./types.ts";
 
@@ -85,6 +85,7 @@ function step(s: GameState, action: Action, rng: Rng): boolean {
     case "CHOOSE_ACTION":
       return chooseAction(s, action, rng);
     case "BATTLE_RESULT":
+      if (action.type === "attackUntilResolved") return attackUntilResolved(s, rng);
       if (action.type !== "acknowledge") return false;
       toChooseAction(s);
       return true;
@@ -250,6 +251,13 @@ function attack(s: GameState, t: TerritoryId | null, rng: Rng): boolean {
   target.armies -= s.lastRoll.defenderLosses;
   if (target.armies === 0) capture(s, from, t, rng);
   else s.phase = "BATTLE_RESULT";
+  return true;
+}
+
+/** Every roll costs at least 1 army, so this always ends. */
+function attackUntilResolved(s: GameState, rng: Rng): boolean {
+  if (!canAttackAgain(s)) return false;
+  while (canAttackAgain(s)) attack(s, s.to, rng);
   return true;
 }
 
