@@ -467,9 +467,9 @@ Original text, for the status area (`%s` is a name, `%i` a number):
 15. Q3: a computer fortifying from a safe stack of 10 next to a border territory with 1 army, facing an enemy with 5, moves 1 army in authentic mode and 9 in standard mode.
 16. With no humans left, the game pauses at 400 turns and continues if **Keep watching** is chosen.
 
-## 14. Maps and interface [D]
+## 14. Themes and interface [D]
 
-- Two maps, switchable at any time without affecting the game: **Original (1992)**, copied pixel for pixel from the bitmap in the EXE, and **Modern**, a smooth redrawing of the same geography with sea routes for links across water.
+- Two themes, each with its own map, switchable at any time without affecting the game: **Original (1992)**, copied pixel for pixel from the bitmap in the EXE, and **Modern**, a smooth redrawing of the same geography with sea routes for links across water.
 - `tools/build_maps.py` generates both from the EXE into `src/ui/maps`.
 - Yamal-Nemets and China touch at a point on the map but are not linked. Valid targets are outlined when choosing one.
 - The game and its random state are saved in the browser after every action and resume on reload.
