@@ -127,6 +127,7 @@ export class Board {
     host.addEventListener("pointerover", (e) => hover(at(e)));
     host.addEventListener("pointerleave", () => hover(null));
     host.addEventListener("focusin", (e) => hover(at(e)));
+    host.addEventListener("focusout", () => hover(null));
     host.addEventListener("keydown", (e) => {
       if (e.key !== "Enter" && e.key !== " ") return;
       e.preventDefault();

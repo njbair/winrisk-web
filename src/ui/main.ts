@@ -381,10 +381,8 @@ function handOf(cards: number[]): HTMLElement {
 
 function renderHover(): void {
   const t = board.hovered;
-  if (t === null) {
-    $("#hover").textContent = "Point at a territory to see its name.";
-    return;
-  }
+  $("#hover").hidden = t === null;
+  if (t === null) return;
   const shown = gameOnBoard();
   const { owner, armies } = shown?.territories[t] ?? { owner: null, armies: 0 };
   const continent = CONTINENTS[TERRITORIES[t].continent];

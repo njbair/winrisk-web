@@ -17,6 +17,7 @@
   <main>
     <div id="board">
       <div id="map"></div>
+      <p id="hover" hidden></p>
       <button id="paused" type="button" hidden><strong>Game paused</strong> Click to resume</button>
     </div>
     <section id="panel">
@@ -45,10 +46,7 @@
         <ol id="log" role="log" aria-label="Game log" tabindex="0"></ol>
         <button id="log-size" type="button" aria-expanded="false" aria-controls="log">Show more</button>
       </div>
-      <div id="info">
-        <p id="hover"></p>
-        <p id="cards"></p>
-      </div>
+      <p id="cards"></p>
       <div id="settings" role="group" aria-label="Settings">
         <label>Theme
           <select id="map-choice">
