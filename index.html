@@ -123,15 +123,13 @@
         </div>
       </dialog>
 
-      <dialog id="message" closedby="none">
-        <h2></h2>
-        <div id="result">
-          <p id="final-event"></p>
-          <p id="final-roll" class="spoken"></p>
-          <div id="final-dice" class="dice" aria-hidden="true"></div>
+      <dialog id="message" aria-label="Still watching?" closedby="none">
+        <h2>Still watching?</h2>
+        <p>Only computers are left, and they have played another 400 turns.</p>
+        <div class="buttons">
+          <button id="keep-watching" type="button">Keep watching</button>
+          <button id="stop-watching" type="button">End Game</button>
         </div>
-        <p id="question"></p>
-        <div class="buttons"></div>
       </dialog>
 
       <dialog id="help" aria-label="How to play" closedby="any">

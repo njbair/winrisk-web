@@ -70,7 +70,6 @@ function update(): void {
   if (!game) return;
   if (game.phase === "GAME_OVER") {
     save(SAVE_KEY, null);
-    if (game.winner !== null) announceWinner(game.config.players[game.winner].name);
     return;
   }
   save(SAVE_KEY, { game, seed: rng.state });
@@ -182,7 +181,7 @@ for (const button of document.querySelectorAll(".help-button")) {
       render();
     }
     if (ending.open) keepPlaying();
-    if (message.open) dismissMessage();
+    if (message.open) keepWatching();
     show(help);
     $("#help > div").scrollTop = 0;
   });
@@ -241,9 +240,11 @@ function marksFor(s: GameState): Marks {
 function render(): void {
   document.body.classList.toggle("idle", !game);
   const over = !game || game.phase === "GAME_OVER";
-  $("#end-game").textContent = over ? "New Game" : "End Game";
+  const winner = game && game.winner !== null ? game.config.players[game.winner].name : null;
+  $("#end-game").textContent = winner !== null ? "Play Again" : over ? "New Game" : "End Game";
   $("#end-game").classList.toggle("primary", over);
   document.body.classList.toggle("over", over);
+  document.body.classList.toggle("won", winner !== null);
   if (!game) {
     $("#mode").textContent = world() === "traditional" ? "Traditional map" : "";
     $("#cards").textContent = "";
@@ -280,7 +281,7 @@ function render(): void {
   document.body.classList.toggle("with-cards", cardsShown());
   $("#cards").textContent = cardsShown() && s.phase !== "GAME_OVER" ? describeCards(s, mine) : "";
 
-  $("#turn").textContent = s.phase === "GAME_OVER" ? "" : `It is ${s.config.players[s.currentPlayer].name}'s turn.`;
+  $("#turn").textContent = winner !== null ? `${winner} Has Conquered The World!` : s.phase === "GAME_OVER" ? "" : `It is ${s.config.players[s.currentPlayer].name}'s turn.`;
   $("#event").textContent = event;
   $("#roll").textContent = dice ? describeDice(dice) : "";
   $("#prompt").textContent = mine ? prompt(s) : "";
@@ -428,7 +429,7 @@ function showOpen(): void {
 function dismiss(): void {
   if (help.open) help.close();
   else if (ending.open) keepPlaying();
-  else if (message.open) dismissMessage();
+  else if (message.open) keepWatching();
 }
 
 // The other mouse buttons play too, so they also resume.
@@ -456,55 +457,27 @@ sidebar.addEventListener("change", () => {
   }
 });
 
-let dismissal = () => {};
-
-/** `otherwise` is the choice that Escape, Help or a click on the board stands for. */
-function ask(title: string, text: string, choices: Record<string, () => void>, otherwise: string): void {
-  dismissal = choices[otherwise];
-  $("#message h2").textContent = title;
-  $("#question").textContent = text;
-  $("#result").hidden = true;
-  $("#message .buttons").replaceChildren(...Object.entries(choices).map(([label, run]) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = label;
-    b.addEventListener("click", () => {
-      message.close();
-      run();
-    });
-    return b;
-  }));
+function askToKeepWatching(): void {
   help.close();
   if (!message.open) show(message);
 }
 
-function dismissMessage(): void {
+function keepWatching(): void {
   message.close();
-  dismissal();
+  resume();
 }
 
-function announceWinner(name: string): void {
-  ask(`${name} Has Conquered The World!`, "Play Again?", { Yes: openSetup, No: () => {} }, "No");
-  // The announcement covers the last attack, so it repeats it.
-  $("#result").hidden = false;
-  $("#final-event").textContent = event;
-  $("#final-roll").textContent = dice ? describeDice(dice) : "";
-  $("#final-dice").replaceChildren(...(dice ?? []).map(rowOfDice));
-}
-
-function askToKeepWatching(): void {
-  ask("Still watching?", "Only computers are left, and they have played another 400 turns.", {
-    "Keep watching": resume,
-    "End Game": endGame,
-  }, "Keep watching");
-}
+$("#keep-watching").addEventListener("click", keepWatching);
+$("#stop-watching").addEventListener("click", () => {
+  message.close();
+  endGame();
+});
 
 const form = $<HTMLFormElement>("#setup form");
 for (const span of document.querySelectorAll<HTMLElement>("[data-thumb]")) span.append(thumbnail(span.dataset.thumb as MapStyle));
 
 function openSetup(): void {
   help.close();
-  message.close();
   const config = load<GameConfig>(CONFIG_KEY) ?? defaultConfig();
   $("#seats").replaceChildren(...config.players.map((seat, p) => {
     const row = document.createElement("div");
@@ -601,11 +574,10 @@ function readSetup(): GameConfig {
   return config;
 }
 
-// Leaves an empty board to look at. The choices are kept for when setup opens again.
+// Leaves the finished game on the board, or an empty one to look at. The choices are kept for when setup opens again.
 function cancelSetup(): void {
   readSetup();
   setup.close();
-  game = null;
   drawBoard();
   render();
 }

@@ -155,6 +155,7 @@ main { width: 100%; margin: 0 auto; padding: 0 16px 16px; }
 /* Room for long messages, so that what follows stays put. */
 #status { min-height: 7em; }
 #turn { font-weight: 600; }
+.won #turn { margin-bottom: 4px; font-size: 18px; line-height: 1.25; }
 #controls, #controls > div { display: flex; flex-wrap: wrap; gap: 8px; }
 /* A row per player, with the dice that were compared above each other. */
 .dice { display: grid; gap: 3px; }
@@ -195,7 +196,6 @@ dialog h2 { font-size: 18px; margin-bottom: 12px; }
 header button[aria-expanded="true"] { background: var(--panel); color: inherit; border-color: var(--edge-in); }
 /* The Original theme's sunken edge is clear enough. The flat themes add a tint. */
 :root:not([data-map="original"]) header button[aria-expanded="true"] { background: color-mix(in srgb, var(--accent) 25%, var(--panel)); }
-#result { display: grid; gap: 8px; margin-bottom: 12px; }
 .buttons { display: flex; gap: 8px; margin-top: 16px; }
 .seat { display: grid; grid-template-columns: 32px 1fr auto; gap: 8px; align-items: center; margin-bottom: 6px; }
 .seat .player { width: 32px; height: 24px; }
