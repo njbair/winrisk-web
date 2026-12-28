@@ -9,7 +9,6 @@ on:
 
 permissions:
   contents: write # push to gh-pages
-  pages: write # ask Pages to rebuild
 
 concurrency:
   group: publish
@@ -51,9 +50,3 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -q --allow-empty -m "Publish site from ${GITHUB_SHA::7}"
           git push origin HEAD:gh-pages
-
-      # Pushes made with the workflow's own token may not start a Pages build.
-      - name: Rebuild Pages
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
