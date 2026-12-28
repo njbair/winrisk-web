@@ -188,7 +188,6 @@ function endGame(): void {
   clearTimeout(timer);
   act({ type: "endGame" });
   update();
-  openSetup();
 }
 
 // --- Drawing ---

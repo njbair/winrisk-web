@@ -51,7 +51,7 @@ interface Seat {
 - **Map**: `winrisk` is the original's map; `traditional` uses the board game's names and links. A saved game without this field is on the WinRisk map. [D]
 - **Level**: each computer has its own. Authentic mode offers only `normal` and ignores any other value. [D]
 - Both options [X], the levels, the mode and the map [D] are locked once a game starts. The mode and map are saved with the game and shown during play.
-- **End Game** is available at any time during a game, including during computer turns. It returns to setup with no winner. [X]
+- **End Game** is available at any time during a game, including during computer turns, and there is no winner. [X] The board stays as it was when the game ended, until **New Game** opens setup; the original went straight to setup. [D]
 
 ## 3. Map
 
