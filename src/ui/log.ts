@@ -68,6 +68,18 @@ export function numberTurns(log: readonly Entry[]): Entry[] {
   });
 }
 
+/** The way a player took over the map: where their last conquests began, and then what they conquered, in order. */
+export function campaign(log: readonly Entry[], player: PlayerId, most = 15): TerritoryId[] {
+  const conquests: { from: TerritoryId; to: TerritoryId }[] = [];
+  let from: TerritoryId | null = null;
+  for (const e of log) {
+    if (e.kind === "battle") from = e.from;
+    if (e.kind === "roll" && e.conquered && e.attacker === player && from !== null) conquests.push({ from, to: e.to });
+  }
+  const last = conquests.slice(-most);
+  return last.length ? [last[0]!.from, ...last.map(({ to }) => to)].filter((t, i, all) => t !== all[i - 1]) : [];
+}
+
 /** Clicks add up in one entry, and undone ones leave it again. */
 function recordPlacement(log: Entry[], before: GameState, after: GameState): void {
   const last = log.at(-1);

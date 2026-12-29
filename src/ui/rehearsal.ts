@@ -1,5 +1,6 @@
 // For the development server only: a game that is one attack from being won, to try out how winning looks.
-import { newGame, type GameConfig, type GameState, type PlayerId, type Rng } from "../engine/index.ts";
+import { areAdjacent, newGame, TERRITORIES, type GameConfig, type GameState, type PlayerId, type Rng } from "../engine/index.ts";
+import type { Entry } from "./log.ts";
 
 declare global {
   /** Only the build defines this, in package.json. It then drops all that depends on its absence. */
@@ -25,4 +26,18 @@ export function nearlyWon(config: GameConfig, winner: PlayerId, rng: Rng): GameS
   s.currentPlayer = winner;
   s.phase = "CHOOSE_ACTION";
   return s;
+}
+
+/** A made-up log in which the winner conquered their way from neighbour to neighbour, up to Brazil. */
+export function conquests(s: GameState, winner: PlayerId, rng: Rng): Entry[] {
+  let way = [BRAZIL];
+  while (way.length < 14) {
+    const next = TERRITORIES.map((_, t) => t).filter((t) => t !== ARGENTINA && !way.includes(t) && areAdjacent(s, way[0]!, t));
+    // Starts over after a dead end.
+    way = next.length ? [next[rng.int(next.length)]!, ...way] : [BRAZIL];
+  }
+  return [{ kind: "turn", player: winner, number: 1 }, ...way.slice(1).flatMap((to, i): Entry[] => [
+    { kind: "battle", from: way[i]!, to },
+    { kind: "roll", to, attacker: winner, defender: (winner + 1) % 3 as PlayerId, dice: null, losses: [0, 1], repeated: false, conquered: true, eliminated: false },
+  ])];
 }

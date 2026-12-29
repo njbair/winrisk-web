@@ -5,13 +5,14 @@ import {
 } from "../engine/index.ts";
 import { Board, MAPS, thumbnail, type MapStyle, type Marks, type Press } from "./board.ts";
 import { drawDie, playerIcon } from "./icons.ts";
-import { numberTurns, record, type Entry } from "./log.ts";
+import { campaign, numberTurns, record, type Entry } from "./log.ts";
 import { describeCards, describeDice, describeEntry, pairDice, prompt } from "./status.ts";
 import { cascade, startCascade, stopCascade } from "./cascade.ts";
 import { fireworks, startFireworks, stopFireworks } from "./fireworks.ts";
-import { LAST_ATTACK, nearlyWon, rehearsedWinner } from "./rehearsal.ts";
+import { conquests, LAST_ATTACK, nearlyWon, rehearsedWinner } from "./rehearsal.ts";
 import { breakUp, mosaic, say } from "./retro.ts";
 import { tornEdges } from "./torn.ts";
+import { route, seal, showSeal, startRoute, stopRoute } from "./treaty.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
 
@@ -50,12 +51,13 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 const board = new Board($("#map"), press, renderHover, (zoomed) => $("#zoom-out").hidden = !zoomed);
 $("#zoom-out").addEventListener("click", () => board.zoom.reset());
 $("#board").append(...tornEdges());
-$("#map").after(mosaic, cascade, fireworks);
+$("#map").after(mosaic, cascade, fireworks, route, seal);
 $("#board").addEventListener("pointerdown", stopCelebrating);
 
 function stopCelebrating(): void {
   stopCascade();
   stopFireworks();
+  stopRoute();
 }
 
 function act(action: Action): boolean {
@@ -281,14 +283,19 @@ function render(): void {
   document.body.classList.toggle("over", over);
   labelPauseMenu();
   document.body.classList.toggle("won", winner !== null);
-  // Luna and 16-Bit celebrate when a game is won, but not when the theme changes after that.
+  // Three themes celebrate when a game is won, but not when the theme changes after that. Only the seal is there then too.
   if (winner === null || theme !== "luna") stopCascade();
   if (winner === null || theme !== "pixel") stopFireworks();
-  if (winner !== null && playing && (theme === "luna" || theme === "pixel")) {
-    board.zoom.reset();
-    const pieces = board.pieces(game!);
-    if (theme === "luna") startCascade(pieces, getComputedStyle($("#map .territory")).getPropertyValue(`--p${game!.winner}`));
-    else startFireworks(game!.winner!, pieces.map((piece) => piece.label));
+  if (winner === null || theme !== "parchment") showSeal(null);
+  if (winner !== null && (theme === "luna" || theme === "pixel" || theme === "parchment")) {
+    const color = getComputedStyle($("#map .territory")).getPropertyValue(`--p${game!.winner}`).trim();
+    if (playing) {
+      board.zoom.reset();
+      const pieces = board.pieces(game!);
+      if (theme === "luna") startCascade(pieces, color);
+      else if (theme === "pixel") startFireworks(game!.winner!, pieces.map((piece) => piece.label));
+      else startRoute(campaign(log, game!.winner!), pieces, color);
+    } else if (theme === "parchment") showSeal(color);
   }
   playing = !over;
   if (!game) {
@@ -738,7 +745,8 @@ form.addEventListener("submit", () => {
 /** Shows how winning looks, on the development server only. */
 function rehearse(winner: PlayerId): void {
   const generator = new SeededRng(Date.now());
-  start(nearlyWon(load<GameConfig>(CONFIG_KEY) ?? defaultConfig(), winner, generator), generator);
+  const state = nearlyWon(load<GameConfig>(CONFIG_KEY) ?? defaultConfig(), winner, generator);
+  start(state, generator, conquests(state, winner, generator));
   clearTimeout(timer);
   save(SAVE_KEY, saved); // The player's own game stays saved.
   setTimeout(() => {
