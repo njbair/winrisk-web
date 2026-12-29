@@ -157,7 +157,7 @@ main { padding: 0 16px 16px; }
 .parchment .shadow { fill: #2a1a0a; stroke: #2a1a0a; stroke-width: 2; opacity: 0.28; }
 .parchment .coast { stroke: #2a1a0a; stroke-width: 2.6; stroke-linejoin: round; }
 .parchment .land { fill: #f6edd3; }
-.parchment .soak, .parchment .wear { pointer-events: none; }
+.parchment :is(.voyage, .soak, .wear) { pointer-events: none; }
 .parchment .c0 { fill: #e2792c; }
 .parchment .c1 { fill: #d3ab14; }
 .parchment .c2 { fill: #7370c4; }

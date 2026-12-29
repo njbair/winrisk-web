@@ -6,6 +6,7 @@ import { parchment } from "./maps/parchment.ts";
 import { LAIR } from "./maps/lair.ts";
 import { pixel } from "./maps/pixel.ts";
 import { MAP_HEIGHT, MAP_WIDTH, type MapArt } from "./maps/types.ts";
+import { VOYAGE } from "./maps/voyage.ts";
 import { Zoom } from "./zoom.ts";
 
 export type MapStyle = "original" | "luna" | "pixel" | "modern" | "dark" | "parchment";
@@ -120,6 +121,7 @@ function paintLand(svg: SVGSVGElement, art: Art): void {
   el("feComposite", { in: "SourceGraphic", in2: "edge", operator: "in" }, filter);
   const dot = el("marker", { id: dotId, viewBox: "-2 -2 4 4", markerWidth: 4, markerHeight: 4, markerUnits: "userSpaceOnUse" }, defs);
   el("circle", { r: 1.9, class: "dot" }, dot);
+  el("image", { href: VOYAGE, width: MAP_WIDTH, height: MAP_HEIGHT, class: "voyage" }, svg);
   castShadow(svg, defs, art);
   CONTINENTS.forEach((_, c) => {
     const d = art.territories.filter((_, t) => TERRITORIES[t].continent === c).map((t) => t.path).join("");
