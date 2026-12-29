@@ -45,6 +45,10 @@
   /* The screen turned grey while Windows waited for an answer. */
   #paused { backdrop-filter: grayscale(1); background: rgb(0 0 0 / 0.55); box-shadow: none; }
 
+  /* The winner's bouncing territories. */
+  #cascade { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #cascade.fading { opacity: 0; transition: opacity 1s; }
+
   /* A window for the turn, and task panes for the players and the log. */
   #play, #roster { padding-top: 0; border-radius: 7px 7px 0 0; }
   #play { border-color: #0831d9; }

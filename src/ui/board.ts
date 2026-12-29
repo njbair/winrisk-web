@@ -5,6 +5,7 @@ import { original } from "./maps/original.ts";
 import { parchment } from "./maps/parchment.ts";
 import { LAIR } from "./maps/lair.ts";
 import { pixel } from "./maps/pixel.ts";
+import { ICONS } from "./maps/desktop.ts";
 import { MAP_HEIGHT, MAP_WIDTH, type MapArt } from "./maps/types.ts";
 import { VOYAGE } from "./maps/voyage.ts";
 import { Zoom } from "./zoom.ts";
@@ -72,7 +73,7 @@ function castShadow(svg: SVGSVGElement, defs: SVGDefsElement, art: Art): void {
   el("path", { d: land, class: "shadow", transform: "translate(1.2 1.8)", filter: `url(#${id})` }, svg);
 }
 
-/** Luna's sea: soft, glowing ribbons that sweep across deep blue. A separate picture, like the worn paper.
+/** Luna's sea: soft, glowing ribbons that sweep across deep blue, under desktop icons. A separate picture, like the worn paper.
  *  Each ribbon lies between two curves, and its upper edge catches the light. */
 const RIBBONS = "data:image/svg+xml," + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MAP_WIDTH} ${MAP_HEIGHT}" width="${MAP_WIDTH}" height="${MAP_HEIGHT}">` +
@@ -89,7 +90,7 @@ const RIBBONS = "data:image/svg+xml," + encodeURIComponent(
   ].map(([upper, lower]) =>
     `<path d="${upper}${lower}" fill="url(#band)"/>` +
     `<path d="${upper}" fill="none" stroke="url(#edge)" stroke-width="5" filter="url(#glow)"/>` +
-    `<path d="${upper}" fill="none" stroke="url(#edge)" stroke-width="0.8"/>`).join("") + "</svg>");
+    `<path d="${upper}" fill="none" stroke="url(#edge)" stroke-width="0.8"/>`).join("") + ICONS + "</svg>");
 
 function gradient(defs: SVGDefsElement, id: string, stops: [offset: number, colour: string, opacity: number][]): void {
   const g = el("linearGradient", { id, x2: 0, y2: 1 }, defs);
@@ -276,6 +277,9 @@ export function thumbnail(style: MapStyle): SVGSVGElement {
 
 export interface Marks { from: TerritoryId | null; to: TerritoryId | null; targets: TerritoryId[] }
 
+/** A territory as it lies on the map. */
+export interface Piece { path: string; box: DOMRect; label: number[]; armies: number }
+
 export class Board {
   hovered: TerritoryId | null = null;
   readonly zoom: Zoom;
@@ -375,6 +379,10 @@ export class Board {
     marks.targets.forEach((t, i) => outline(t, "target").style.setProperty("--turn", String(i / marks.targets.length)));
     if (marks.from !== null) outline(marks.from, "from");
     if (marks.to !== null) outline(marks.to, "to");
+  }
+
+  pieces(s: GameState): Piece[] {
+    return this.art.territories.map(({ path, label }, i) => ({ path, label, box: this.shapes[i].getBBox(), armies: s.territories[i].armies }));
   }
 
   private placeLabel(t: TerritoryId, armies: number): void {
