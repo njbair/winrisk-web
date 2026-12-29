@@ -1,13 +1,14 @@
 import pkg from "../../package.json" with { type: "json" };
 import {
   applyAction, areAdjacent, canAttackAgain, canUndo, chooseComputerAction, CONTINENTS, defaultConfig, isComputerTurn, isFull, newGame, SeededRng, TERRITORIES, WORLD_MAPS,
-  type Action, type Amount, type GameConfig, type GameState, type Level, type Seat, type TerritoryId, type WorldMap,
+  type Action, type Amount, type GameConfig, type GameState, type Level, type PlayerId, type Seat, type TerritoryId, type WorldMap,
 } from "../engine/index.ts";
 import { Board, MAPS, thumbnail, type MapStyle, type Marks, type Press } from "./board.ts";
 import { drawDie, playerIcon } from "./icons.ts";
 import { numberTurns, record, type Entry } from "./log.ts";
 import { describeCards, describeDice, describeEntry, pairDice, prompt } from "./status.ts";
 import { cascade, startCascade, stopCascade } from "./cascade.ts";
+import { LAST_ATTACK, nearlyWon, rehearsedWinner } from "./rehearsal.ts";
 import { breakUp, mosaic, say } from "./retro.ts";
 import { tornEdges } from "./torn.ts";
 
@@ -725,12 +726,28 @@ form.addEventListener("submit", () => {
 
 // --- Start ---
 
+/** Shows how winning looks, on the development server only. */
+function rehearse(winner: PlayerId): void {
+  const generator = new SeededRng(Date.now());
+  start(nearlyWon(load<GameConfig>(CONFIG_KEY) ?? defaultConfig(), winner, generator), generator);
+  clearTimeout(timer);
+  save(SAVE_KEY, saved); // The player's own game stays saved.
+  setTimeout(() => {
+    act({ type: "attackFrom", territory: LAST_ATTACK.from });
+    act({ type: "select", territory: LAST_ATTACK.to, amount: 1 });
+    act({ type: "attackUntilResolved" });
+    update();
+    save(SAVE_KEY, saved);
+  }, 1000);
+}
+
 $("#version").textContent = `Version ${pkg.version}`;
 
 const savedMap = load<MapStyle>(MAP_KEY);
 setMap(savedMap && Object.hasOwn(MAPS, savedMap) ? savedMap : "original");
 const saved = load<{ game: GameState; seed: number; log?: Entry[] }>(SAVE_KEY);
-if (saved) {
+if (typeof PUBLISHED === "undefined" && rehearsedWinner(location.search) !== null) rehearse(rehearsedWinner(location.search)!);
+else if (saved) {
   try {
     start(saved.game, new SeededRng(saved.seed), numberTurns(saved.log ?? []));
   } catch {

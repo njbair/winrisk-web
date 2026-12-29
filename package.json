@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "bun --port=5199 ./index.html",
-    "build": "bun build ./index.html --outdir=dist --minify",
+    "build": "bun build ./index.html --outdir=dist --minify --define PUBLISHED=true",
     "test": "node --test 'test/*.test.ts'",
     "typecheck": "deno check src",
     "preversion": "npm test && npm run typecheck"
