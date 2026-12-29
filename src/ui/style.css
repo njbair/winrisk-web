@@ -44,8 +44,8 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; pad
 header h1 { font-size: 18px; }
 /* Long rules wrap in the space that the buttons leave. */
 #mode { flex: 1 1 0; color: var(--muted); }
-/* Toolbar buttons with a drawing. Their label is their tooltip. */
-header .icon { position: relative; display: flex; align-items: center; justify-content: center; min-width: 44px; padding: 4px 9px; }
+/* Buttons with a drawing. Their label is their tooltip. */
+.icon { position: relative; display: flex; align-items: center; justify-content: center; min-width: 44px; padding: 4px 9px; }
 .icon:is(:hover, :focus-visible)::after {
   content: attr(aria-label); position: absolute; right: 0; top: calc(100% + 6px); z-index: 2; padding: 4px 10px;
   background: var(--field); color: var(--ink); border: 1px solid var(--ink); border-radius: var(--radius);
@@ -53,6 +53,8 @@ header .icon { position: relative; display: flex; align-items: center; justify-c
 }
 .help-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 #game-button svg { width: 14px; height: 14px; fill: currentColor; }
+/* In the footer the tooltip has room above. */
+footer .icon:is(:hover, :focus-visible)::after { top: auto; bottom: calc(100% + 6px); }
 /* One, two or three arrows for the computers' speed. The others stay faint, to show that there are more. */
 #speed svg { width: 24px; height: 14px; fill: currentColor; }
 #speed[data-speed="0"] path:nth-child(n + 2), #speed[data-speed="1"] path:nth-child(3) { opacity: 0.25; }
@@ -217,14 +219,15 @@ main { padding: 0 16px 16px; }
 #help td { padding-left: 10px; }
 kbd { font: inherit; padding: 0 4px; border: 1px solid var(--muted); border-radius: 3px; }
 
-/* The theme goes below the text where there is no room beside it. */
+/* The options go below the text where there is no room beside it. */
 footer {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: auto; padding: 8px 16px 12px;
   color: var(--muted); font-size: 12px;
 }
-footer > div { flex: 1 1 260px; text-wrap: pretty; }
-#theme { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 13px; }
-#theme select { color: var(--ink); }
+footer > div:first-child { flex: 1 1 260px; text-wrap: pretty; }
+#options { display: flex; align-items: center; gap: 16px; margin-left: auto; font-size: 13px; }
+#theme { display: flex; align-items: center; gap: 8px; }
+#options :is(button, select) { color: var(--ink); }
 #version { margin-right: 0.5em; font-weight: 600; }
 
 dialog {

@@ -10,9 +10,6 @@
   <header>
     <h1>WinRisk</h1>
     <span id="mode"></span>
-    <button id="speed" class="icon" type="button">
-      <svg viewBox="0 0 24 14" aria-hidden="true"><path d="M1 1l7 6-7 6z"/><path d="M8.5 1l7 6-7 6z"/><path d="M16 1l7 6-7 6z"/></svg>
-    </button>
     <button class="help-button icon" type="button" aria-label="Help">
       <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5"/><path d="M7.4 7.8a2.6 2.6 0 1 1 3.9 2.2c-.9.5-1.3 1-1.3 1.8"/><path d="M10 14.6v.01"/></svg>
     </button>
@@ -171,14 +168,19 @@
       <p><span id="version"></span> © 2026 Nick Bair. Based on WinRisk 2.11, freeware by Steve Stancliff (1992), including its original map artwork.</p>
       <p>Risk is a trademark of Hasbro. This is an unofficial fan project, not affiliated with or endorsed by Hasbro.</p>
     </div>
-    <label id="theme">Theme
-      <select id="map-choice">
-        <option value="original">Classic 1992</option>
-        <option value="modern">Modern (Light)</option>
-        <option value="dark">Modern (Dark)</option>
-        <option value="parchment">Parchment</option>
-      </select>
-    </label>
+    <div id="options">
+      <label id="theme">Theme
+        <select id="map-choice">
+          <option value="original">Classic 1992</option>
+          <option value="modern">Modern (Light)</option>
+          <option value="dark">Modern (Dark)</option>
+          <option value="parchment">Parchment</option>
+        </select>
+      </label>
+      <button id="speed" class="icon" type="button">
+        <svg viewBox="0 0 24 14" aria-hidden="true"><path d="M1 1l7 6-7 6z"/><path d="M8.5 1l7 6-7 6z"/><path d="M16 1l7 6-7 6z"/></svg>
+      </button>
+    </div>
   </footer>
 
   <script type="module" src="./src/ui/main.ts"></script>
