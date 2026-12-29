@@ -7,6 +7,7 @@ import { Board, MAPS, thumbnail, type MapStyle, type Marks, type Press } from ".
 import { drawDie, playerIcon } from "./icons.ts";
 import { numberTurns, record, type Entry } from "./log.ts";
 import { describeCards, describeDice, describeEntry, pairDice, prompt } from "./status.ts";
+import { breakUp, mosaic, say } from "./retro.ts";
 import { tornEdges } from "./torn.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
@@ -46,6 +47,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 const board = new Board($("#map"), press, renderHover, (zoomed) => $("#zoom-out").hidden = !zoomed);
 $("#zoom-out").addEventListener("click", () => board.zoom.reset());
 $("#board").append(...tornEdges());
+$("#map").after(mosaic);
 
 function act(action: Action): boolean {
   if (!game) return false;
@@ -302,9 +304,9 @@ function render(): void {
 
   $("#cards").textContent = s.phase !== "GAME_OVER" ? describeCards(s, mine) : "";
 
-  $("#turn").textContent = winner !== null ? `${winner} Has Conquered The World!` : s.phase === "GAME_OVER" ? "" : `It is ${s.config.players[s.currentPlayer].name}'s turn.`;
   renderLog();
-  $("#prompt").textContent = mine ? prompt(s) : "";
+  say([$("#turn"), winner !== null ? `${winner} Has Conquered The World!` : s.phase === "GAME_OVER" ? "" : `It is ${s.config.players[s.currentPlayer].name}'s turn.`],
+    [$("#prompt"), mine ? prompt(s) : ""]);
 
   $("#intent").hidden = !(mine && s.phase === "CHOOSE_ACTION");
   $("#amounts").hidden = !(mine && ["REINFORCE", "MOVE_TARGET", "MOVE_MORE", "ADVANCE"].includes(s.phase));
@@ -441,6 +443,7 @@ function setMap(style: MapStyle): void {
   theme = style;
   drawBoard();
   render();
+  breakUp($("#map"), !$("#paused").hidden);
 }
 
 $("#map-choice").addEventListener("change", (e) => setMap((e.target as HTMLSelectElement).value as MapStyle));
@@ -487,6 +490,7 @@ function showOpen(): void {
   $("#menu .help-button").ariaExpanded = help.open ? "true" : null;
   $("#game-button").ariaExpanded = setup.open || pauseMenu.open ? "true" : null;
   const paused = sidebar.matches && !!game && game.phase !== "GAME_OVER" && (pauseMenu.open || message.open);
+  if ($("#paused").hidden === paused) breakUp($("#map"), paused);
   $("#paused").hidden = !paused;
   $("#map").inert = paused;
   returnFocus();

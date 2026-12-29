@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Builds src/ui/maps/original.ts and modern.ts from the map artwork inside WINRISK.EXE 2.11.
+"""Builds src/ui/maps/original.ts, modern.ts and pixel.ts from the map artwork inside WINRISK.EXE 2.11.
 
 Usage: python3 tools/build_maps.py path/to/WINRISK.EXE
 
 The program is only read, never run. "Original" (the Classic 1992 theme) copies the 640x480 bitmap pixel for pixel.
 "Modern" redraws the same geography with smooth borders that neighbours share exactly.
-Both also get the borders of the Traditional map, where they differ in central Asia.
+"Pixel" (the 16-Bit 1994 theme) redraws it in pixels twice as large.
+All also get the borders of the Traditional map, where they differ in central Asia.
 """
-import collections, struct, sys
+import collections, re, struct, sys
 
 from tracing import LINKS, NEUTRAL, SEA, around, flood, rings, smooth_map, write
 
@@ -60,7 +61,7 @@ for y in range(H):
 
 # --- Original: exact pixels ---
 
-def pixel_path(inside):
+def pixel_path(inside, size=1):
     """The outer edge (and any holes) of a set of pixels, so it can be outlined as well as filled.
 
     Outer edges start at their top left corner going right. Holes never start going right;
@@ -71,9 +72,9 @@ def pixel_path(inside):
         n = len(ring)
         corners = [p for i, p in enumerate(ring) if not ring[i - 1][0] == p[0] == ring[(i + 1) % n][0]
                    and not ring[i - 1][1] == p[1] == ring[(i + 1) % n][1]]
-        d = f"M{corners[0][0]} {corners[0][1]}"
+        d = f"M{corners[0][0] * size} {corners[0][1] * size}"
         for (ax, ay), (bx, by) in zip(corners, corners[1:]):
-            d += f"h{bx - ax}" if ay == by else f"v{by - ay}"
+            d += f"h{(bx - ax) * size}" if ay == by else f"v{(by - ay) * size}"
         out.append(d + "z")
     return "".join(out)
 
@@ -156,3 +157,38 @@ write("original", original["winrisk"], original["traditional"],
       "Pixel-exact copy of the map artwork by Steve Stancliff in WINRISK.EXE 2.11 (1992), except `traditional`.", "build_maps.py")
 modern = {name: smooth_map(grown(*version), VIEW_H, LINKS[name]) for name, version in VERSIONS.items()}
 write("modern", modern["winrisk"], modern["traditional"], "Smooth redrawing of the same geography. `lines` holds the sea routes.", "build_maps.py")
+
+
+# --- Pixel: one pixel for each 2x2 of the grown map, with a gap of one pixel between neighbours ---
+
+SIZE = 2
+
+
+def coarse(grid, smooth):
+    w, h = W // SIZE, VIEW_H // SIZE
+    def most(x, y):
+        block = collections.Counter(grid[y * SIZE + b][x * SIZE + a] for a in range(SIZE) for b in range(SIZE))
+        return max(block, key=lambda t: (block[t], t != SEA))
+    big = [[most(x, y) for x in range(w)] for y in range(h)]
+    # The page draws an outline around all land, which also fills these gaps.
+    gap = {(x, y) for y in range(h) for x in range(w) if 0 <= big[y][x] < NEUTRAL and
+           any(a < w and b < h and 0 <= big[b][a] < NEUTRAL and big[b][a] != big[y][x] for a, b in ((x + 1, y), (x, y + 1)))}
+    def at(x, y):
+        return big[y][x] if x < w and y < h and (x, y) not in gap else SEA
+    route = set()
+    for line in re.findall(r"M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)", smooth["lines"]):
+        ax, ay, bx, by = (float(n) / SIZE for n in line)
+        steps = max(1, round(max(abs(bx - ax), abs(by - ay))))
+        line = [(min(w - 1, int(ax + (bx - ax) * i / steps)), int(ay + (by - ay) * i / steps)) for i in range(steps + 1)]
+        line = [(x, y) for x, y in line if big[y][x] == SEA]
+        # Dashes, unless the way is too short for them.
+        route |= {p for i, p in enumerate(line) if len(line) < 8 or i % 4 < 2}
+    return dict(
+        territories=[dict(path=pixel_path(lambda x, y: at(x, y) == t, SIZE), label=[round(n / SIZE) * SIZE for n in smooth["territories"][t]["label"]]) for t in range(42)],
+        neutral=pixel_path(lambda x, y: at(x, y) == NEUTRAL, SIZE),
+        lines=pixel_path(lambda x, y: (x, y) in route, SIZE),
+    )
+
+
+pixel = {name: coarse(grown(*version), modern[name]) for name, version in VERSIONS.items()}
+write("pixel", pixel["winrisk"], pixel["traditional"], "The same geography in larger pixels. `lines` holds the sea routes.", "build_maps.py")

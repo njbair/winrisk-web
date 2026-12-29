@@ -3,15 +3,16 @@ import { CONTINENTS, TERRITORIES, territoriesOf, WORLD_MAPS, type GameState, typ
 import { modern } from "./maps/modern.ts";
 import { original } from "./maps/original.ts";
 import { parchment } from "./maps/parchment.ts";
+import { pixel } from "./maps/pixel.ts";
 import { MAP_HEIGHT, MAP_WIDTH, type MapArt } from "./maps/types.ts";
 import { Zoom } from "./zoom.ts";
 
-export type MapStyle = "original" | "modern" | "dark" | "luna" | "parchment";
+export type MapStyle = "original" | "luna" | "pixel" | "modern" | "dark" | "parchment";
 /** Named after the original's mouse buttons. */
 export type Press = "left" | "right" | "middle";
 
 /** The dark and Luna themes are the modern map in other colours. */
-export const MAPS: Record<MapStyle, MapArt> = { original, modern, dark: modern, luna: modern, parchment };
+export const MAPS: Record<MapStyle, MapArt> = { original, modern, dark: modern, luna: modern, pixel, parchment };
 
 function artFor(style: MapStyle, world: WorldMap): Pick<MapArt, "territories" | "neutral" | "lines"> {
   const { territories, traditional, neutral, lines, borders } = MAPS[style];
@@ -40,6 +41,7 @@ function mapSvg(style: MapStyle, art: Art): SVGSVGElement {
   el("rect", { width: MAP_WIDTH, height: MAP_HEIGHT, class: "sea" }, svg);
   if (style === "parchment") paintLand(svg, art);
   if (style === "luna") paintRibbons(svg, art);
+  if (style === "pixel") paintWaves(svg, art);
   el("path", { d: art.neutral, class: "neutral" }, svg);
   return svg;
 }
@@ -130,6 +132,95 @@ function paintLand(svg: SVGSVGElement, art: Art): void {
   el("image", { href: WEAR, width: MAP_WIDTH, height: MAP_HEIGHT, class: "wear" }, svg);
 }
 
+/** A small repeating picture, one character per 2x2 pixel. Dots are left out. */
+function tile(defs: SVGDefsElement, id: string, rows: string[], colours: Record<string, string>): void {
+  const pattern = el("pattern", { id, width: rows[0].length * 2, height: rows.length * 2, patternUnits: "userSpaceOnUse" }, defs);
+  rows.forEach((row, y) => [...row].forEach((c, x) => {
+    if (colours[c]) el("rect", { x: x * 2, y: y * 2, width: 2, height: 2, fill: colours[c] }, pattern);
+  }));
+}
+
+const allLand = (art: Art): string => art.territories.map((t) => t.path).join("") + art.neutral;
+
+const WAVES = [[
+  "................",
+  "..##............",
+  ".#..##..........",
+  "................",
+  "................",
+  "..........##....",
+  ".........#..##..",
+  "................",
+], [
+  "................",
+  "................",
+  "..####..........",
+  "................",
+  "................",
+  "................",
+  "..........####..",
+  "................",
+], [
+  "................",
+  "....##..........",
+  "..##..#.........",
+  "................",
+  "................",
+  "............##..",
+  "..........##..#.",
+  "................",
+]];
+
+/** The 16-bit sea, with waves, surf along the coasts and a dark outline that also fills the gaps between territories. */
+function paintWaves(svg: SVGSVGElement, art: Art): void {
+  const n = ++paintings, defs = el("defs", {}, svg);
+  // Three pictures of the waves, which pixel.css shows in turn.
+  WAVES.forEach((rows, i) => {
+    tile(defs, `waves-${n}-${i}`, rows, { "#": "#3f74d8" });
+    el("rect", { width: MAP_WIDTH, height: MAP_HEIGHT, class: `wave w${i}`, fill: `url(#waves-${n}-${i})` }, svg);
+  });
+  el("path", { d: allLand(art), class: "surf" }, svg);
+  el("path", { d: allLand(art), class: "outline" }, svg);
+}
+
+/** Over the owners' colours: a checkerboard of darker pixels, a light upper left edge and a dark lower right one. */
+function paintBevel(svg: SVGSVGElement, art: Art): void {
+  const n = ++paintings, defs = el("defs", {}, svg), land = allLand(art);
+  tile(defs, `dither-${n}`, ["#.", ".#"], { "#": "#000" });
+  const g = el("g", { class: "bevel" }, svg);
+  el("path", { d: land, class: "dither", fill: `url(#dither-${n})` }, g);
+  const filled = pixelsOf(land), size = 2;
+  for (const [name, toward] of [["light", -1], ["dark", 1]] as const) {
+    let d = "";
+    filled.forEach((row, y) => row.forEach((inside, x) => {
+      if (inside && !filled[y + toward]?.[x + toward]) d += `M${x * size} ${y * size}h${size}v${size}h-${size}z`;
+    }));
+    el("path", { d, class: name }, g);
+  }
+}
+
+/** Which 2x2 pixels a shape from the pixel map covers, by row. Drawing the edges from this
+ *  is much faster than an SVG filter, which some browsers work out anew for every change on the map. */
+function pixelsOf(path: string): boolean[][] {
+  const rows = Array.from({ length: MAP_HEIGHT / 2 }, () => new Array<boolean>(MAP_WIDTH / 2 + 1).fill(false));
+  // Each vertical line of the outline switches between outside and inside for all that is to its right.
+  let x = 0, y = 0, startY = 0;
+  const down = (to: number) => {
+    for (let row = Math.min(y, to); row < Math.max(y, to); row += 2) rows[row / 2][x / 2] = !rows[row / 2][x / 2];
+    y = to;
+  };
+  for (const [, command, a, b] of path.matchAll(/([Mhvz])(-?\d+)?(?: (\d+))?/g)) {
+    if (command === "M") [x, y, startY] = [Number(a), Number(b), Number(b)];
+    else if (command === "h") x += Number(a);
+    else if (command === "v") down(y + Number(a));
+    else down(startY); // the last line is left out of the path
+  }
+  return rows.map((row) => {
+    let inside = false;
+    return row.map((switches) => inside = inside !== switches);
+  });
+}
+
 /** A territory's shape without its lakes, which would show up as dots when outlined. */
 function coast(style: MapStyle, path: string): string {
   // In the original map, outer edges start by going right and holes never do.
@@ -140,9 +231,10 @@ function coast(style: MapStyle, path: string): string {
 export function thumbnail(style: MapStyle): SVGSVGElement {
   const art = artFor(style, "winrisk");
   const svg = mapSvg(style, art);
-  if (isModern(style)) el("path", { d: art.lines, class: "lines" }, svg);
+  if (isModern(style) || style === "pixel") el("path", { d: art.lines, class: "lines" }, svg);
   art.territories.forEach((t, i) => el("path", { d: t.path, class: "territory", "data-owner": (i * 7) % 3 }, svg));
   if (style === "luna") paintGloss(svg, art);
+  if (style === "pixel") paintBevel(svg, art);
   if (style === "original") el("path", { d: art.lines, class: "lines" }, svg);
   if (style === "parchment") {
     // Owners show on the counters here, drawn large enough to see at this size.
@@ -216,10 +308,11 @@ export class Board {
     const svg = mapSvg(style, art);
     svg.setAttribute("role", "group");
     svg.setAttribute("aria-label", "World map");
-    if (isModern(style)) el("path", { d: art.lines, class: "lines" }, svg);
+    if (isModern(style) || style === "pixel") el("path", { d: art.lines, class: "lines" }, svg);
     this.shapes = art.territories.map((t, i) =>
       el("path", { d: t.path, class: "territory", "data-territory": i, tabindex: 0, role: "button", "aria-label": WORLD_MAPS[world][i].name }, svg));
     if (style === "luna") paintGloss(svg, art);
+    if (style === "pixel") paintBevel(svg, art);
     if (style === "original") el("path", { d: art.lines, class: "lines" }, svg);
     this.marks = el("g", { class: "marks" }, svg);
     const names = el("g", { class: "names", "aria-hidden": "true" }, svg);
@@ -248,7 +341,8 @@ export class Board {
     this.marks.replaceChildren();
     const outline = (t: TerritoryId, kind: string) =>
       el("path", { d: coast(this.style, this.art.territories[t].path), class: kind }, this.marks);
-    for (const t of marks.targets) outline(t, "target");
+    // Their place in the round, for themes in which they blink in turn.
+    marks.targets.forEach((t, i) => outline(t, "target").style.setProperty("--turn", String(i / marks.targets.length)));
     if (marks.from !== null) outline(marks.from, "from");
     if (marks.to !== null) outline(marks.to, "to");
   }
@@ -264,6 +358,9 @@ export class Board {
       const width = Math.max(2, digits.length) * 5.6 + 1;
       set(box, { x, y: y - 11, width, height: 11 });
       set(text, { x: x + width / 2, y: y - 2 });
+    } else if (this.style === "pixel") {
+      // The number has an outline instead of a box.
+      set(text, { x: x + 1, y: y + 7 });
     } else if (this.style === "parchment") {
       const width = Math.max(14, digits.length * 5 + 6);
       set(box, { x: x - width / 2, y: y - 7, width, height: 14, rx: 7 });

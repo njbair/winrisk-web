@@ -7,6 +7,7 @@ import { applyAction, canAttackAgain, chooseComputerAction as chooseComputer, CO
 import { modern } from "../src/ui/maps/modern.ts";
 import { original } from "../src/ui/maps/original.ts";
 import { parchment } from "../src/ui/maps/parchment.ts";
+import { pixel } from "../src/ui/maps/pixel.ts";
 import { MAX_ENTRIES, numberTurns, record, type Entry, type RollEntry } from "../src/ui/log.ts";
 import { describeCards, describeDice, describeEntry, pairDice, prompt } from "../src/ui/status.ts";
 import { follow, WHOLE_MAP, type Point } from "../src/ui/zoom.ts";
@@ -70,12 +71,13 @@ test("20: every theme draws both maps", () => {
   const map = territoriesOf(board({}, {}, config({ map: "traditional" })));
   const drawn = (art: typeof modern) => Object.keys(art.traditional).map(Number);
   assert.deepEqual(drawn(original), [33, 35]);
+  assert.deepEqual(drawn(pixel), [33, 35]);
   assert.deepEqual(drawn(modern), [27, 28, 29, 33, 35]);
   assert.deepEqual(drawn(parchment), [27, 28, 29, 30, 31, 32, 33, 35]);
   // Parchment is the Modern map with names.
   assert.deepEqual(parchment.territories.map((t) => t.path), modern.territories.map((t) => t.path));
   assert.notEqual(original.borders!.winrisk, original.borders!.traditional);
-  for (const art of [original, modern, parchment]) {
+  for (const art of [original, modern, parchment, pixel]) {
     assert.equal(art.territories.length, 42);
     for (const shape of [...art.territories, ...Object.values(art.traditional)]) assert.match(shape.path, /^M.*z$/);
   }
