@@ -199,10 +199,15 @@ $("#game-button").addEventListener("click", () => {
   if (setup.open) return cancelSetup();
   if (pauseMenu.open) return closePauseMenu();
   if (!game || game.phase === "GAME_OVER") return openSetup();
+  openPauseMenu();
+});
+$("#settings-button").addEventListener("click", openPauseMenu);
+
+function openPauseMenu(): void {
   help.close();
   message.close();
   show(pauseMenu);
-});
+}
 
 function closePauseMenu(): void {
   pauseMenu.close();
@@ -213,7 +218,7 @@ function resume(): void {
   if (game?.paused) {
     act({ type: "keepWatching" });
     update();
-  } else if (game && isComputerTurn(game)) scheduleComputer();
+  } else if (game && game.phase !== "GAME_OVER" && isComputerTurn(game)) scheduleComputer();
 }
 
 $("#resume").addEventListener("click", closePauseMenu);
@@ -256,6 +261,7 @@ function render(): void {
   $("#game-button").ariaLabel = over ? null : "Pause";
   $("#game-button").classList.toggle("primary", over);
   document.body.classList.toggle("over", over);
+  labelPauseMenu();
   document.body.classList.toggle("won", winner !== null);
   if (!game) {
     $("#mode").textContent = world() === "traditional" ? "Traditional map" : "";
@@ -380,12 +386,6 @@ new ResizeObserver(() => {
   followLog();
 }).observe(logList);
 
-$("#log-size").addEventListener("click", () => {
-  const whole = logList.classList.toggle("whole");
-  $("#log-size").ariaExpanded = String(whole);
-  $("#log-size").textContent = whole ? "Show less" : "Show more";
-});
-
 /** Face-down cards: everyone may see how many a player holds, but not which. */
 function handOf(cards: number[]): HTMLElement {
   const hand = document.createElement("span");
@@ -480,7 +480,7 @@ function show(dialog: HTMLDialogElement): void {
 
 /** The toolbar's buttons look pressed while what they opened is open, and the map beside it shows that the game waits. */
 function showOpen(): void {
-  $("header .help-button").ariaExpanded = help.open ? "true" : null;
+  $("#menu .help-button").ariaExpanded = help.open ? "true" : null;
   $("#game-button").ariaExpanded = setup.open || pauseMenu.open ? "true" : null;
   const paused = sidebar.matches && !!game && game.phase !== "GAME_OVER" && (pauseMenu.open || message.open);
   $("#paused").hidden = !paused;
@@ -510,6 +510,31 @@ new MutationObserver(() => {
   fillSidebar();
 }).observe($("#panel"), { subtree: true, attributeFilter: ["open"] });
 
+/** Without a sidebar, a bar at the bottom of the screen replaces the toolbar's buttons and the footer. */
+function placeButtons(): void {
+  if (sidebar.matches) {
+    $("header").append($("#menu"));
+    $("#menu").append($("#game-button"));
+    $("#play").append($("#controls"));
+    $("footer").prepend($("#attribution"));
+    $("#options").append($("#theme"), $("#speed"));
+  } else {
+    $("#bar").append($("#controls"), $("#game-button"), $("#menu"));
+    $("#menu").prepend($("#speed"));
+    $("#about").append($("#attribution"));
+    $("#pause-menu h2").after($("#theme"));
+  }
+  labelPauseMenu();
+}
+
+/** On narrow screens it holds the settings too, and opens without a game. */
+function labelPauseMenu(): void {
+  const title = sidebar.matches ? "Game Paused" : "Settings";
+  $("#pause-menu h2").textContent = pauseMenu.ariaLabel = title;
+  $("#resume").textContent = !game || game.phase === "GAME_OVER" ? "Close" : "Resume";
+}
+placeButtons();
+
 /** Without a game to show, the sidebar has setup, unless Help is open. */
 function fillSidebar(): void {
   if (game || !sidebar.matches || document.querySelector("dialog[open]")) return;
@@ -522,7 +547,10 @@ function fillSidebar(): void {
 for (const dialog of [setup, pauseMenu, message]) dialog.addEventListener("cancel", (e) => e.preventDefault());
 
 sidebar.addEventListener("change", () => {
+  placeButtons();
   if (sidebar.matches && setup.open) help.close();
+  // Settings without a game are only for narrow screens.
+  if (sidebar.matches && (!game || game.phase === "GAME_OVER")) pauseMenu.close();
   for (const dialog of [setup, pauseMenu, message, help]) {
     if (!dialog.open) continue;
     dialog.close();

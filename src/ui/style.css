@@ -44,6 +44,7 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; pad
 header h1 { font-size: 18px; }
 /* Long rules wrap in the space that the buttons leave. */
 #mode { flex: 1 1 0; color: var(--muted); }
+#menu { display: flex; gap: 16px; }
 /* Buttons with a drawing. Their label is their tooltip. */
 .icon { position: relative; display: flex; align-items: center; justify-content: center; min-width: 44px; padding: 4px 9px; }
 .icon:is(:hover, :focus-visible)::after {
@@ -51,10 +52,12 @@ header h1 { font-size: 18px; }
   background: var(--field); color: var(--ink); border: 1px solid var(--ink); border-radius: var(--radius);
   font-size: 13px; white-space: nowrap; pointer-events: none;
 }
-.help-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+/* Only narrow screens have Settings. */
+#settings-button, #about { display: none; }
+:is(.help-button, #settings-button) svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 #game-button svg { width: 14px; height: 14px; fill: currentColor; }
-/* In the footer the tooltip has room above. */
-footer .icon:is(:hover, :focus-visible)::after { top: auto; bottom: calc(100% + 6px); }
+/* At the bottom of the page the tooltip has room above. */
+:is(footer, #bar) .icon:is(:hover, :focus-visible)::after { top: auto; bottom: calc(100% + 6px); }
 /* One, two or three arrows for the computers' speed. The others stay faint, to show that there are more. */
 #speed svg { width: 24px; height: 14px; fill: currentColor; }
 #speed[data-speed="0"] path:nth-child(n + 2), #speed[data-speed="1"] path:nth-child(3) { opacity: 0.25; }
@@ -149,14 +152,14 @@ main { padding: 0 16px 16px; }
 .parchment .from, .parchment .to { fill: rgb(255 255 255 / 0.5); }
 .parchment .target { fill: rgb(255 255 255 / 0.3); stroke-dasharray: 4 2.5; }
 
-#panel { display: grid; gap: 8px; padding-top: 10px; align-items: start; }
-/* The player area: a box in the sidebar, and loose parts of the page on narrow screens. */
-#play, #roster { display: contents; }
-#players { grid-area: players; }
-#status { grid-area: status; }
-#controls { grid-area: controls; }
-#history { grid-area: history; }
-#cards { grid-area: cards; color: var(--muted); font-size: 13px; text-align: center; text-wrap: balance; }
+#panel { display: grid; }
+#play, #roster { display: flex; flex-direction: column; gap: 12px; }
+#play, #roster {
+  background: var(--panel); border: var(--edge); border-color: var(--edge-in); border-radius: var(--radius);
+}
+/* A finished game has no buttons, and one that was ended has no text either. */
+.over #controls, .over #play:not(:has(#status > :not(:empty))) { display: none; }
+#cards { margin-top: -4px; color: var(--muted); font-size: 13px; text-align: center; text-wrap: balance; }
 #cards:empty { display: none; }
 #players { list-style: none; }
 #players li { display: grid; grid-template-columns: 24px 6em auto 1fr; gap: 8px; align-items: center; padding: 1px 6px; }
@@ -173,6 +176,7 @@ main { padding: 0 16px 16px; }
 #players .out { text-decoration: line-through; }
 /* Room for long messages, so that what follows stays put. */
 #status { min-height: 2.8em; }
+.over #status { min-height: 0; }
 #turn { font-weight: 600; }
 .won #turn { margin-bottom: 4px; font-size: 18px; line-height: 1.25; }
 #controls, #controls > div { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -224,7 +228,7 @@ footer {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: auto; padding: 8px 16px 12px;
   color: var(--muted); font-size: 12px;
 }
-footer > div:first-child { flex: 1 1 260px; text-wrap: pretty; }
+#attribution { flex: 1 1 260px; text-wrap: pretty; }
 #options { display: flex; align-items: center; gap: 16px; margin-left: auto; font-size: 13px; }
 #theme { display: flex; align-items: center; gap: 8px; }
 #options :is(button, select) { color: var(--ink); }
@@ -239,9 +243,9 @@ dialog::backdrop { background: rgb(0 0 0 / 0.35); }
 #help::backdrop { background: none; }
 dialog h2 { font-size: 18px; margin-bottom: 12px; }
 /* The toolbar's buttons look pressed while their panel is open. New Game leaves the highlight to Start game. */
-header button[aria-expanded="true"] { background: var(--panel); color: inherit; border-color: var(--edge-in); }
+#menu button[aria-expanded="true"] { background: var(--panel); color: inherit; border-color: var(--edge-in); }
 /* The Classic 1992 theme's sunken edge is clear enough. The flat themes add a tint. */
-:root:not([data-map="original"]) header button[aria-expanded="true"] { background: color-mix(in srgb, var(--accent) 25%, var(--panel)); }
+:root:not([data-map="original"]) #menu button[aria-expanded="true"] { background: color-mix(in srgb, var(--accent) 25%, var(--panel)); }
 .buttons { display: flex; gap: 8px; margin-top: 16px; }
 .seat { display: grid; grid-template-columns: 32px 1fr auto; gap: 8px; align-items: center; margin-bottom: 6px; }
 .seat .player { width: 32px; height: 24px; }
@@ -259,32 +263,57 @@ fieldset label { display: block; padding: 3px 0; }
 /* Narrow screens. */
 @media (max-width: 799.98px), (max-width: 999.98px) and (min-height: 600.02px) {
   header { padding: 8px; gap: 4px 8px; }
-  header button { padding: 4px 8px; }
-  footer { padding: 8px 8px 12px; }
-  header, main, footer { max-width: calc((100vh - 250px) * 640 / 436); min-width: min(100%, 440px); }
+  footer { display: none; }
+  header, main { max-width: calc((100vh - 250px) * 640 / 436); min-width: min(100%, 440px); }
   main { padding: 0 8px 12px; }
-  #panel { grid-template: "status" auto "history" auto "players" auto "cards" auto / 100%; }
-  /* The latest lines, or most of the screen. */
-  #log { height: 7em; }
-  #log.whole { height: 50vh; }
-  #log-size { min-height: 28px; margin-top: 6px; padding: 0 10px; font-size: 13px; }
+  /* From edge to edge. */
+  #board { margin: 0 -8px; border-width: 1px 0; border-radius: 0; }
+  #panel { grid-template-columns: 100%; gap: 8px; padding-top: 8px; }
+  #play, #roster { padding: 8px; }
+  #log { height: 14em; }
   /* The buttons stay in reach at the bottom of the screen. */
-  body:not(.over) { padding-bottom: 62px; }
-  .over #controls { display: none; }
-  #controls {
-    position: fixed; inset: auto 0 0; z-index: 1; justify-content: space-between; min-height: 61px; padding: 8px;
+  #bar {
+    position: sticky; bottom: 0; z-index: 1; display: flex; align-items: end; gap: 4px; margin-top: auto; padding: 8px;
     background: var(--page); border-top: 1px solid var(--muted);
   }
-  #controls button { min-height: 44px; }
+  #bar button { min-height: 44px; }
+  #controls { flex: 1; }
+  /* Small enough for one row on most phones. */
+  #controls, #controls > div { gap: 4px; }
+  #controls button { min-width: 36px; padding: 4px 8px; font-size: 14px; }
+  #menu { gap: 4px; margin-left: auto; }
+  #bar .icon { min-width: 40px; padding: 4px 7px; }
+  /* The cog replaces pause. */
+  #settings-button { display: flex; }
+  #game-button.icon { display: none; }
+  #about { display: block; }
+  #theme { margin-bottom: 12px; }
+  .over #pause-menu :is(p, #end-game) { display: none; }
 }
 @media (max-width: 500px) {
-  /* The rules have a row of their own. */
-  header h1 { margin-right: auto; }
-  #mode { order: 1; flex-basis: 100%; font-size: 12px; }
-  #mode:empty { display: none; }
   #status { min-height: 4.2em; }
   #hover { left: 0; bottom: 0; max-width: 100%; padding: 1px 5px; font-size: 12px; }
   .map-cards { grid-template-columns: 1fr 1fr; }
+}
+
+/* Under the board on tablets: below the prompts, the players, and the log on their right, at least as tall. */
+@media (min-width: 768px) and (max-width: 999.98px) and (min-height: 600.02px) {
+  #panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #play { grid-column: 1 / -1; }
+  #history { display: flex; flex-direction: column; }
+  #log { flex: 1 0 11em; height: auto; }
+}
+/* In the sidebar, in two columns and on phones: two lines per player, with the cards at the end. */
+@media (min-width: 1000px), (min-width: 800px) and (max-height: 600px), (min-width: 768px) and (min-height: 600.02px), (max-width: 430px) {
+  #players li { grid-template-columns: 24px 1fr auto; gap: 0 6px; padding: 3px 6px; }
+  #players .player { grid-row: 1 / 3; }
+  #players span { grid-area: 2 / 2; }
+  #players .hand { grid-area: 1 / 3 / 3; align-self: center; }
+}
+/* In the sidebar and in two columns: small enough for "Defender loses 2 armies." and five dice on one line. */
+@media (min-width: 1000px), (min-width: 800px) and (max-height: 600px), (min-width: 768px) and (min-height: 600.02px) {
+  .dice { gap: 5px; vertical-align: -3px; }
+  .die { width: 16px; height: 16px; }
 }
 
 /* Other screens, including phones on their side: a sidebar, and a board as large as the window allows. */
@@ -293,31 +322,20 @@ fieldset label { display: block; padding: 3px 0; }
   main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; }
   #board { align-self: start; }
   #panel { gap: 16px; padding: 0; grid-template: "play" auto "roster" auto "history" minmax(110px, 1fr) / 100%; }
-  #play, #roster, #panel > dialog[open] {
+  #play, #roster { padding: 12px; }
+  #panel > dialog[open] {
     padding: 12px; background: var(--panel); border: var(--edge); border-color: var(--edge-in); border-radius: var(--radius);
   }
-  #play, #roster { display: flex; flex-direction: column; gap: 12px; }
   #play { grid-area: play; }
   #roster { grid-area: roster; }
-  /* Two lines per player, with the cards at the end. */
-  #players li { grid-template-columns: 24px 1fr auto; gap: 0 8px; padding: 3px 6px; }
-  #players .player { grid-row: 1 / 3; }
-  #players span { grid-area: 2 / 2; }
-  #players .hand { grid-area: 1 / 3 / 3; align-self: center; }
+  #history { grid-area: history; }
   #status { min-height: 5.6em; }
   /* Room for one row of buttons, so that the box keeps its size on the computers' turns. */
   #controls { min-height: 34px; }
-  /* A finished game has no buttons, and one that was ended has no text either. Its log moves up. */
-  .over #controls, .over #play:not(:has(#status > :not(:empty))) { display: none; }
+  /* The other boxes move up when a game was ended. */
   .over #panel:not(:has(> dialog[open], #status > :not(:empty))) { grid-template: "roster" auto "history" minmax(110px, 1fr) / 100%; }
-  .over #status { min-height: 0; }
-  #cards { margin-top: -4px; }
   /* The log takes the height that is left, and does not ask for more. */
   #history { display: grid; grid-template-rows: 100%; align-self: stretch; contain: size; }
-  #log-size { display: none; }
-  /* Small enough for "Defender loses 2 armies." and five dice on one line. */
-  .dice { gap: 5px; vertical-align: -3px; }
-  .die { width: 16px; height: 16px; }
   /* Dialogs take the sidebar's place. Their text scrolls above their buttons. */
   #panel:has(> dialog[open]) { grid-template: "screen" 1fr / 100%; }
   #panel:has(> dialog[open]) > :not(dialog) { display: none; }
