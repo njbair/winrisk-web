@@ -42,13 +42,15 @@ button[aria-pressed="true"], .primary { background: var(--accent); color: var(--
 
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 16px; }
 header h1 { font-size: 18px; }
-#mode { margin-right: auto; color: var(--muted); }
-/* Without a game, the panel only holds the settings. */
-.idle #panel > :not(#settings, dialog) { display: none; }
-.idle #settings { padding-top: 0; border-top: 0; }
+/* Long rules wrap in the space that the buttons leave. */
+#mode { flex: 1 1 0; color: var(--muted); }
+/* Without a game, the panel only holds dialogs. */
+.idle #panel > :not(dialog) { display: none; }
 
 /* The panel is under the board on narrow screens and beside it on others (both at the end of this file). */
-main { width: 100%; margin: 0 auto; padding: 0 16px 16px; }
+/* The toolbar is as wide as the board and what is beside it. */
+header, main { width: 100%; margin: 0 auto; }
+main { padding: 0 16px 16px; }
 #board { border: var(--edge); border-color: var(--edge-in); border-radius: var(--radius); overflow: hidden; position: relative; }
 /* Names the territory under the pointer. Clicks go through to the map. */
 #hover {
@@ -134,15 +136,14 @@ main { width: 100%; margin: 0 auto; padding: 0 16px 16px; }
 .parchment .target { fill: rgb(255 255 255 / 0.3); stroke-dasharray: 4 2.5; }
 
 #panel { display: grid; gap: 8px; padding-top: 10px; align-items: start; }
+/* The player area: a box in the sidebar, and loose parts of the page on narrow screens. */
+#play { display: contents; }
 #players { grid-area: players; }
 #status { grid-area: status; }
 #controls { grid-area: controls; }
 #history { grid-area: history; }
 #cards { grid-area: cards; color: var(--muted); font-size: 13px; }
 #cards:empty { display: none; }
-#settings { grid-area: settings; display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--muted); }
-#settings label { display: grid; grid-template-columns: 8.5em 1fr; align-items: center; }
-#settings select { min-height: 30px; padding-block: 2px; }
 #players { list-style: none; }
 #players li { display: grid; grid-template-columns: 24px 6em auto; gap: 8px; align-items: center; padding: 1px 6px; }
 .player { display: block; width: 24px; height: 18px; }
@@ -165,16 +166,18 @@ main { width: 100%; margin: 0 auto; padding: 0 16px 16px; }
 /* The newest entry is at the bottom, where the log stays unless it is scrolled. */
 #log {
   position: relative; /* keeps the hidden text of its lines inside */
-  margin: 0; padding: 4px 0; overflow-y: auto; scrollbar-width: thin; list-style: none; font-size: 14px;
-  border: solid var(--muted); border-width: 1px 0;
+  isolation: isolate; /* keeps its headings under the buttons on narrow screens */
+  margin: 0; padding: 0 12px 4px; overflow-y: auto; scrollbar-width: thin; list-style: none; font-size: 14px;
+  background: var(--panel); border: var(--edge); border-color: var(--edge-in); border-radius: var(--radius);
 }
-/* Empty during setup, where it only keeps its place. */
-#history:has(> #log:empty) { visibility: hidden; }
-#log .turn { font-weight: 600; }
+/* Empty while the territories are claimed. */
+#log:empty + #log-size { visibility: hidden; }
+/* The heading of the turn in view stays at the top. The next one slides over it. */
+#log .turn { position: sticky; top: 0; z-index: 1; padding: 4px 0 2px; background: var(--panel); font-weight: 600; }
 #log .turn::before {
   content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; background: var(--owner); border: 1px solid var(--ink);
 }
-#log li + .turn { margin-top: 6px; }
+#log li + .turn { margin-top: 2px; }
 /* The dice follow the text of a result, with those that were compared side by side. */
 .dice { display: inline-flex; gap: 7px; margin-left: 8px; vertical-align: -5px; }
 .pair { display: flex; gap: 1px; }
@@ -208,8 +211,13 @@ dialog {
   border: var(--edge); border-color: var(--edge-colour); border-radius: var(--radius);
 }
 dialog::backdrop { background: rgb(0 0 0 / 0.35); }
+/* The game goes on behind these. */
+:is(#help, #settings)::backdrop { background: none; }
 dialog h2 { font-size: 18px; margin-bottom: 12px; }
-/* New Game and Help look pressed while their panel is open. New Game leaves the highlight to Start game. */
+#settings { max-width: 360px; }
+#settings .choices { display: grid; gap: 8px; }
+#settings label { display: grid; grid-template-columns: 8.5em 1fr; align-items: center; }
+/* The toolbar's buttons look pressed while their panel is open. New Game leaves the highlight to Start game. */
 header button[aria-expanded="true"] { background: var(--panel); color: inherit; border-color: var(--edge-in); }
 /* The Original theme's sunken edge is clear enough. The flat themes add a tint. */
 :root:not([data-map="original"]) header button[aria-expanded="true"] { background: color-mix(in srgb, var(--accent) 25%, var(--panel)); }
@@ -231,10 +239,11 @@ fieldset label { display: block; padding: 3px 0; }
 @media (max-width: 799.98px), (max-width: 999.98px) and (min-height: 600.02px) {
   header { padding: 8px; gap: 4px 8px; }
   header button { padding: 4px 8px; }
-  main { padding: 0 8px 12px; max-width: calc((100vh - 250px) * 640 / 436); min-width: min(100%, 440px); }
-  #panel { grid-template: "status" auto "history" auto "players" auto "cards" auto "settings" auto / 100%; }
+  header, main { max-width: calc((100vh - 250px) * 640 / 436); min-width: min(100%, 440px); }
+  main { padding: 0 8px 12px; }
+  #panel { grid-template: "status" auto "history" auto "players" auto "cards" auto / 100%; }
   /* The latest lines, or most of the screen. */
-  #log { height: 6.6em; }
+  #log { height: 7em; }
   #log.whole { height: 50vh; }
   #log-size { min-height: 28px; margin-top: 6px; padding: 0 10px; font-size: 13px; }
   /* The buttons stay in reach at the bottom of the screen. */
@@ -246,12 +255,11 @@ fieldset label { display: block; padding: 3px 0; }
   }
   #controls button { min-height: 44px; }
 }
-/* The settings in one row, where a narrow screen has room. */
-@media (min-width: 760px) and (max-width: 799.98px), (min-width: 760px) and (max-width: 999.98px) and (min-height: 600.02px) {
-  #settings { grid-template-columns: repeat(3, auto); gap: 24px; }
-  #settings label { grid-template-columns: auto 1fr; gap: 8px; }
-}
 @media (max-width: 500px) {
+  /* The buttons share the title's row, with the rules below. */
+  header h1 { margin-right: auto; }
+  #mode { order: 1; flex-basis: 100%; font-size: 12px; }
+  #mode:empty { display: none; }
   #status { min-height: 4.2em; }
   #hover { left: 0; bottom: 0; max-width: 100%; padding: 1px 5px; font-size: 12px; }
   .map-cards { grid-template-columns: 1fr 1fr; }
@@ -259,15 +267,16 @@ fieldset label { display: block; padding: 3px 0; }
 
 /* Other screens, including phones on their side: a sidebar, and a board as large as the window allows. */
 @media (min-width: 1000px), (min-width: 800px) and (max-height: 600px) {
-  main {
-    display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px;
-    max-width: calc((100vh - 126px) * 640 / 436 + 348px); min-width: 760px;
-  }
+  header, main { max-width: calc((100vh - 126px) * 640 / 436 + 348px); min-width: 760px; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; }
   #board { align-self: start; }
-  #panel {
-    gap: 12px; padding: 12px; background: var(--panel);
-    border: var(--edge); border-color: var(--edge-in); border-radius: var(--radius);
-    grid-template: "players" auto "cards" auto "status" auto "controls" auto "history" minmax(96px, 1fr) "settings" auto / 100%;
+  #panel { gap: 16px; padding: 0; grid-template: "play" auto "history" minmax(110px, 1fr) / 100%; }
+  #play, #panel > dialog[open] {
+    padding: 12px; background: var(--panel); border: var(--edge); border-color: var(--edge-in); border-radius: var(--radius);
+  }
+  #play {
+    grid-area: play; display: grid; gap: 12px;
+    grid-template: "players" auto "cards" auto "status" auto "controls" auto / 100%;
   }
   /* Two lines per player, with the cards at the end. */
   #players li, .with-cards #players li { grid-template-columns: 24px 1fr auto; gap: 0 8px; padding: 3px 6px; }
@@ -275,6 +284,8 @@ fieldset label { display: block; padding: 3px 0; }
   #players span { grid-area: 2 / 2; }
   #players .hand { grid-area: 1 / 3 / 3; align-self: center; }
   #status { min-height: 5.6em; }
+  /* Room for one row of buttons, so that the box keeps its size on the computers' turns. */
+  #controls { min-height: 34px; }
   /* Always two lines, so that the buttons below stay put when a hand is shown. */
   #cards { min-height: 2.8em; margin-top: -6px; }
   /* The log takes the height that is left, and does not ask for more. */
@@ -283,23 +294,25 @@ fieldset label { display: block; padding: 3px 0; }
   /* Small enough for "Defender loses 2 armies." and five dice on one line. */
   .dice { gap: 5px; vertical-align: -3px; }
   .die { width: 16px; height: 16px; }
-  /* The settings stay at the bottom without a game too. */
-  .idle #panel { grid-template: "." 1fr "settings" auto / 100%; }
-  /* Setup, Help and messages take the sidebar's place, except for the settings. Their text scrolls above their buttons. */
-  #panel:has(> dialog[open]) { grid-template: "screen" 1fr "settings" auto / 100%; }
-  #panel:has(> dialog[open]) > :not(dialog, #settings) { display: none; }
+  /* Dialogs take the sidebar's place. Their text scrolls above their buttons. */
+  #panel:has(> dialog[open]) { grid-template: "screen" 1fr / 100%; }
+  #panel:has(> dialog[open]) > :not(dialog) { display: none; }
   #panel > dialog[open] {
     grid-area: screen; position: static; display: flex; flex-direction: column; gap: 12px;
-    width: auto; max-width: none; max-height: max(min(470px, 100vh - 90px), 100vh - 330px);
-    margin: 0; padding: 0; overflow: visible; background: none; border: 0;
+    width: auto; max-width: none; height: auto; max-height: max(min(496px, 100vh - 64px), 100vh - 126px);
+    margin: 0; overflow: visible;
   }
+  /* Its long text fills the sidebar, but does not make it taller than the board, unless that is very low. */
+  #panel > #help { align-self: stretch; min-height: min(496px, 100vh - 64px); contain: size; }
   #setup form { display: flex; flex-direction: column; min-height: 0; }
   #setup fieldset { margin-bottom: 0; }
   #setup .buttons { margin-top: 12px; }
   /* Room for the focus outlines. */
   #panel .scroll { min-height: 0; margin: -4px; padding: 4px 8px 4px 4px; overflow-y: auto; }
-  /* The settings below have the theme, and the toolbar has Help. */
+  /* The toolbar has the settings, with the theme, and Help. */
   #setup-theme, #setup .help-button { display: none; }
+  /* Without a game to go back to, setup stays open. */
+  .idle #cancel-setup { display: none; }
   /* Setup's explanations are tooltips here, marked by a dotted line. On touch screens a tap on the choice shows
      them. They are fixed, so that the scrolling area does not cut them off, and main.ts places them. */
   #setup .explains {
@@ -312,5 +325,5 @@ fieldset label { display: block; padding: 3px 0; }
 }
 /* The sidebar in low windows: the buttons come first. */
 @media (min-width: 1000px) and (max-height: 720px), (min-width: 800px) and (max-height: 600px) {
-  #panel { grid-template: "status" auto "controls" auto "history" minmax(96px, 1fr) "players" auto "cards" auto "settings" auto / 100%; }
+  #play { grid-template: "status" auto "controls" auto "players" auto "cards" auto / 100%; }
 }

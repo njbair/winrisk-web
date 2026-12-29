@@ -109,7 +109,7 @@ function computerStep(): void {
 
 function press(territory: TerritoryId | null, button: Press): void {
   // These cover the messages and buttons in the sidebar, so the first click only closes them.
-  if (help.open || ending.open || message.open) return dismiss();
+  if (ending.open || message.open) return dismiss();
   if (!game || game.paused || game.phase === "GAME_OVER" || isComputerTurn(game)) return;
   if (act(actionFor(game, territory, button))) update();
 }
@@ -123,6 +123,9 @@ function actionFor(s: GameState, territory: TerritoryId | null, button: Press): 
   return { type: "select", territory, amount: button === "middle" ? 10 : button === "right" ? 5 : amount };
 }
 
+/** Keys work beside Help and the settings in the sidebar, but not under a window or while a question is open. */
+const playable = () => !setup.open && !ending.open && !message.open && !helpOrSettings()?.matches(":modal");
+
 function undo(): void {
   if (game && !isComputerTurn(game) && act({ type: "undo" })) update();
 }
@@ -130,12 +133,12 @@ function undo(): void {
 $("#undo").addEventListener("click", undo);
 
 document.addEventListener("keydown", (e) => {
-  if (e.key.toLowerCase() === "z" && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && !document.querySelector("dialog[open]")) {
+  if (e.key.toLowerCase() === "z" && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && playable()) {
     e.preventDefault();
     return undo();
   }
   const button = ({ ArrowLeft: "left", ArrowUp: "middle", ArrowRight: "right" } as const)[e.key as "ArrowLeft"];
-  if (!button || document.querySelector("dialog[open]") || (e.target as Element).closest("select, input")) return;
+  if (!button || !playable() || (e.target as Element).closest("select, input, dialog")) return;
   e.preventDefault();
   press(board.hovered, button);
 });
@@ -161,28 +164,35 @@ $("#resolve").addEventListener("click", () => {
   if (game && !isComputerTurn(game) && act({ type: "attackUntilResolved" })) update();
 });
 
+/** Opens or closes Help or the settings. */
+function toggle(dialog: HTMLDialogElement): void {
+  if (dialog.open) return dialog.close();
+  // The sidebar holds one panel at a time. The choices are kept for when setup opens again.
+  if (setup.open && sidebar.matches) {
+    readSetup();
+    setup.close();
+    drawBoard();
+    render();
+  }
+  if (ending.open) keepPlaying();
+  if (message.open) keepWatching();
+  helpOrSettings()?.close();
+  show(dialog);
+}
+
 for (const button of document.querySelectorAll(".help-button")) {
   button.addEventListener("click", () => {
-    if (help.open) return help.close();
-    // The sidebar holds one of them at a time. The choices are kept for when setup opens again.
-    if (setup.open && sidebar.matches) {
-      readSetup();
-      setup.close();
-      drawBoard();
-      render();
-    }
-    if (ending.open) keepPlaying();
-    if (message.open) keepWatching();
-    show(help);
+    toggle(help);
     $("#help > div").scrollTop = 0;
   });
 }
+$("#settings-button").addEventListener("click", () => toggle(settings));
 
 $("#end-game").addEventListener("click", () => {
   if (setup.open) return cancelSetup();
   if (ending.open) return keepPlaying();
   if (!game || game.phase === "GAME_OVER") return openSetup();
-  help.close();
+  helpOrSettings()?.close();
   message.close();
   show(ending);
 });
@@ -206,7 +216,7 @@ $("#confirm-end").addEventListener("click", () => {
 });
 
 function endGame(): void {
-  help.close();
+  helpOrSettings()?.close();
   clearTimeout(timer);
   act({ type: "endGame" });
   update();
@@ -434,9 +444,13 @@ $("#map-choice").addEventListener("change", (e) => setMap((e.target as HTMLSelec
 /** When the page has a sidebar. The same as in style.css. */
 const sidebar = matchMedia("(min-width: 1000px), (min-width: 800px) and (max-height: 600px)");
 const help = $<HTMLDialogElement>("#help");
+const settings = $<HTMLDialogElement>("#settings");
 const setup = $<HTMLDialogElement>("#setup");
 const ending = $<HTMLDialogElement>("#ending");
 const message = $<HTMLDialogElement>("#message");
+
+/** Whichever of these is open. Opening one closes the other. */
+const helpOrSettings = () => [help, settings].find((dialog) => dialog.open);
 
 /** What had the keyboard focus before a dialog opened. */
 let returnTo: Element | null = null;
@@ -454,12 +468,13 @@ function returnFocus(): void {
 
 /** All dialogs open inside the sidebar, or as a window over the page if there is none. */
 function show(dialog: HTMLDialogElement): void {
-  // The computers wait until it closes.
-  clearTimeout(timer);
+  // The game goes on during Help and the settings. The computers wait until the others close.
+  const waits = dialog !== help && dialog !== settings;
+  if (waits) clearTimeout(timer);
   const focused = document.activeElement;
   if (focused && focused !== document.body && !focused.closest("dialog, #paused")) returnTo = focused;
-  // In the sidebar the browser must not close Help on a press elsewhere: that click would then also do something.
-  if (dialog === help) help.setAttribute("closedby", sidebar.matches ? "none" : "any");
+  // In the sidebar these stay open while the player uses the map.
+  if (!waits) dialog.setAttribute("closedby", sidebar.matches ? "none" : "any");
   if (sidebar.matches) dialog.show();
   else dialog.showModal();
   showOpen();
@@ -468,16 +483,17 @@ function show(dialog: HTMLDialogElement): void {
 /** The toolbar's buttons look pressed while what they opened is open, and the map beside it shows that the game waits. */
 function showOpen(): void {
   $("header .help-button").ariaExpanded = help.open ? "true" : null;
+  $("#settings-button").ariaExpanded = settings.open ? "true" : null;
   $("#end-game").ariaExpanded = setup.open || ending.open ? "true" : null;
-  const paused = sidebar.matches && !!game && game.phase !== "GAME_OVER" && (help.open || ending.open || message.open);
+  const paused = sidebar.matches && !!game && game.phase !== "GAME_OVER" && (ending.open || message.open);
   $("#paused").hidden = !paused;
   $("#map").inert = paused;
   returnFocus();
 }
 
-/** Closes the panel that holds up the game, and plays on. */
+/** Closes the open panel, and plays on if it held up the game. */
 function dismiss(): void {
-  if (help.open) help.close();
+  if (helpOrSettings()) helpOrSettings()!.close();
   else if (ending.open) keepPlaying();
   else if (message.open) keepWatching();
 }
@@ -491,24 +507,35 @@ for (const type of ["click", "contextmenu", "auxclick"]) {
   });
 }
 
-for (const dialog of [setup, ending, message, help]) dialog.addEventListener("close", showOpen);
-help.addEventListener("close", () => {
-  // Something else can have opened in its place.
-  if (!document.querySelector("dialog[open]")) resume();
-});
+// Watches the attribute because browsers can send the close event much later.
+new MutationObserver(() => {
+  showOpen();
+  fillSidebar();
+}).observe($("#panel"), { subtree: true, attributeFilter: ["open"] });
+
+/** Without a game to show, the sidebar has setup, unless Help or the settings are open. */
+function fillSidebar(): void {
+  if (game || !sidebar.matches || document.querySelector("dialog[open]")) return;
+  const focused = document.activeElement;
+  openSetup();
+  // The player did not ask for it, so it does not take the keyboard focus.
+  if (focused instanceof HTMLElement && focused !== document.body && !focused.closest("dialog")) focused.focus({ preventScroll: true });
+  else (document.activeElement as HTMLElement | null)?.blur();
+}
 for (const dialog of [setup, ending, message]) dialog.addEventListener("cancel", (e) => e.preventDefault());
 
 sidebar.addEventListener("change", () => {
-  if (sidebar.matches && setup.open) help.close();
-  for (const dialog of [setup, ending, message, help]) {
+  if (sidebar.matches && setup.open) helpOrSettings()?.close();
+  for (const dialog of [setup, ending, message, help, settings]) {
     if (!dialog.open) continue;
     dialog.close();
     show(dialog);
   }
+  fillSidebar();
 });
 
 function askToKeepWatching(): void {
-  help.close();
+  helpOrSettings()?.close();
   if (!message.open) show(message);
 }
 
@@ -527,7 +554,7 @@ const form = $<HTMLFormElement>("#setup form");
 for (const span of document.querySelectorAll<HTMLElement>("[data-thumb]")) span.append(thumbnail(span.dataset.thumb as MapStyle));
 
 function openSetup(): void {
-  help.close();
+  helpOrSettings()?.close();
   const config = load<GameConfig>(CONFIG_KEY) ?? defaultConfig();
   $("#seats").replaceChildren(...config.players.map((seat, p) => {
     const row = document.createElement("div");
@@ -626,6 +653,7 @@ function readSetup(): GameConfig {
 
 // Leaves the finished game on the board, or an empty one to look at. The choices are kept for when setup opens again.
 function cancelSetup(): void {
+  if (!game && sidebar.matches) return; // There is nothing to go back to.
   readSetup();
   setup.close();
   drawBoard();
@@ -636,8 +664,8 @@ $("#cancel-setup").addEventListener("click", cancelSetup);
 
 // Handled here because browsers can close Help and setup together on one press, and close nothing in the sidebar.
 document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape" || e.repeat || e.isComposing || help.matches(":modal")) return;
-  if (help.open || ending.open || message.open) dismiss();
+  if (e.key !== "Escape" || e.repeat || e.isComposing || helpOrSettings()?.matches(":modal")) return;
+  if (helpOrSettings() || ending.open || message.open) dismiss();
   else if (setup.open) cancelSetup();
   else return;
   e.preventDefault();
@@ -667,3 +695,4 @@ if (saved) {
     render();
   }
 }
+fillSidebar();

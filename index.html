@@ -10,6 +10,7 @@
   <header>
     <h1>WinRisk</h1>
     <span id="mode"></span>
+    <button id="settings-button" type="button">Settings</button>
     <button class="help-button" type="button">Help</button>
     <button id="end-game" type="button">End Game</button>
   </header>
@@ -21,60 +22,39 @@
       <button id="paused" type="button" hidden><strong>Game paused</strong> Click to resume</button>
     </div>
     <section id="panel">
-      <ol id="players"></ol>
-      <p id="cards"></p>
-      <div id="status" aria-live="polite">
-        <p id="turn"></p>
-        <p id="prompt"></p>
-      </div>
-      <div id="controls">
-        <div>
-          <div id="intent" class="segmented" role="group" aria-label="Click to">
-            <button type="button" data-intent="attackFrom">Attack</button>
-            <button type="button" data-intent="moveFrom">Move</button>
-          </div>
-          <div id="amounts" class="segmented" role="group" aria-label="Armies per click">
-            <button type="button" data-amount="1">1</button>
-            <button type="button" data-amount="5">5</button>
-            <button type="button" data-amount="10">10</button>
-          </div>
-          <button id="resolve" type="button" title="Keep attacking until the territory falls or 1 army is left">Roll until resolved</button>
-          <button id="next" type="button"></button>
+      <div id="play">
+        <ol id="players"></ol>
+        <p id="cards"></p>
+        <div id="status" aria-live="polite">
+          <p id="turn"></p>
+          <p id="prompt"></p>
         </div>
-        <button id="undo" type="button" title="Take back the last armies you placed (Ctrl+Z or ⌘Z)">Undo</button>
+        <div id="controls">
+          <div>
+            <div id="intent" class="segmented" role="group" aria-label="Click to">
+              <button type="button" data-intent="attackFrom">Attack</button>
+              <button type="button" data-intent="moveFrom">Move</button>
+            </div>
+            <div id="amounts" class="segmented" role="group" aria-label="Armies per click">
+              <button type="button" data-amount="1">1</button>
+              <button type="button" data-amount="5">5</button>
+              <button type="button" data-amount="10">10</button>
+            </div>
+            <button id="resolve" type="button" title="Keep attacking until the territory falls or 1 army is left">Roll until resolved</button>
+            <button id="next" type="button"></button>
+          </div>
+          <button id="undo" type="button" title="Take back the last armies you placed (Ctrl+Z or ⌘Z)">Undo</button>
+        </div>
       </div>
       <div id="history">
         <ol id="log" role="log" aria-label="Game log" tabindex="0"></ol>
         <button id="log-size" type="button" aria-expanded="false" aria-controls="log">Show more</button>
       </div>
-      <div id="settings" role="group" aria-label="Settings">
-        <label>Theme
-          <select id="map-choice">
-            <option value="original">Original (1992)</option>
-            <option value="modern">Modern (Light)</option>
-            <option value="dark">Modern (Dark)</option>
-            <option value="parchment">Parchment</option>
-          </select>
-        </label>
-        <label>Computer speed
-          <select id="speed">
-            <option value="2.5">Slow</option>
-            <option value="1" selected>Normal</option>
-            <option value="0.1">Fast</option>
-          </select>
-        </label>
-        <label>Cards
-          <select id="card-display">
-            <option value="show">Show</option>
-            <option value="hide">Hide</option>
-          </select>
-        </label>
-      </div>
 
       <dialog id="setup" closedby="none">
         <form method="dialog">
           <div class="scroll">
-            <h2>WinRisk Setup</h2>
+            <h2>New Game</h2>
             <div id="seats"></div>
             <fieldset>
               <legend>Options</legend>
@@ -175,6 +155,34 @@
           <p>The arrow keys act on the territory under the pointer.</p>
         </div>
         <form method="dialog"><button class="primary">Close</button></form>
+      </dialog>
+
+      <dialog id="settings" aria-label="Settings" closedby="any">
+        <h2>Settings</h2>
+        <div class="choices">
+          <label>Theme
+            <select id="map-choice">
+              <option value="original">Original (1992)</option>
+              <option value="modern">Modern (Light)</option>
+              <option value="dark">Modern (Dark)</option>
+              <option value="parchment">Parchment</option>
+            </select>
+          </label>
+          <label>Computer speed
+            <select id="speed">
+              <option value="2.5">Slow</option>
+              <option value="1" selected>Normal</option>
+              <option value="0.1">Fast</option>
+            </select>
+          </label>
+          <label>Cards
+            <select id="card-display">
+              <option value="show">Show</option>
+              <option value="hide">Hide</option>
+            </select>
+          </label>
+        </div>
+        <form method="dialog" class="buttons"><button class="primary">Close</button></form>
       </dialog>
     </section>
   </main>
