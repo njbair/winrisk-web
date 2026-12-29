@@ -6,12 +6,12 @@ import { parchment } from "./maps/parchment.ts";
 import { MAP_HEIGHT, MAP_WIDTH, type MapArt } from "./maps/types.ts";
 import { Zoom } from "./zoom.ts";
 
-export type MapStyle = "original" | "modern" | "dark" | "parchment";
+export type MapStyle = "original" | "modern" | "dark" | "luna" | "parchment";
 /** Named after the original's mouse buttons. */
 export type Press = "left" | "right" | "middle";
 
-/** The dark theme is the modern map in other colours. */
-export const MAPS: Record<MapStyle, MapArt> = { original, modern, dark: modern, parchment };
+/** The dark and Luna themes are the modern map in other colours. */
+export const MAPS: Record<MapStyle, MapArt> = { original, modern, dark: modern, luna: modern, parchment };
 
 function artFor(style: MapStyle, world: WorldMap): Pick<MapArt, "territories" | "neutral" | "lines"> {
   const { territories, traditional, neutral, lines, borders } = MAPS[style];
@@ -23,6 +23,9 @@ function artFor(style: MapStyle, world: WorldMap): Pick<MapArt, "territories" | 
 }
 type Art = ReturnType<typeof artFor>;
 
+/** Themes that share the modern map's layers, labels and basic styles. */
+const isModern = (style: MapStyle): boolean => MAPS[style] === modern;
+
 function el<K extends keyof SVGElementTagNameMap>(
   name: K, attributes: Record<string, string | number> = {}, parent?: Element,
 ): SVGElementTagNameMap[K] {
@@ -33,9 +36,10 @@ function el<K extends keyof SVGElementTagNameMap>(
 }
 
 function mapSvg(style: MapStyle, art: Art): SVGSVGElement {
-  const svg = el("svg", { viewBox: `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`, class: `map ${style === "dark" ? "modern dark" : style}` });
+  const svg = el("svg", { viewBox: `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`, class: `map ${isModern(style) && style !== "modern" ? `modern ${style}` : style}` });
   el("rect", { width: MAP_WIDTH, height: MAP_HEIGHT, class: "sea" }, svg);
   if (style === "parchment") paintLand(svg, art);
+  if (style === "luna") paintRibbons(svg, art);
   el("path", { d: art.neutral, class: "neutral" }, svg);
   return svg;
 }
@@ -53,12 +57,58 @@ const WEAR = "data:image/svg+xml," + encodeURIComponent(
     `<feColorMatrix values="0 0 0 0 ${r} 0 0 0 0 ${g} 0 0 0 0 ${b} ${strength} 0 0 0 ${common}"/></filter>` +
     `<rect width="100%" height="100%" filter="url(#f${i})"/>`).join("") + "</svg>");
 
+/** Numbers the pictures. Each needs its own IDs, because the setup window shows these maps too. */
 let paintings = 0;
+
+/** One soft shadow for all land, under everything, so that no part darkens the next. */
+function castShadow(svg: SVGSVGElement, defs: SVGDefsElement, art: Art): void {
+  const id = `shadow-${paintings}`;
+  el("feGaussianBlur", { stdDeviation: 1 }, el("filter", { id, x: "-5%", y: "-5%", width: "110%", height: "110%" }, defs));
+  const land = art.territories.map((t) => t.path).join("") + art.neutral;
+  el("path", { d: land, class: "shadow", transform: "translate(1.2 1.8)", filter: `url(#${id})` }, svg);
+}
+
+/** Luna's sea: soft, glowing ribbons that sweep across deep blue. A separate picture, like the worn paper.
+ *  Each ribbon lies between two curves, and its upper edge catches the light. */
+const RIBBONS = "data:image/svg+xml," + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MAP_WIDTH} ${MAP_HEIGHT}" width="${MAP_WIDTH}" height="${MAP_HEIGHT}">` +
+  `<linearGradient id="sea" x2="0.35" y2="1"><stop stop-color="#0b2f86"/><stop offset="0.5" stop-color="#1b5cc0"/><stop offset="1" stop-color="#0a2c7c"/></linearGradient>` +
+  `<linearGradient id="band" x2="0" y2="1"><stop stop-color="#7db8ff" stop-opacity="0.42"/><stop offset="1" stop-color="#4d8fee" stop-opacity="0"/></linearGradient>` +
+  `<linearGradient id="edge"><stop stop-color="#a9d2ff" stop-opacity="0"/><stop offset="0.5" stop-color="#a9d2ff" stop-opacity="0.6"/><stop offset="1" stop-color="#a9d2ff" stop-opacity="0.1"/></linearGradient>` +
+  `<filter id="glow" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>` +
+  `<rect width="100%" height="100%" fill="url(#sea)"/>` + [
+    // The upper edge from left to right, then the lower edge back.
+    ["M-20 330C120 180 260 420 420 300S600 130 660 170", "L660 260C600 220 540 330 420 380S120 330 -20 420z"],
+    ["M-20 250C140 360 250 170 400 230S580 330 660 230", "L660 300C580 400 520 290 400 290S140 420 -20 330z"],
+    ["M-20 120C100 20 220 190 360 110S560 10 660 70", "L660 130C560 80 480 160 360 180S100 100 -20 190z"],
+    ["M-20 400C160 300 300 460 460 390S600 330 660 350", "L660 450H-20z"],
+  ].map(([upper, lower]) =>
+    `<path d="${upper}${lower}" fill="url(#band)"/>` +
+    `<path d="${upper}" fill="none" stroke="url(#edge)" stroke-width="5" filter="url(#glow)"/>` +
+    `<path d="${upper}" fill="none" stroke="url(#edge)" stroke-width="0.8"/>`).join("") + "</svg>");
+
+function gradient(defs: SVGDefsElement, id: string, stops: [offset: number, colour: string, opacity: number][]): void {
+  const g = el("linearGradient", { id, x2: 0, y2: 1 }, defs);
+  for (const [offset, colour, opacity] of stops) el("stop", { offset, "stop-color": colour, "stop-opacity": opacity }, g);
+}
+
+function paintRibbons(svg: SVGSVGElement, art: Art): void {
+  paintings++;
+  el("image", { href: RIBBONS, width: MAP_WIDTH, height: MAP_HEIGHT, class: "ribbons" }, svg);
+  castShadow(svg, el("defs", {}, svg), art);
+}
+
+/** Luna's shine: each territory is lighter at the top, like a button. Lies over the owners' colours. */
+function paintGloss(svg: SVGSVGElement, art: Art): void {
+  const id = `gloss-${++paintings}`;
+  gradient(el("defs", {}, svg), id, [[0, "#fff", 0.5], [0.45, "#fff", 0.08], [0.55, "#000", 0], [1, "#000", 0.16]]);
+  const g = el("g", { class: "gloss" }, svg);
+  for (const t of art.territories) el("path", { d: t.path, fill: `url(#${id})` }, g);
+}
 
 /** Parchment land: pale inside, with each continent's colour soaking in from its coast. */
 function paintLand(svg: SVGSVGElement, art: Art): void {
-  // Each picture needs its own IDs, because the setup window shows this map too.
-  const coastId = `coast-${++paintings}`, dotId = `dot-${paintings}`, shadowId = `shadow-${paintings}`;
+  const coastId = `coast-${++paintings}`, dotId = `dot-${paintings}`;
   const defs = el("defs", {}, svg);
   const filter = el("filter", { id: coastId, x: "-5%", y: "-5%", width: "110%", height: "110%" }, defs);
   el("feGaussianBlur", { in: "SourceAlpha", stdDeviation: 6 }, filter);
@@ -67,10 +117,7 @@ function paintLand(svg: SVGSVGElement, art: Art): void {
   el("feComposite", { in: "SourceGraphic", in2: "edge", operator: "in" }, filter);
   const dot = el("marker", { id: dotId, viewBox: "-2 -2 4 4", markerWidth: 4, markerHeight: 4, markerUnits: "userSpaceOnUse" }, defs);
   el("circle", { r: 1.9, class: "dot" }, dot);
-  // One shadow for all land, under everything, so that no continent darkens the next.
-  el("feGaussianBlur", { stdDeviation: 1 }, el("filter", { id: shadowId, x: "-5%", y: "-5%", width: "110%", height: "110%" }, defs));
-  const land = art.territories.map((t) => t.path).join("") + art.neutral;
-  el("path", { d: land, class: "shadow", transform: "translate(1.2 1.8)", filter: `url(#${shadowId})` }, svg);
+  castShadow(svg, defs, art);
   CONTINENTS.forEach((_, c) => {
     const d = art.territories.filter((_, t) => TERRITORIES[t].continent === c).map((t) => t.path).join("");
     el("path", { d, class: "coast" }, svg);
@@ -93,8 +140,9 @@ function coast(style: MapStyle, path: string): string {
 export function thumbnail(style: MapStyle): SVGSVGElement {
   const art = artFor(style, "winrisk");
   const svg = mapSvg(style, art);
-  if (style === "modern" || style === "dark") el("path", { d: art.lines, class: "lines" }, svg);
+  if (isModern(style)) el("path", { d: art.lines, class: "lines" }, svg);
   art.territories.forEach((t, i) => el("path", { d: t.path, class: "territory", "data-owner": (i * 7) % 3 }, svg));
+  if (style === "luna") paintGloss(svg, art);
   if (style === "original") el("path", { d: art.lines, class: "lines" }, svg);
   if (style === "parchment") {
     // Owners show on the counters here, drawn large enough to see at this size.
@@ -168,9 +216,10 @@ export class Board {
     const svg = mapSvg(style, art);
     svg.setAttribute("role", "group");
     svg.setAttribute("aria-label", "World map");
-    if (style === "modern" || style === "dark") el("path", { d: art.lines, class: "lines" }, svg);
+    if (isModern(style)) el("path", { d: art.lines, class: "lines" }, svg);
     this.shapes = art.territories.map((t, i) =>
       el("path", { d: t.path, class: "territory", "data-territory": i, tabindex: 0, role: "button", "aria-label": WORLD_MAPS[world][i].name }, svg));
+    if (style === "luna") paintGloss(svg, art);
     if (style === "original") el("path", { d: art.lines, class: "lines" }, svg);
     this.marks = el("g", { class: "marks" }, svg);
     const names = el("g", { class: "names", "aria-hidden": "true" }, svg);
