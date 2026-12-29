@@ -58,7 +58,7 @@ const CARD_NAMES = ["infantry", "cavalry", "artillery", "wild"];
 export function describeCards(s: GameState, showHand: boolean): string {
   const next = `Next set: ${setValue(s.setsTraded + 1, s.config.lowerCardSetValues)} armies`;
   if (!showHand) return next;
-  const held = s.players[s.currentPlayer].cards.flatMap((n, type) => (n ? [`${n} ${CARD_NAMES[type]}`] : []));
+  const held = s.players[s.currentPlayer].cards.flatMap((n, type) => (n ? [`${n}\u00a0${CARD_NAMES[type]}`] : []));
   return `Your cards: ${held.join(", ") || "none"} · ${next}`;
 }
 

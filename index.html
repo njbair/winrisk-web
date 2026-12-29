@@ -27,8 +27,6 @@
     </div>
     <section id="panel">
       <div id="play">
-        <ol id="players"></ol>
-        <p id="cards"></p>
         <div id="status" aria-live="polite">
           <p id="turn"></p>
           <p id="prompt"></p>
@@ -49,6 +47,10 @@
           </div>
           <button id="undo" type="button" title="Take back the last armies you placed (Ctrl+Z or ⌘Z)">Undo</button>
         </div>
+      </div>
+      <div id="roster">
+        <ol id="players"></ol>
+        <p id="cards"></p>
       </div>
       <div id="history">
         <ol id="log" role="log" aria-label="Game log" tabindex="0"></ol>

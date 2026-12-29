@@ -375,7 +375,7 @@ test("18: card text shows only the current human's hand", () => {
   s.players[0].cards = [2, 0, 1, 1];
   s.players[1].cards = [0, 2, 0, 0];
   s.setsTraded = 5;
-  assert.equal(describeCards(s, true), "Your cards: 2 infantry, 1 artillery, 1 wild · Next set: 15 armies");
+  assert.equal(describeCards(s, true), "Your cards: 2\u00a0infantry, 1\u00a0artillery, 1\u00a0wild · Next set: 15 armies");
   assert.equal(describeCards(s, false), "Next set: 15 armies");
   s.config.lowerCardSetValues = true;
   assert.equal(describeCards(s, false), "Next set: 14 armies");
