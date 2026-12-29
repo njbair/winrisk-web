@@ -443,7 +443,7 @@ function setMap(style: MapStyle): void {
   theme = style;
   drawBoard();
   render();
-  breakUp($("#map"), !$("#paused").hidden);
+  breakUp($("#map"), $("#paused"), !$("#paused").hidden);
 }
 
 $("#map-choice").addEventListener("change", (e) => setMap((e.target as HTMLSelectElement).value as MapStyle));
@@ -490,7 +490,7 @@ function showOpen(): void {
   $("#menu .help-button").ariaExpanded = help.open ? "true" : null;
   $("#game-button").ariaExpanded = setup.open || pauseMenu.open ? "true" : null;
   const paused = sidebar.matches && !!game && game.phase !== "GAME_OVER" && (pauseMenu.open || message.open);
-  if ($("#paused").hidden === paused) breakUp($("#map"), paused);
+  if ($("#paused").hidden === paused) breakUp($("#map"), $("#paused"), paused);
   $("#paused").hidden = !paused;
   $("#map").inert = paused;
   returnFocus();

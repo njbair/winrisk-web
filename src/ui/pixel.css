@@ -42,6 +42,8 @@
   #players .current .player path { stroke: #fff; }
   #players .current span { color: #fff; }
   #paused { background: rgb(8 8 40 / 0.7); }
+  /* On resuming it stays a moment, to lighten the map in steps. See breakUp() in retro.ts. */
+  #paused.leaving { display: grid !important; pointer-events: none; }
   /* Covers the map while paused. */
   #mosaic { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
   #map[inert] * { animation-play-state: paused; }
@@ -54,10 +56,11 @@
 .pixel { --p0: #e0402c; --p1: #2f9440; --p2: #4470ec; --none: #a39a80; shape-rendering: crispEdges; }
 .pixel .sea { fill: #2858b8; }
 .pixel .surf { fill: none; stroke: #8cc4f0; stroke-width: 8; }
+.pixel .foam { fill: #7cb4ea; opacity: 0; }
 .pixel .outline { fill: #14163c; stroke: #14163c; stroke-width: 4; }
 .pixel .neutral { fill: #a39a80; }
 .pixel .lines { fill: #fff; }
-.pixel .bevel { pointer-events: none; }
+.pixel :is(.bevel, .lair) { pointer-events: none; }
 .pixel .dither { opacity: 0.13; }
 .pixel .light { fill: #fff; opacity: 0.45; }
 .pixel .dark { fill: #000; opacity: 0.3; }
@@ -75,8 +78,12 @@
   #map .w0 { animation: wave-0 2.4s step-end infinite; }
   #map .w1 { animation: wave-1 2.4s step-end infinite; }
   #map .w2 { animation: wave-2 2.4s step-end infinite; }
+  /* Shallow water, with foam that rolls in, breaks on the coast and drains away, in step with the waves. */
+  #map .surf { stroke: #4580d0; }
+  #map .foam { animation: foam 2.4s calc(var(--step) * 0.6s - 2.4s) step-end infinite; }
 }
 @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.2; } }
+@keyframes foam { 0% { opacity: 1; } 25% { opacity: 0; } }
 @keyframes wave-0 { 0% { opacity: 1; } 25% { opacity: 0; } }
 @keyframes wave-1 { 0% { opacity: 0; } 25% { opacity: 1; } 50% { opacity: 0; } 75% { opacity: 1; } }
 @keyframes wave-2 { 0% { opacity: 0; } 50% { opacity: 1; } 75% { opacity: 0; } }

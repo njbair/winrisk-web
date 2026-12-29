@@ -70,27 +70,37 @@ mosaic.id = "mosaic";
 mosaic.hidden = true;
 const snapshot = document.createElement("canvas");
 let stepping: ReturnType<typeof setTimeout> | undefined;
+let shown = SIZES[0];
 
-/** Goes through the sizes one by one, up when the game pauses and down when it goes on. */
-export function breakUp(map: HTMLElement, paused: boolean): void {
+/** Goes through the sizes one by one, up when the game pauses and down when it goes on. The overlay that dims the map
+ *  gets darker and lighter in the same steps. */
+export function breakUp(map: HTMLElement, overlay: HTMLElement, paused: boolean): void {
   clearTimeout(stepping);
   const moves = animated();
   if (document.documentElement.dataset.map !== "pixel" || (!paused && (!moves || mosaic.hidden))) {
     mosaic.hidden = true;
+    overlay.classList.remove("leaving");
+    overlay.style.opacity = "";
     return;
   }
   if (paused) takeSnapshot(map.querySelector("svg")!);
-  const steps = !moves ? SIZES.slice(-1) : paused ? [...SIZES] : SIZES.toReversed();
+  const steps = !moves ? SIZES.slice(-1) : paused ? [...SIZES] : SIZES.slice(0, SIZES.indexOf(shown) + 1).reverse();
+  overlay.classList.toggle("leaving", !paused);
   const step = () => {
     const size = steps.shift();
     if (size) {
+      shown = size;
+      overlay.style.opacity = String((SIZES.indexOf(size) + 1) / SIZES.length);
       mosaic.width = Math.round(snapshot.width / size);
       mosaic.height = Math.round(snapshot.height / size);
       const c = mosaic.getContext("2d")!;
       c.imageSmoothingEnabled = false; // takes one point of each square
       c.drawImage(snapshot, 0, 0, mosaic.width, mosaic.height);
       mosaic.hidden = false;
-    } else mosaic.hidden = !paused;
+    } else {
+      mosaic.hidden = true;
+      overlay.classList.remove("leaving");
+    }
     if (steps.length || (size && !paused)) stepping = setTimeout(step, 110);
   };
   step();

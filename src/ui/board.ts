@@ -3,6 +3,7 @@ import { CONTINENTS, TERRITORIES, territoriesOf, WORLD_MAPS, type GameState, typ
 import { modern } from "./maps/modern.ts";
 import { original } from "./maps/original.ts";
 import { parchment } from "./maps/parchment.ts";
+import { LAIR } from "./maps/lair.ts";
 import { pixel } from "./maps/pixel.ts";
 import { MAP_HEIGHT, MAP_WIDTH, type MapArt } from "./maps/types.ts";
 import { Zoom } from "./zoom.ts";
@@ -140,7 +141,7 @@ function tile(defs: SVGDefsElement, id: string, rows: string[], colours: Record<
   }));
 }
 
-const allLand = (art: Art): string => art.territories.map((t) => t.path).join("") + art.neutral;
+const allLand = (art: Art): string => art.territories.map((t) => t.path).join("") + art.neutral + LAIR.map(([, path]) => path).join("");
 
 const WAVES = [[
   "................",
@@ -180,7 +181,34 @@ function paintWaves(svg: SVGSVGElement, art: Art): void {
     el("rect", { width: MAP_WIDTH, height: MAP_HEIGHT, class: `wave w${i}`, fill: `url(#waves-${n}-${i})` }, svg);
   });
   el("path", { d: allLand(art), class: "surf" }, svg);
+  foamOf(allLand(art)).forEach((d, step) => el("path", { d, class: "foam", style: `--step: ${step}` }, svg));
   el("path", { d: allLand(art), class: "outline" }, svg);
+  for (const [fill, d] of LAIR) el("path", { d, fill, class: "lair" }, svg);
+}
+
+/** A wave on the shore, step by step: how much of the sea is foam at 2 and 3 pixels from land. The outline covers the first. */
+const FOAM = [[0.1, 0.6], [0.9, 0.3], [1, 0], [0.5, 0]];
+
+/** The foam for each step as a path. Stretches of coast are a step apart, so that the waves do not all break at once. */
+function foamOf(land: string): string[] {
+  const size = 2, paths = FOAM.map(() => ""), done = pixelsOf(land);
+  for (let distance = 1; distance <= 3; distance++) {
+    // Square corners as far as the outline and the still surf go, and rounder ones beyond.
+    const near = done.map((row, y) => row.map((_, x) => !row[x] && [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) =>
+      (distance <= 2 || !dx || !dy) && done[y + dy]?.[x + dx]))));
+    near.forEach((row, y) => row.forEach((here, x) => {
+      if (!here) return;
+      done[y][x] = true;
+      if (distance === 1) return;
+      const late = Math.floor((x + 6 + 6 * Math.sin(y / 9)) / 22) + Math.floor((y + 6 + 6 * Math.sin(x / 11)) / 26);
+      // The same number from 0 to 1 each time for a place, so that gaps in the foam stay put while it thins out.
+      const chance = Math.abs(Math.sin((x >> 1) * 12.9898 + (y >> 1) * 78.233) * 43758.5453) % 1;
+      FOAM.forEach((amounts, step) => {
+        if (chance < amounts[distance - 2]) paths[(step + late) % FOAM.length] += `M${x * size} ${y * size}h${size}v${size}h-${size}z`;
+      });
+    }));
+  }
+  return paths;
 }
 
 /** Over the owners' colours: a checkerboard of darker pixels, a light upper left edge and a dark lower right one. */
