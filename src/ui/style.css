@@ -44,13 +44,24 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; pad
 header h1 { font-size: 18px; }
 /* Long rules wrap in the space that the buttons leave. */
 #mode { flex: 1 1 0; color: var(--muted); }
-#theme { display: flex; align-items: center; gap: 8px; }
+/* Toolbar buttons with a drawing. Their label is their tooltip. */
+header .icon { position: relative; display: flex; align-items: center; justify-content: center; min-width: 44px; padding: 4px 9px; }
+.icon:is(:hover, :focus-visible)::after {
+  content: attr(aria-label); position: absolute; right: 0; top: calc(100% + 6px); z-index: 2; padding: 4px 10px;
+  background: var(--field); color: var(--ink); border: 1px solid var(--ink); border-radius: var(--radius);
+  font-size: 13px; white-space: nowrap; pointer-events: none;
+}
+.help-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+#game-button svg { width: 14px; height: 14px; fill: currentColor; }
+/* One, two or three arrows for the computers' speed. The others stay faint, to show that there are more. */
+#speed svg { width: 24px; height: 14px; fill: currentColor; }
+#speed[data-speed="0"] path:nth-child(n + 2), #speed[data-speed="1"] path:nth-child(3) { opacity: 0.25; }
 /* Without a game, the panel only holds dialogs. */
 .idle #panel > :not(dialog) { display: none; }
 
 /* The panel is under the board on narrow screens and beside it on others (both at the end of this file). */
-/* The toolbar is as wide as the board and what is beside it. */
-header, main { width: 100%; margin: 0 auto; }
+/* The toolbar and the footer are as wide as the board and what is beside it. */
+header, main, footer { width: 100%; margin: 0 auto; }
 main { padding: 0 16px 16px; }
 #board { border: var(--edge); border-color: var(--edge-in); border-radius: var(--radius); overflow: hidden; position: relative; }
 /* Names the territory under the pointer. Clicks go through to the map. */
@@ -146,11 +157,10 @@ main { padding: 0 16px 16px; }
 #cards { grid-area: cards; color: var(--muted); font-size: 13px; }
 #cards:empty { display: none; }
 #players { list-style: none; }
-#players li { display: grid; grid-template-columns: 24px 6em auto; gap: 8px; align-items: center; padding: 1px 6px; }
+#players li { display: grid; grid-template-columns: 24px 6em auto 1fr; gap: 8px; align-items: center; padding: 1px 6px; }
 .player { display: block; width: 24px; height: 18px; }
 .player path { fill: var(--owner); stroke: var(--ink); stroke-width: 0.7; stroke-linejoin: round; }
 #players span { color: var(--muted); font-variant-numeric: tabular-nums; }
-.with-cards #players li { grid-template-columns: 24px 6em auto 1fr; }
 /* Card backs, overlapping like a hand. The width fits 5, so the row does not shift as hands grow. */
 #players .hand { display: flex; justify-content: end; min-width: 30px; justify-self: end; }
 .hand i { width: 10px; height: 14px; background: var(--field); border: 1px solid var(--ink); border-radius: 1px; }
@@ -179,7 +189,9 @@ main { padding: 0 16px 16px; }
 #log .turn::before {
   content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; background: var(--owner); border: 1px solid var(--ink);
 }
-#log li + .turn { margin-top: 2px; }
+#log li + .turn { margin-top: 10px; }
+/* Space between the actions of a turn. A battle's rolls stay close to it. */
+#log li:not(.turn) + li:not(.turn, .roll) { margin-top: 8px; }
 /* The dice follow the text of a result, with those that were compared side by side. */
 .dice { display: inline-flex; gap: 7px; margin-left: 8px; vertical-align: -5px; }
 .pair { display: flex; gap: 1px; }
@@ -205,7 +217,14 @@ main { padding: 0 16px 16px; }
 #help td { padding-left: 10px; }
 kbd { font: inherit; padding: 0 4px; border: 1px solid var(--muted); border-radius: 3px; }
 
-footer { margin-top: auto; padding: 8px 16px 12px; color: var(--muted); font-size: 12px; text-align: center; text-wrap: balance; }
+/* The theme goes below the text where there is no room beside it. */
+footer {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: auto; padding: 8px 16px 12px;
+  color: var(--muted); font-size: 12px;
+}
+footer > div { flex: 1 1 260px; text-wrap: pretty; }
+#theme { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 13px; }
+#theme select { color: var(--ink); }
 #version { margin-right: 0.5em; font-weight: 600; }
 
 dialog {
@@ -213,12 +232,9 @@ dialog {
   border: var(--edge); border-color: var(--edge-colour); border-radius: var(--radius);
 }
 dialog::backdrop { background: rgb(0 0 0 / 0.35); }
-/* The game goes on behind these. */
-:is(#help, #settings)::backdrop { background: none; }
+/* The game goes on behind it. */
+#help::backdrop { background: none; }
 dialog h2 { font-size: 18px; margin-bottom: 12px; }
-#settings { max-width: 360px; }
-#settings .choices { display: grid; gap: 8px; }
-#settings label { display: grid; grid-template-columns: 8.5em 1fr; align-items: center; }
 /* The toolbar's buttons look pressed while their panel is open. New Game leaves the highlight to Start game. */
 header button[aria-expanded="true"] { background: var(--panel); color: inherit; border-color: var(--edge-in); }
 /* The Classic 1992 theme's sunken edge is clear enough. The flat themes add a tint. */
@@ -241,7 +257,8 @@ fieldset label { display: block; padding: 3px 0; }
 @media (max-width: 799.98px), (max-width: 999.98px) and (min-height: 600.02px) {
   header { padding: 8px; gap: 4px 8px; }
   header button { padding: 4px 8px; }
-  header, main { max-width: calc((100vh - 250px) * 640 / 436); min-width: min(100%, 440px); }
+  footer { padding: 8px 8px 12px; }
+  header, main, footer { max-width: calc((100vh - 250px) * 640 / 436); min-width: min(100%, 440px); }
   main { padding: 0 8px 12px; }
   #panel { grid-template: "status" auto "history" auto "players" auto "cards" auto / 100%; }
   /* The latest lines, or most of the screen. */
@@ -257,16 +274,11 @@ fieldset label { display: block; padding: 3px 0; }
   }
   #controls button { min-height: 44px; }
 }
-/* Where the toolbar, as wide as the board, has no room for one row: the buttons share the title's row, with the
-   rules and the theme below. */
-@media (max-width: 720px), (max-width: 799.98px) and (max-height: 740px),
-  (max-width: 999.98px) and (min-height: 600.02px) and (max-height: 740px) {
-  header h1 { margin-right: auto; }
-  /* Too wide for the first row, even when empty. */
-  #mode { order: 1; flex-basis: calc(100% - 230px); font-size: 12px; }
-  #theme { order: 1; }
-}
 @media (max-width: 500px) {
+  /* The rules have a row of their own. */
+  header h1 { margin-right: auto; }
+  #mode { order: 1; flex-basis: 100%; font-size: 12px; }
+  #mode:empty { display: none; }
   #status { min-height: 4.2em; }
   #hover { left: 0; bottom: 0; max-width: 100%; padding: 1px 5px; font-size: 12px; }
   .map-cards { grid-template-columns: 1fr 1fr; }
@@ -274,7 +286,7 @@ fieldset label { display: block; padding: 3px 0; }
 
 /* Other screens, including phones on their side: a sidebar, and a board as large as the window allows. */
 @media (min-width: 1000px), (min-width: 800px) and (max-height: 600px) {
-  header, main { max-width: calc((100vh - 126px) * 640 / 436 + 348px); min-width: 760px; }
+  header, main, footer { max-width: calc((100vh - 126px) * 640 / 436 + 348px); min-width: 760px; }
   main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; }
   #board { align-self: start; }
   #panel { gap: 16px; padding: 0; grid-template: "play" auto "history" minmax(110px, 1fr) / 100%; }
@@ -286,7 +298,7 @@ fieldset label { display: block; padding: 3px 0; }
     grid-template: "players" auto "cards" auto "status" auto "controls" auto / 100%;
   }
   /* Two lines per player, with the cards at the end. */
-  #players li, .with-cards #players li { grid-template-columns: 24px 1fr auto; gap: 0 8px; padding: 3px 6px; }
+  #players li { grid-template-columns: 24px 1fr auto; gap: 0 8px; padding: 3px 6px; }
   #players .player { grid-row: 1 / 3; }
   #players span { grid-area: 2 / 2; }
   #players .hand { grid-area: 1 / 3 / 3; align-self: center; }
@@ -316,7 +328,7 @@ fieldset label { display: block; padding: 3px 0; }
   #setup .buttons { margin-top: 12px; }
   /* Room for the focus outlines. */
   #panel .scroll { min-height: 0; margin: -4px; padding: 4px 8px 4px 4px; overflow-y: auto; }
-  /* The toolbar has the theme and Help. */
+  /* The footer has the theme, and the toolbar has Help. */
   #setup-theme, #setup .help-button { display: none; }
   /* Without a game to go back to, setup stays open. */
   .idle #cancel-setup { display: none; }
