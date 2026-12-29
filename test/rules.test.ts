@@ -9,6 +9,7 @@ import { original } from "../src/ui/maps/original.ts";
 import { parchment } from "../src/ui/maps/parchment.ts";
 import { MAX_ENTRIES, numberTurns, record, type Entry, type RollEntry } from "../src/ui/log.ts";
 import { describeCards, describeDice, describeEntry, pairDice, prompt } from "../src/ui/status.ts";
+import { follow, WHOLE_MAP, type Point } from "../src/ui/zoom.ts";
 import { board, checkInvariants, config, dice, play, scripted, threeComputers } from "./helpers.ts";
 
 const rng = () => new SeededRng(42);
@@ -514,6 +515,22 @@ test("25: whole games log every army lost and gained, in a limited log", () => {
     assert.ok(longest > 200, String(longest));
     assert.deepEqual(JSON.parse(JSON.stringify(log)), log);
   }
+});
+
+test("26: pinching zooms around the fingers, and the map stays in its frame", () => {
+  // In a frame 320 pixels wide, a pixel is 2 units of the whole map.
+  const near: Point[] = [[140, 100], [180, 100]], far: Point[] = [[120, 100], [200, 100]];
+  const zoomed = follow(WHOLE_MAP, near, far, 320);
+  assert.deepEqual(zoomed, { x: 160, y: 100, width: 320 });
+  assert.deepEqual(follow(zoomed, far, near, 320), WHOLE_MAP);
+  // One finger drags the map along, up to its edges.
+  assert.deepEqual(follow(zoomed, [[100, 100]], [[90, 120]], 320), { x: 170, y: 80, width: 320 });
+  assert.deepEqual(follow(zoomed, [[0, 0]], [[-999, -999]], 320), { x: 320, y: 218, width: 320 });
+  assert.deepEqual(follow(zoomed, [[0, 0]], [[999, 999]], 320), { x: 0, y: 0, width: 320 });
+  assert.deepEqual(follow(WHOLE_MAP, [[0, 0]], [[50, 50]], 320), WHOLE_MAP);
+  // At most 4 times, and never smaller than the frame.
+  assert.equal(follow(WHOLE_MAP, near, [[0, 100], [320, 100]], 320).width, 160);
+  assert.deepEqual(follow(WHOLE_MAP, far, near, 320), WHOLE_MAP);
 });
 
 test("24: the instructions list the right continent bonuses", () => {

@@ -42,7 +42,8 @@ let intent: "attackFrom" | "moveFrom" = "attackFrom";
 let amount: Amount = 1;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-const board = new Board($("#map"), press, renderHover);
+const board = new Board($("#map"), press, renderHover, (zoomed) => $("#zoom-out").hidden = !zoomed);
+$("#zoom-out").addEventListener("click", () => board.zoom.reset());
 
 function act(action: Action): boolean {
   if (!game) return false;
@@ -68,6 +69,7 @@ function update(): void {
 
 function start(state: GameState, generator: SeededRng, history: readonly Entry[] = []): void {
   game = state;
+  board.zoom.reset();
   drawBoard();
   rng = generator;
   log = history;

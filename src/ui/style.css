@@ -74,6 +74,9 @@ main { padding: 0 16px 16px; }
   position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); padding: 2px 8px; pointer-events: none;
   background: color-mix(in srgb, var(--panel) 88%, transparent); border-radius: var(--radius); font-size: 14px;
 }
+/* Only there while the map is zoomed in. */
+#zoom-out { position: absolute; right: 8px; top: 8px; min-height: 44px; }
+#zoom-out svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; }
 /* Covers the map while a panel beside it holds up the game. */
 #paused {
   position: absolute; inset: 0; width: 100%; display: grid; place-content: center; gap: 4px; padding: 0;
@@ -88,6 +91,9 @@ main { padding: 0 16px 16px; }
 [data-owner="1"] { --owner: var(--p1); }
 [data-owner="2"] { --owner: var(--p2); }
 [data-owner="none"] { --owner: var(--none); }
+/* Pinching zooms the map, not the page. One finger scrolls the page until then. */
+#map .map { touch-action: pan-x pan-y; }
+#map.zoomed .map { touch-action: none; }
 .territory[data-territory] { cursor: pointer; outline: none; }
 .lines, .labels, .marks { pointer-events: none; }
 .labels text { text-anchor: middle; }

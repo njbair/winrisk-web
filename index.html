@@ -28,6 +28,9 @@
     <div id="board">
       <div id="map"></div>
       <p id="hover" hidden></p>
+      <button id="zoom-out" class="icon" type="button" aria-label="Show the whole map" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"/></svg>
+      </button>
       <button id="paused" type="button" hidden><strong>Game Paused</strong> Click to resume</button>
     </div>
     <section id="panel">
@@ -163,6 +166,7 @@
             <tr><th scope="row"><kbd>Ctrl</kbd> or <kbd>⌘</kbd> + <kbd>Z</kbd></th><td>Undo placing armies</td></tr>
           </table>
           <p>The arrow keys act on the territory under the pointer.</p>
+          <p>On a touch screen, pinch the map to zoom in, then drag it with one finger to look around.</p>
 
           <section id="about">
             <h3>About</h3>

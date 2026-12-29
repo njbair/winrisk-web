@@ -4,6 +4,7 @@ import { modern } from "./maps/modern.ts";
 import { original } from "./maps/original.ts";
 import { parchment } from "./maps/parchment.ts";
 import { MAP_HEIGHT, MAP_WIDTH, type MapArt } from "./maps/types.ts";
+import { Zoom } from "./zoom.ts";
 
 export type MapStyle = "original" | "modern" | "dark" | "parchment";
 /** Named after the original's mouse buttons. */
@@ -88,6 +89,8 @@ export interface Marks { from: TerritoryId | null; to: TerritoryId | null; targe
 
 export class Board {
   hovered: TerritoryId | null = null;
+  readonly zoom: Zoom;
+  private world: WorldMap | null = null;
   private style: MapStyle = "original";
   private art!: Art;
   private shapes: SVGPathElement[] = [];
@@ -101,8 +104,11 @@ export class Board {
     host: HTMLElement,
     onPress: (territory: TerritoryId | null, press: Press) => void,
     onHover: () => void,
+    onZoom: (zoomed: boolean) => void,
   ) {
     this.host = host;
+    // First, so that it can hold back clicks that end a drag.
+    this.zoom = new Zoom(host, onZoom);
     this.onPress = onPress;
     this.onHover = onHover;
     const at = (e: Event): TerritoryId | null => {
@@ -137,6 +143,8 @@ export class Board {
 
   setStyle(style: MapStyle, world: WorldMap): void {
     this.style = style;
+    if (world !== this.world) this.zoom.reset();
+    this.world = world;
     const art = this.art = artFor(style, world);
     const svg = mapSvg(style, art);
     svg.setAttribute("role", "group");
@@ -156,6 +164,7 @@ export class Board {
       return { box: el("rect", {}, g), text: el("text", {}, g) };
     });
     this.host.replaceChildren(svg);
+    this.zoom.apply();
   }
 
   /** `s` must be on the map last given to `setStyle`. */
