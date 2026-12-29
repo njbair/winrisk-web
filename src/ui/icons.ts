@@ -2,7 +2,7 @@
 import type { Level } from "../engine/index.ts";
 import type { Die } from "./status.ts";
 
-function draw(tag: string, attributes: Record<string, string | number>, ...children: SVGElement[]): SVGElement {
+export function draw(tag: string, attributes: Record<string, string | number>, ...children: SVGElement[]): SVGElement {
   const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
   for (const [k, v] of Object.entries(attributes)) el.setAttribute(k, String(v));
   el.append(...children);

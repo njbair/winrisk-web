@@ -135,13 +135,29 @@ main { padding: 0 16px 16px; }
   --p0: #da2f22; --p1: #348240; --p2: #3272cc; --none: #8d8069;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .01' numOctaves='6' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .25 0 0 0 0 .08 .9 0 0 0 -.3'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23a)'/%3E%3Cfilter id='b' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .5' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .25 0 0 0 0 .08 1.1 0 0 0 -.42'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23b)'/%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .25 0 0 0 0 .08 .9 0 0 0 -.36'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23c)'/%3E%3C/svg%3E") #e0c591;
 }
+/* Darker edges, like old paper. They stay at the frame while the map is zoomed in. */
+:root[data-map="parchment"] #map::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset 0 0 min(70px, 9vw) rgb(74 42 12 / 0.5);
+}
+/* Torn edges instead of a border. They lie over the pause overlay too, so that it has the same outline. */
+:root[data-map="parchment"] #board { border-color: transparent; border-radius: 0; }
+/* So that no thin line of the map shows past the tears. */
+:root[data-map="parchment"] #map { clip-path: inset(1px); }
+.torn { display: none; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 1; pointer-events: none; }
+:root[data-map="parchment"] .torn.all-sides { display: block; }
+.torn path { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.torn .page { fill: var(--page); fill-rule: evenodd; }
+.torn .edge-shade { stroke: rgb(74 42 12 / 0.35); stroke-width: 3; }
+.torn .edge { stroke: #4a2a0c; stroke-width: 1.2; }
 .parchment .sea { fill: none; }
-.parchment .neutral { fill: #3f79a8; stroke: #37240f; stroke-width: 0.5; }
+.parchment .neutral { fill: #dccba0; stroke: #2a1a0a; stroke-width: 1; }
 .parchment .lines { fill: none; stroke: #37240f; stroke-width: 0.7; }
 .parchment .dot { fill: #c8321f; }
+.parchment .shadow { fill: #2a1a0a; stroke: #2a1a0a; stroke-width: 2; opacity: 0.28; }
 .parchment .coast { stroke: #2a1a0a; stroke-width: 2.6; stroke-linejoin: round; }
 .parchment .land { fill: #f6edd3; }
-.parchment .soak { pointer-events: none; }
+.parchment .soak, .parchment .wear { pointer-events: none; }
 .parchment .c0 { fill: #e2792c; }
 .parchment .c1 { fill: #d3ab14; }
 .parchment .c2 { fill: #7370c4; }
@@ -151,7 +167,11 @@ main { padding: 0 16px 16px; }
 .parchment .territory { fill: transparent; stroke: #2a1a0a; stroke-width: 0.6; stroke-linejoin: round; }
 .parchment .territory:is(:hover, :focus-visible) { fill: rgb(255 255 255 / 0.45); }
 .parchment .names { pointer-events: none; }
-.parchment .names text { text-anchor: middle; fill: #2a1a0a; font: 600 6.2px var(--font); }
+/* The pale edge keeps names readable where they cross a border or a coast. */
+.parchment .names text {
+  text-anchor: middle; fill: #2a1a0a; font: 600 6.2px var(--font);
+  paint-order: stroke; stroke: rgb(246 237 211 / 0.6); stroke-width: 1.4; stroke-linejoin: round;
+}
 .parchment .labels rect, .parchment .counter { fill: var(--owner); stroke: #fff6e0; stroke-width: 1.1; }
 .parchment .labels text { fill: #fff; font: 700 9px var(--font); font-variant-numeric: lining-nums; }
 .parchment .marks path { stroke: #2a1a0a; stroke-width: 2.4; stroke-linejoin: round; }
@@ -274,6 +294,9 @@ fieldset label { display: block; padding: 3px 0; }
   main { padding: 0 8px 12px; }
   /* From edge to edge. */
   #board { margin: 0 -8px; border-width: 1px 0; border-radius: 0; }
+  :root[data-map="parchment"] #map { clip-path: inset(1px 0); }
+  :root[data-map="parchment"] .torn.all-sides { display: none; }
+  :root[data-map="parchment"] .torn.top-and-bottom { display: block; }
   #panel { grid-template-columns: 100%; gap: 8px; padding-top: 8px; }
   #play, #roster { padding: 8px; }
   #log { height: 14em; }

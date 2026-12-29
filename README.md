@@ -29,7 +29,6 @@ Every push to `main` publishes the site. [WINRISK-SPEC.md](WINRISK-SPEC.md) desc
 ## Attribution
 
 - The original WinRisk 2.11 is freeware by **Steve Stancliff** (1992). This version follows its rules, map and computer player, and the Classic 1992 theme uses its map artwork.
-- The Parchment theme is traced from a picture of a classic Risk board.
 - This version is © 2026 Nick Bair.
 
 Risk is a trademark of Hasbro. This is an unofficial fan project, not affiliated with or endorsed by Hasbro.

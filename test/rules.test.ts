@@ -72,6 +72,8 @@ test("20: every theme draws both maps", () => {
   assert.deepEqual(drawn(original), [33, 35]);
   assert.deepEqual(drawn(modern), [27, 28, 29, 33, 35]);
   assert.deepEqual(drawn(parchment), [27, 28, 29, 30, 31, 32, 33, 35]);
+  // Parchment is the Modern map with names.
+  assert.deepEqual(parchment.territories.map((t) => t.path), modern.territories.map((t) => t.path));
   assert.notEqual(original.borders!.winrisk, original.borders!.traditional);
   for (const art of [original, modern, parchment]) {
     assert.equal(art.territories.length, 42);

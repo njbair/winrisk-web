@@ -1,4 +1,4 @@
-"""Turns a grid of numbered regions into smooth SVG shapes. Used by the map builders."""
+"""Turns a grid of numbered regions into smooth SVG shapes. Used by build_maps.py."""
 import collections, json, math, pathlib, re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -6,8 +6,7 @@ SEA, NEUTRAL = -1, 42
 
 spec = (ROOT / "WINRISK-SPEC.md").read_text()
 adjacent = {int(m[0]): set(map(int, m[1].split(","))) for m in re.findall(r"^\| (\d+) \| [^|]+ \| [^|]+ \| ([\d, ]+) \|$", spec, re.M)}
-names = [m.strip() for m in re.findall(r"^\| \d+ \| ([^|]+) \| [^|]+ \| [\d, ]+ \|$", spec, re.M)]
-assert len(adjacent) == len(names) == 42
+assert len(adjacent) == 42
 
 
 def links_of(adjacent):
@@ -20,7 +19,6 @@ LINKS = {
     "winrisk": links_of(adjacent),
     "traditional": links_of(adjacent | {int(t): set(map(int, near.split(","))) for t, _, near in changed}),
 }
-NAMES = {"winrisk": names, "traditional": [{int(t): name for t, name, _ in changed}.get(i, name) for i, name in enumerate(names)]}
 assert (len(LINKS["winrisk"]), len(LINKS["traditional"])) == (82, 83)
 
 
@@ -110,11 +108,11 @@ def number(v):
     return f"{v:.1f}".rstrip("0").rstrip(".")
 
 
-def smooth_map(grid, VIEW_H, links, drawn=None):
+def smooth_map(grid, VIEW_H, links):
     """Smooth territory shapes, label points and sea routes. Neighbours share their borders exactly.
 
     `links` are the pairs of territories that are adjacent in the game.
-    `drawn` gives the ends of each sea route. Without it, routes take the shortest way across.
+    Sea routes take the shortest way across.
     """
     W, H = len(grid[0]), len(grid)
 
@@ -177,23 +175,17 @@ def smooth_map(grid, VIEW_H, links, drawn=None):
     inner = [inner_point(t) for t in range(42)]
     borders = {frozenset((grid[y][x], grid[b][a])) for y in range(H) for x in range(W) for a, b in around(x, y, W, H) if grid[y][x] != grid[b][a]}
     borders = {tuple(sorted(p)) for p in borders if SEA not in p and NEUTRAL not in p}
-    drawn = dict(drawn or {})
-    wrap = drawn.pop((0, 31), None)
     print("touching but not linked:", sorted(borders - links))
-    if drawn:
-        assert wrap and borders | set(drawn) | {(0, 31)} == links, "the map does not match the links in the spec"
-        assert not borders & set(drawn), f"joined by both land and sea: {borders & set(drawn)}"
-        links = set()
-    routes = [(a, b, *ends) for (a, b), ends in drawn.items()]
+    routes = []
     for a, b in sorted(links - borders):
         if (a, b) == (0, 31):
             continue
         p, q = min(((p, q) for p in inner[a][1] for q in inner[b][1]), key=lambda s: math.dist(*s))
         routes.append((a, b, p, q))
     print("sea routes:", [(a, b) for a, b, _, _ in routes], "+ Alaska-Koryak")
-    west, east = wrap or (min(inner[0][1]), max(inner[31][1]))  # Alaska-Koryak runs off both sides
+    west, east = min(inner[0][1]), max(inner[31][1])  # Alaska-Koryak runs off both sides
     route_path = "".join(f"M{p[0] + .5} {p[1] + .5}L{q[0] + .5} {q[1] + .5}" for _, _, p, q in routes)
-    route_path += f"M{-9 if wrap else 0} {west[1] + .5}L{west[0] + .5} {west[1] + .5}M{east[0] + .5} {east[1] + .5}L{W + 9 if wrap else W} {east[1] + .5}"
+    route_path += f"M0 {west[1] + .5}L{west[0] + .5} {west[1] + .5}M{east[0] + .5} {east[1] + .5}L{W} {east[1] + .5}"
 
     return dict(
         territories=[dict(path=curve_path(t), label=inner[t][0]) for t in range(42)],

@@ -7,6 +7,7 @@ import { Board, MAPS, thumbnail, type MapStyle, type Marks, type Press } from ".
 import { drawDie, playerIcon } from "./icons.ts";
 import { numberTurns, record, type Entry } from "./log.ts";
 import { describeCards, describeDice, describeEntry, pairDice, prompt } from "./status.ts";
+import { tornEdges } from "./torn.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
 
@@ -44,6 +45,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 
 const board = new Board($("#map"), press, renderHover, (zoomed) => $("#zoom-out").hidden = !zoomed);
 $("#zoom-out").addEventListener("click", () => board.zoom.reset());
+$("#board").append(...tornEdges());
 
 function act(action: Action): boolean {
   if (!game) return false;

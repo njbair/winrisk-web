@@ -40,12 +40,25 @@ function mapSvg(style: MapStyle, art: Art): SVGSVGElement {
   return svg;
 }
 
+/** Worn paper: fine dark grain, faint brown stains and pale scuffs. A separate picture, so that browsers draw it only once. */
+const WEAR = "data:image/svg+xml," + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${MAP_WIDTH}" height="${MAP_HEIGHT}">` + [
+    // How fine, how detailed, then red, green and blue, and how strong and how common.
+    [0.9, 2, 0.24, 0.13, 0.04, 0.7, -0.295],
+    [0.018, 4, 0.36, 0.2, 0.06, 0.9, -0.44],
+    [0.3, 3, 1, 0.96, 0.85, 1.25, -0.735],
+  ].map(([fine, detail, r, g, b, strength, common], i) =>
+    `<filter id="f${i}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
+    `<feTurbulence type="fractalNoise" baseFrequency="${fine}" numOctaves="${detail}" seed="${i + 7}"/>` +
+    `<feColorMatrix values="0 0 0 0 ${r} 0 0 0 0 ${g} 0 0 0 0 ${b} ${strength} 0 0 0 ${common}"/></filter>` +
+    `<rect width="100%" height="100%" filter="url(#f${i})"/>`).join("") + "</svg>");
+
 let paintings = 0;
 
 /** Parchment land: pale inside, with each continent's colour soaking in from its coast. */
 function paintLand(svg: SVGSVGElement, art: Art): void {
   // Each picture needs its own IDs, because the setup window shows this map too.
-  const coastId = `coast-${++paintings}`, dotId = `dot-${paintings}`;
+  const coastId = `coast-${++paintings}`, dotId = `dot-${paintings}`, shadowId = `shadow-${paintings}`;
   const defs = el("defs", {}, svg);
   const filter = el("filter", { id: coastId, x: "-5%", y: "-5%", width: "110%", height: "110%" }, defs);
   el("feGaussianBlur", { in: "SourceAlpha", stdDeviation: 6 }, filter);
@@ -54,6 +67,10 @@ function paintLand(svg: SVGSVGElement, art: Art): void {
   el("feComposite", { in: "SourceGraphic", in2: "edge", operator: "in" }, filter);
   const dot = el("marker", { id: dotId, viewBox: "-2 -2 4 4", markerWidth: 4, markerHeight: 4, markerUnits: "userSpaceOnUse" }, defs);
   el("circle", { r: 1.9, class: "dot" }, dot);
+  // One shadow for all land, under everything, so that no continent darkens the next.
+  el("feGaussianBlur", { stdDeviation: 1 }, el("filter", { id: shadowId, x: "-5%", y: "-5%", width: "110%", height: "110%" }, defs));
+  const land = art.territories.map((t) => t.path).join("") + art.neutral;
+  el("path", { d: land, class: "shadow", transform: "translate(1.2 1.8)", filter: `url(#${shadowId})` }, svg);
   CONTINENTS.forEach((_, c) => {
     const d = art.territories.filter((_, t) => TERRITORIES[t].continent === c).map((t) => t.path).join("");
     el("path", { d, class: "coast" }, svg);
@@ -62,6 +79,8 @@ function paintLand(svg: SVGSVGElement, art: Art): void {
   });
   const routes = el("path", { d: art.lines, class: "lines" }, svg);
   for (const end of ["start", "mid", "end"]) routes.setAttribute(`marker-${end}`, `url(#${dotId})`);
+  // Under the names and the army counters, which stay clear.
+  el("image", { href: WEAR, width: MAP_WIDTH, height: MAP_HEIGHT, class: "wear" }, svg);
 }
 
 /** A territory's shape without its lakes, which would show up as dots when outlined. */
