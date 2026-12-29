@@ -11,7 +11,7 @@ Three players, each a person or a computer, take turns on one screen. Your game 
 - **Two sets of rules:** Standard, or Authentic, which keeps the 1992 original's bugs
 - **Computer players:** Easy, Normal (the original computer player) or Hard
 - **Two maps:** WinRisk's own, or Traditional, with the board game's territory names and borders
-- **Four themes:** Original (1992), Modern (Light), Modern (Dark) and Parchment
+- **Four themes:** Classic 1992, Modern (Light), Modern (Dark) and Parchment
 
 ## Development
 
@@ -28,7 +28,7 @@ Every push to `main` publishes the site. [WINRISK-SPEC.md](WINRISK-SPEC.md) desc
 
 ## Attribution
 
-- The original WinRisk 2.11 is freeware by **Steve Stancliff** (1992). This version follows its rules, map and computer player, and the Original theme uses its map artwork.
+- The original WinRisk 2.11 is freeware by **Steve Stancliff** (1992). This version follows its rules, map and computer player, and the Classic 1992 theme uses its map artwork.
 - The Parchment theme is traced from a picture of a classic Risk board.
 - This version is © 2026 Nick Bair.
 

@@ -3,7 +3,7 @@
 
 Usage: python3 tools/build_maps.py path/to/WINRISK.EXE
 
-The program is only read, never run. "Original" copies the 640x480 bitmap pixel for pixel.
+The program is only read, never run. "Original" (the Classic 1992 theme) copies the 640x480 bitmap pixel for pixel.
 "Modern" redraws the same geography with smooth borders that neighbours share exactly.
 Both also get the borders of the Traditional map, where they differ in central Asia.
 """

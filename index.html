@@ -10,6 +10,14 @@
   <header>
     <h1>WinRisk</h1>
     <span id="mode"></span>
+    <label id="theme">Theme
+      <select id="map-choice">
+        <option value="original">Classic 1992</option>
+        <option value="modern">Modern (Light)</option>
+        <option value="dark">Modern (Dark)</option>
+        <option value="parchment">Parchment</option>
+      </select>
+    </label>
     <button id="settings-button" type="button">Settings</button>
     <button class="help-button" type="button">Help</button>
     <button id="end-game" type="button">End Game</button>
@@ -77,7 +85,7 @@
             <fieldset id="setup-theme">
               <legend>Theme</legend>
               <div class="map-cards">
-                <label><input type="radio" name="map" value="original"><span class="thumb" data-thumb="original"></span>Original (1992)</label>
+                <label><input type="radio" name="map" value="original"><span class="thumb" data-thumb="original"></span>Classic 1992</label>
                 <label><input type="radio" name="map" value="modern"><span class="thumb" data-thumb="modern"></span>Modern (Light)</label>
                 <label><input type="radio" name="map" value="dark"><span class="thumb" data-thumb="dark"></span>Modern (Dark)</label>
                 <label><input type="radio" name="map" value="parchment"><span class="thumb" data-thumb="parchment"></span>Parchment</label>
@@ -160,14 +168,6 @@
       <dialog id="settings" aria-label="Settings" closedby="any">
         <h2>Settings</h2>
         <div class="choices">
-          <label>Theme
-            <select id="map-choice">
-              <option value="original">Original (1992)</option>
-              <option value="modern">Modern (Light)</option>
-              <option value="dark">Modern (Dark)</option>
-              <option value="parchment">Parchment</option>
-            </select>
-          </label>
           <label>Computer speed
             <select id="speed">
               <option value="2.5">Slow</option>
