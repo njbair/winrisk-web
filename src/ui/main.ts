@@ -8,6 +8,7 @@ import { drawDie, playerIcon } from "./icons.ts";
 import { numberTurns, record, type Entry } from "./log.ts";
 import { describeCards, describeDice, describeEntry, pairDice, prompt } from "./status.ts";
 import { cascade, startCascade, stopCascade } from "./cascade.ts";
+import { fireworks, startFireworks, stopFireworks } from "./fireworks.ts";
 import { LAST_ATTACK, nearlyWon, rehearsedWinner } from "./rehearsal.ts";
 import { breakUp, mosaic, say } from "./retro.ts";
 import { tornEdges } from "./torn.ts";
@@ -49,8 +50,13 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 const board = new Board($("#map"), press, renderHover, (zoomed) => $("#zoom-out").hidden = !zoomed);
 $("#zoom-out").addEventListener("click", () => board.zoom.reset());
 $("#board").append(...tornEdges());
-$("#map").after(mosaic, cascade);
-$("#board").addEventListener("pointerdown", stopCascade);
+$("#map").after(mosaic, cascade, fireworks);
+$("#board").addEventListener("pointerdown", stopCelebrating);
+
+function stopCelebrating(): void {
+  stopCascade();
+  stopFireworks();
+}
 
 function act(action: Action): boolean {
   if (!game) return false;
@@ -275,11 +281,14 @@ function render(): void {
   document.body.classList.toggle("over", over);
   labelPauseMenu();
   document.body.classList.toggle("won", winner !== null);
-  // The territories bounce when a game is won, but not when the theme changes after that.
+  // Luna and 16-Bit celebrate when a game is won, but not when the theme changes after that.
   if (winner === null || theme !== "luna") stopCascade();
-  else if (playing) {
+  if (winner === null || theme !== "pixel") stopFireworks();
+  if (winner !== null && playing && (theme === "luna" || theme === "pixel")) {
     board.zoom.reset();
-    startCascade(board.pieces(game!), getComputedStyle($("#map .territory")).getPropertyValue(`--p${game!.winner}`));
+    const pieces = board.pieces(game!);
+    if (theme === "luna") startCascade(pieces, getComputedStyle($("#map .territory")).getPropertyValue(`--p${game!.winner}`));
+    else startFireworks(game!.winner!, pieces.map((piece) => piece.label));
   }
   playing = !over;
   if (!game) {
@@ -502,7 +511,7 @@ function show(dialog: HTMLDialogElement): void {
 function showOpen(): void {
   $("#menu .help-button").ariaExpanded = help.open ? "true" : null;
   $("#game-button").ariaExpanded = setup.open || pauseMenu.open ? "true" : null;
-  if (setup.open) stopCascade();
+  if (setup.open) stopCelebrating();
   const paused = sidebar.matches && !!game && game.phase !== "GAME_OVER" && (pauseMenu.open || message.open);
   if ($("#paused").hidden === paused) breakUp($("#map"), $("#paused"), paused);
   $("#paused").hidden = !paused;

@@ -46,6 +46,8 @@
   #paused.leaving { display: grid !important; pointer-events: none; }
   /* Covers the map while paused. */
   #mosaic { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+  /* Over the map when a game is won. */
+  #fireworks { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
   #map[inert] * { animation-play-state: paused; }
   #paused strong { color: var(--accent); font-weight: 400; text-shadow: 0 3px 0 #a02c1c; }
   #hover { font-family: var(--pixels); font-size: 16px; background: #0a0e3c; }
