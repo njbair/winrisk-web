@@ -5,160 +5,198 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>WinRisk</title>
   
-<link rel="stylesheet" crossorigin href="./index-bfy3xvcm.css"><script type="module" crossorigin src="./index-sb2ny2vh.js"></script></head>
+<link rel="stylesheet" crossorigin href="./index-xtbayxd2.css"><script type="module" crossorigin src="./index-yz97rbkr.js"></script></head>
 <body>
   <header>
     <h1>WinRisk</h1>
     <span id="mode"></span>
-    <label>Theme
-      <select id="map-choice">
-        <option value="original">Original (1992)</option>
-        <option value="modern">Modern (Light)</option>
-        <option value="dark">Modern (Dark)</option>
-        <option value="parchment">Parchment</option>
-      </select>
-    </label>
-    <label>Computer speed
-      <select id="speed">
-        <option value="2.5">Slow</option>
-        <option value="1" selected>Normal</option>
-        <option value="0.1">Fast</option>
-      </select>
-    </label>
-    <label><input id="show-cards" type="checkbox" checked> Show cards</label>
-    <button class="help-button" type="button">Help</button>
-    <button id="end-game" type="button">End Game</button>
+    <div id="menu">
+      <button class="help-button icon" type="button" aria-label="Help">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5"/><path d="M7.4 7.8a2.6 2.6 0 1 1 3.9 2.2c-.9.5-1.3 1-1.3 1.8"/><path d="M10 14.6v.01"/></svg>
+      </button>
+      <button id="settings-button" class="icon" type="button" aria-label="Settings">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.3 3.9L8.3 1.3L11.7 1.3L11.7 3.9L13.1 4.5L15.0 2.6L17.4 5.0L15.5 6.9L16.1 8.3L18.7 8.3L18.7 11.7L16.1 11.7L15.5 13.1L17.4 15.0L15.0 17.4L13.1 15.5L11.7 16.1L11.7 18.7L8.3 18.7L8.3 16.1L6.9 15.5L5.0 17.4L2.6 15.0L4.5 13.1L3.9 11.7L1.3 11.7L1.3 8.3L3.9 8.3L4.5 6.9L2.6 5.0L5.0 2.6L6.9 4.5z"/><circle cx="10" cy="10" r="2.8"/></svg>
+      </button>
+      <button id="game-button" type="button">
+        <svg viewBox="0 0 14 14" aria-hidden="true" hidden><path d="M1.5 0h4v14h-4zM8.5 0h4v14h-4z"/></svg>
+        <span>New Game</span>
+      </button>
+    </div>
   </header>
 
   <main>
-    <div id="board"></div>
+    <div id="board">
+      <div id="map"></div>
+      <p id="hover" hidden></p>
+      <button id="zoom-out" class="icon" type="button" aria-label="Show the whole map" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"/></svg>
+      </button>
+      <button id="paused" type="button" hidden><strong>Game Paused</strong> Click to resume</button>
+    </div>
     <section id="panel">
-      <ol id="players"></ol>
-      <div id="status" aria-live="polite">
-        <p id="turn"></p>
-        <p id="event"></p>
-        <p id="roll" class="spoken"></p>
-        <p id="prompt"></p>
-      </div>
-      <div id="controls">
-        <div>
-          <div id="intent" class="segmented" role="group" aria-label="Click to">
-            <button type="button" data-intent="attackFrom">Attack</button>
-            <button type="button" data-intent="moveFrom">Move</button>
-          </div>
-          <div id="amounts" class="segmented" role="group" aria-label="Armies per click">
-            <button type="button" data-amount="1">1</button>
-            <button type="button" data-amount="5">5</button>
-            <button type="button" data-amount="10">10</button>
-          </div>
-          <button id="resolve" type="button" title="Keep attacking until the territory falls or 1 army is left">Roll until resolved</button>
-          <button id="next" type="button"></button>
+      <div id="play">
+        <div id="status" aria-live="polite">
+          <p id="turn"></p>
+          <p id="prompt"></p>
         </div>
-        <div id="dice" aria-hidden="true" title="Dice are compared in pairs, highest first. Ties go to the defender. Losing dice are faded and unused dice are outlined."></div>
-        <button id="undo" type="button" title="Take back the last armies you placed (Ctrl+Z or ⌘Z)">Undo</button>
+        <div id="controls">
+          <div>
+            <div id="intent" class="segmented" role="group" aria-label="Click to">
+              <button type="button" data-intent="attackFrom">Attack</button>
+              <button type="button" data-intent="moveFrom">Move</button>
+            </div>
+            <div id="amounts" class="segmented" role="group" aria-label="Armies per click">
+              <button type="button" data-amount="1">1</button>
+              <button type="button" data-amount="5">5</button>
+              <button type="button" data-amount="10">10</button>
+            </div>
+            <button id="resolve" type="button" title="Keep attacking until the territory falls or 1 army is left">Roll until resolved</button>
+            <button id="next" type="button"></button>
+          </div>
+          <button id="undo" type="button" title="Take back the last armies you placed (Ctrl+Z or ⌘Z)">Undo</button>
+        </div>
       </div>
-      <div id="info">
-        <p id="hover"></p>
+      <div id="roster">
+        <ol id="players"></ol>
         <p id="cards"></p>
       </div>
+      <div id="history">
+        <ol id="log" role="log" aria-label="Game log" tabindex="0"></ol>
+      </div>
+
+      <dialog id="setup" closedby="none">
+        <form method="dialog">
+          <div class="scroll">
+            <h2>New Game</h2>
+            <div id="seats"></div>
+            <fieldset>
+              <legend>Options</legend>
+              <label><input type="checkbox" name="lower" aria-describedby="lower-note"> <span class="term">Lower card set values</span></label>
+              <p id="lower-note" class="note explains">Card sets are worth 14, 16… armies instead of 15, 20…</p>
+              <label><input type="checkbox" name="limit"> Limit armies to 12 per territory</label>
+            </fieldset>
+            <fieldset>
+              <legend>Rules</legend>
+              <label><input type="radio" name="mode" value="standard" checked> Standard</label>
+              <label><input type="radio" name="mode" value="authentic" aria-describedby="authentic-note"> <span class="term">Authentic</span></label>
+              <p id="authentic-note" class="note explains">Authentic plays like the 1992 original, including its bugs. Defenders are stronger, computer-only games may never finish, and computers play only at Normal.</p>
+            </fieldset>
+            <fieldset>
+              <legend>Map</legend>
+              <label><input type="radio" name="world" value="winrisk" checked> WinRisk</label>
+              <label><input type="radio" name="world" value="traditional" aria-describedby="traditional-note"> <span class="term">Traditional</span></label>
+              <p id="traditional-note" class="note explains">Traditional uses the board game's territory names and borders in Asia.</p>
+            </fieldset>
+            <fieldset id="setup-theme">
+              <legend>Theme</legend>
+              <div class="map-cards">
+                <label><input type="radio" name="map" value="original"><span class="thumb" data-thumb="original"></span>Classic 1992</label>
+                <label><input type="radio" name="map" value="modern"><span class="thumb" data-thumb="modern"></span>Modern (Light)</label>
+                <label><input type="radio" name="map" value="dark"><span class="thumb" data-thumb="dark"></span>Modern (Dark)</label>
+                <label><input type="radio" name="map" value="parchment"><span class="thumb" data-thumb="parchment"></span>Parchment</label>
+              </div>
+              <p class="note">You can switch themes at any time during a game.</p>
+            </fieldset>
+          </div>
+          <div class="buttons">
+            <button class="primary">Start game</button>
+            <button id="cancel-setup" type="button">Cancel</button>
+            <button class="help-button" type="button">Help</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog id="pause-menu" aria-label="Game Paused" closedby="none">
+        <h2>Game Paused</h2>
+        <p>If you end this game, it will not be saved, and you cannot continue it later.</p>
+        <div class="buttons">
+          <button id="resume" class="primary" type="button">Resume</button>
+          <button id="end-game" type="button">End Game</button>
+        </div>
+      </dialog>
+
+      <dialog id="message" aria-label="Still watching?" closedby="none">
+        <h2>Still watching?</h2>
+        <p>Only computers are left, and they have played another 400 turns.</p>
+        <div class="buttons">
+          <button id="keep-watching" type="button">Keep watching</button>
+          <button id="stop-watching" type="button">End Game</button>
+        </div>
+      </dialog>
+
+      <dialog id="help" aria-label="How to play" closedby="any">
+        <div class="scroll" tabindex="0">
+          <h2>How to play</h2>
+          <p>Conquer all 42 territories to win.</p>
+
+          <h3>Setting up</h3>
+          <p>Players take turns claiming territories, then add their remaining armies one at a time.</p>
+
+          <h3>Your turn</h3>
+          <ol>
+            <li><strong>Reinforce.</strong> Place all your new armies: 1 for every 3 territories you own (at least 3), plus bonuses for whole continents and card sets.</li>
+            <li><strong>Attack</strong> as often as you like. Choose a territory with at least 2 armies, then an enemy territory next to it. Lines across the sea connect territories too.</li>
+            <li><strong>Move</strong> armies once, between two of your territories that are next to each other. This ends your turn. You can also end it without moving.</li>
+          </ol>
+
+          <h3>Battles</h3>
+          <p>The attacker rolls up to 3 dice and the defender up to 2. The highest dice are compared, then the second highest. The lower die in each pair loses an army, and the defender wins ties. The log shows the dice in these pairs, the attacker's first, with the losing die faded.</p>
+          <p>When you capture a territory, up to 3 armies move in. Click it again to send more, or click elsewhere to stop. At least 1 army always stays behind.</p>
+
+          <h3>Cards</h3>
+          <p>Capture a territory during your turn and you get a card at the end of it. Three of a kind, one of each kind, or any two cards with a wild make a set. Sets are traded for armies automatically, and later sets are worth more.</p>
+          <p>Knock out a player and you take their cards.</p>
+
+          <h3>Continent bonuses</h3>
+          <table>
+            <tr><th scope="row">Asia</th><td>7</td></tr>
+            <tr><th scope="row">North America</th><td>5</td></tr>
+            <tr><th scope="row">Europe</th><td>5</td></tr>
+            <tr><th scope="row">Africa</th><td>3</td></tr>
+            <tr><th scope="row">South America</th><td>2</td></tr>
+            <tr><th scope="row">Australia</th><td>2</td></tr>
+          </table>
+
+          <h3>Mouse and keyboard</h3>
+          <p>Click territories and use the game's buttons, or use these shortcuts:</p>
+          <table>
+            <tr><th scope="row">Left click or <kbd>←</kbd></th><td>Place or move 1, or attack</td></tr>
+            <tr><th scope="row">Right click or <kbd>→</kbd></th><td>Place or move 5, or start a move</td></tr>
+            <tr><th scope="row">Middle click or <kbd>↑</kbd></th><td>Place or move 10, or end your turn</td></tr>
+            <tr><th scope="row"><kbd>Ctrl</kbd> or <kbd>⌘</kbd> + <kbd>Z</kbd></th><td>Undo placing armies</td></tr>
+          </table>
+          <p>The arrow keys act on the territory under the pointer.</p>
+          <p>On a touch screen, pinch the map to zoom in, then drag it with one finger to look around.</p>
+
+          <section id="about">
+            <h3>About</h3>
+          </section>
+        </div>
+        <form method="dialog"><button class="primary">Close</button></form>
+      </dialog>
     </section>
   </main>
 
   <footer>
-    <p><span id="version"></span> © 2026 Nick Bair. Based on WinRisk 2.11, freeware by Steve Stancliff (1992), including its original map artwork.</p>
-    <p>Risk is a trademark of Hasbro. This is an unofficial fan project, not affiliated with or endorsed by Hasbro.</p>
-  </footer>
-
-  <dialog id="setup" closedby="none">
-    <form method="dialog">
-      <h2>WinRisk Setup</h2>
-      <div id="seats"></div>
-      <fieldset>
-        <legend>Options</legend>
-        <label><input type="checkbox" name="lower"> Lower card set values (14, 16… instead of 15, 20…)</label>
-        <label><input type="checkbox" name="limit"> Limit armies to 12 per territory</label>
-      </fieldset>
-      <fieldset>
-        <legend>Rules</legend>
-        <label><input type="radio" name="mode" value="standard" checked> Standard</label>
-        <label><input type="radio" name="mode" value="authentic"> Authentic</label>
-        <p class="note">Authentic plays like the 1992 original, including its bugs. Defenders are stronger, computer-only games may never finish, and computers play only at Normal.</p>
-      </fieldset>
-      <fieldset>
-        <legend>Map</legend>
-        <label><input type="radio" name="world" value="winrisk" checked> WinRisk</label>
-        <label><input type="radio" name="world" value="traditional"> Traditional</label>
-        <p class="note">Traditional uses the board game's territory names and borders in Asia.</p>
-      </fieldset>
-      <fieldset>
-        <legend>Theme</legend>
-        <div class="map-cards">
-          <label><input type="radio" name="map" value="original"><span class="thumb" data-thumb="original"></span>Original (1992)</label>
-          <label><input type="radio" name="map" value="modern"><span class="thumb" data-thumb="modern"></span>Modern (Light)</label>
-          <label><input type="radio" name="map" value="dark"><span class="thumb" data-thumb="dark"></span>Modern (Dark)</label>
-          <label><input type="radio" name="map" value="parchment"><span class="thumb" data-thumb="parchment"></span>Parchment</label>
-        </div>
-        <p class="note">You can switch themes at any time during a game.</p>
-      </fieldset>
-      <div class="buttons">
-        <button class="primary">Start game</button>
-        <button id="cancel-setup" type="button">Cancel</button>
-        <button class="help-button" type="button">Help</button>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog id="help" aria-label="How to play" closedby="any">
-    <div tabindex="0">
-      <h2>How to play</h2>
-      <p>Conquer all 42 territories to win.</p>
-
-      <h3>Setting up</h3>
-      <p>Players take turns claiming territories, then add their remaining armies one at a time.</p>
-
-      <h3>Your turn</h3>
-      <ol>
-        <li><strong>Reinforce.</strong> Place all your new armies: 1 for every 3 territories you own (at least 3), plus bonuses for whole continents and card sets.</li>
-        <li><strong>Attack</strong> as often as you like. Choose a territory with at least 2 armies, then an enemy territory next to it. Lines across the sea connect territories too.</li>
-        <li><strong>Move</strong> armies once, between two of your territories that are next to each other. This ends your turn. You can also end it without moving.</li>
-      </ol>
-
-      <h3>Battles</h3>
-      <p>The attacker rolls up to 3 dice and the defender up to 2. The highest dice are compared, then the second highest. The lower die in each pair loses an army, and the defender wins ties.</p>
-      <p>When you capture a territory, up to 3 armies move in. Click it again to send more, or click elsewhere to stop. At least 1 army always stays behind.</p>
-
-      <h3>Cards</h3>
-      <p>Capture a territory during your turn and you get a card at the end of it. Three of a kind, one of each kind, or any two cards with a wild make a set. Sets are traded for armies automatically, and later sets are worth more.</p>
-      <p>Knock out a player and you take their cards.</p>
-
-      <h3>Continent bonuses</h3>
-      <table>
-        <tr><th scope="row">Asia</th><td>7</td></tr>
-        <tr><th scope="row">North America</th><td>5</td></tr>
-        <tr><th scope="row">Europe</th><td>5</td></tr>
-        <tr><th scope="row">Africa</th><td>3</td></tr>
-        <tr><th scope="row">South America</th><td>2</td></tr>
-        <tr><th scope="row">Australia</th><td>2</td></tr>
-      </table>
-
-      <h3>Mouse and keyboard</h3>
-      <p>Click territories and use the buttons below the map, or use these shortcuts:</p>
-      <table>
-        <tr><th scope="row">Left click or <kbd>←</kbd></th><td>Place or move 1, or attack</td></tr>
-        <tr><th scope="row">Right click or <kbd>→</kbd></th><td>Place or move 5, or start a move</td></tr>
-        <tr><th scope="row">Middle click or <kbd>↑</kbd></th><td>Place or move 10, or end your turn</td></tr>
-        <tr><th scope="row"><kbd>Ctrl</kbd> or <kbd>⌘</kbd> + <kbd>Z</kbd></th><td>Undo placing armies</td></tr>
-      </table>
-      <p>The arrow keys act on the territory under the pointer.</p>
+    <div id="attribution">
+      <p><span id="version"></span> © 2026 Nick Bair. Based on WinRisk 2.11, freeware by Steve Stancliff (1992), including its original map artwork.</p>
+      <p>Risk is a trademark of Hasbro. This is an unofficial fan project, not affiliated with or endorsed by Hasbro.</p>
     </div>
-    <form method="dialog"><button class="primary">Close</button></form>
-  </dialog>
-
-  <dialog id="message" closedby="none">
-    <h2></h2>
-    <p></p>
-    <div class="buttons"></div>
-  </dialog>
+    <div id="options">
+      <label id="theme">Theme
+        <select id="map-choice">
+          <option value="original">Classic 1992</option>
+          <option value="modern">Modern (Light)</option>
+          <option value="dark">Modern (Dark)</option>
+          <option value="parchment">Parchment</option>
+        </select>
+      </label>
+      <button id="speed" class="icon" type="button">
+        <svg viewBox="0 0 24 14" aria-hidden="true"><path d="M1 1l7 6-7 6z"/><path d="M8.5 1l7 6-7 6z"/><path d="M16 1l7 6-7 6z"/></svg>
+      </button>
+    </div>
+  </footer>
+  <div id="bar"></div>
 
   
 </body>
