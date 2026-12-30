@@ -1,6 +1,9 @@
 // For maps in large pixels.
 import { MAP_HEIGHT, MAP_WIDTH } from "../../../map/types.ts";
 
+/** The path of one 2x2 pixel, counted in such pixels. */
+export const square = (x: number, y: number): string => `M${x * 2} ${y * 2}h2v2h-2z`;
+
 /** Which 2x2 pixels a shape from the pixel map covers, by row. Drawing the edges from this
  *  is much faster than an SVG filter, which some browsers work out anew for every change on the map. */
 export function pixelsOf(path: string): boolean[][] {

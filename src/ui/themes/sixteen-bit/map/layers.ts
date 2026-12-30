@@ -1,7 +1,7 @@
 // A sea with waves and surf, and land with bevelled edges. A pixel is two units.
 import type { ThemeMap } from "../../theme.ts";
 import { largePixel } from "../../shared/map/large-pixel-shapes.ts";
-import { pixelsOf } from "../../shared/map/pixels.ts";
+import { pixelsOf, square } from "../../shared/map/pixels.ts";
 import { el } from "../../../map/svg.ts";
 import { MAP_HEIGHT, MAP_WIDTH, type Art } from "../../../map/types.ts";
 import { drawArrow } from "./arrow.ts";
@@ -86,7 +86,7 @@ const FOAM = [[0.1, 0.6], [0.9, 0.3], [1, 0], [0.5, 0]];
 
 /** The foam for each step as a path. Stretches of coast are a step apart, so that the waves do not all break at once. */
 function foamOf(land: string): string[] {
-  const size = 2, paths = FOAM.map(() => ""), done = pixelsOf(land);
+  const paths = FOAM.map(() => ""), done = pixelsOf(land);
   for (let distance = 1; distance <= 3; distance++) {
     // Square corners as far as the outline and the still surf go, and rounder ones beyond.
     const near = done.map((row, y) => row.map((_, x) => !row[x] && [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) =>
@@ -99,7 +99,7 @@ function foamOf(land: string): string[] {
       // The same number from 0 to 1 each time for a place, so that gaps in the foam stay put while it thins out.
       const chance = Math.abs(Math.sin((x >> 1) * 12.9898 + (y >> 1) * 78.233) * 43758.5453) % 1;
       FOAM.forEach((amounts, step) => {
-        if (chance < amounts[distance - 2]) paths[(step + late) % FOAM.length] += `M${x * size} ${y * size}h${size}v${size}h-${size}z`;
+        if (chance < amounts[distance - 2]) paths[(step + late) % FOAM.length] += square(x, y);
       });
     }));
   }
@@ -112,11 +112,11 @@ function paintBevel(svg: SVGSVGElement, art: Art): void {
   tile(defs, `dither-${n}`, ["#.", ".#"], { "#": "#000" });
   const g = el("g", { class: "bevel" }, svg);
   el("path", { d: land, class: "dither", fill: `url(#dither-${n})` }, g);
-  const filled = pixelsOf(land), size = 2;
+  const filled = pixelsOf(land);
   for (const [name, toward] of [["light", -1], ["dark", 1]] as const) {
     let d = "";
     filled.forEach((row, y) => row.forEach((inside, x) => {
-      if (inside && !filled[y + toward]?.[x + toward]) d += `M${x * size} ${y * size}h${size}v${size}h-${size}z`;
+      if (inside && !filled[y + toward]?.[x + toward]) d += square(x, y);
     }));
     el("path", { d, class: name }, g);
   }

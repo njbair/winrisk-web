@@ -1,5 +1,6 @@
 // An island like a horned monster's head, in a ring of rocks and with a sunken ship: a nod to the
 // overworld maps of the time. It is only for show, on the 16-bit map, and drawn for this project.
+import { square } from "../../shared/map/pixels.ts";
 
 /** One character per 2x2 pixel. The head is symmetrical, so this is its left half. */
 const HEAD = [
@@ -29,11 +30,12 @@ const SHIP = [
 ];
 const PEAK = [".g.", "ggg", "ggg"], CRAG = [".gg.", "gggg"], ROCK = ["gg", "gg"];
 
+/** Where each is, in the same pixels. */
 const PIECES: [x: number, y: number, rows: string[]][] = [
-  [216, 164, HEAD.map((row) => row + [...row].reverse().join(""))],
-  [194, 192, SHIP],
-  [200, 176, ROCK], [202, 162, PEAK], [212, 154, CRAG], [226, 150, PEAK], [242, 152, ROCK],
-  [254, 162, CRAG], [260, 176, PEAK], [256, 190, ROCK], [240, 198, CRAG], [226, 202, PEAK],
+  [108, 82, HEAD.map((row) => row + [...row].reverse().join(""))],
+  [97, 96, SHIP],
+  [100, 88, ROCK], [101, 81, PEAK], [106, 77, CRAG], [113, 75, PEAK], [121, 76, ROCK],
+  [127, 81, CRAG], [130, 88, PEAK], [128, 95, ROCK], [120, 99, CRAG], [113, 101, PEAK],
 ];
 
 const COLOURS: Record<string, string> = {
@@ -44,5 +46,5 @@ const COLOURS: Record<string, string> = {
 export const LAIR: [colour: string, path: string][] = Object.entries(COLOURS).map(([letter, colour]) => [
   colour,
   PIECES.map(([left, top, rows]) => rows.map((row, y) => [...row].map((c, x) =>
-    c === letter ? `M${left + x * 2} ${top + y * 2}h2v2h-2z` : "").join("")).join("")).join(""),
+    c === letter ? square(left + x, top + y) : "").join("")).join("")).join(""),
 ]);

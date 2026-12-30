@@ -1,5 +1,5 @@
 // Map data extracted from WINRISK.EXE. See WINRISK-SPEC.md section 3.
-import type { GameState, TerritoryId, WorldMap } from "./types.ts";
+import type { GameConfig, GameState, TerritoryId, WorldMap } from "./types.ts";
 
 export interface Continent { name: string; size: number; bonus: number }
 export interface Territory { name: string; continent: number; adjacent: readonly TerritoryId[] }
@@ -76,9 +76,14 @@ export const WORLD_MAPS: Record<WorldMap, readonly Territory[]> = {
   traditional: TERRITORIES.map((t, i) => ({ ...t, ...BOARD_GAME[i] })),
 };
 
+/** Which map a configuration has. Those saved before there was a choice do not say. */
+export function worldOf(config: GameConfig | null | undefined): WorldMap {
+  return config?.map ?? "winrisk";
+}
+
 /** The territories of the map this game is played on. */
 export function territoriesOf(s: GameState): readonly Territory[] {
-  return WORLD_MAPS[s.config.map ?? "winrisk"];
+  return WORLD_MAPS[worldOf(s.config)];
 }
 
 export function areAdjacent(s: GameState, a: TerritoryId, b: TerritoryId): boolean {

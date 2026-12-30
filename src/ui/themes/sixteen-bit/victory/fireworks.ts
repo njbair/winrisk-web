@@ -2,6 +2,7 @@
 import type { Victory, VictoryScene } from "../../theme.ts";
 import { addOverlay } from "../../shared/map/overlay.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../../map/types.ts";
+import { between, shuffled } from "../../shared/victory/random.ts";
 import { canMove } from "../../shared/motion.ts";
 
 /** One of its pixels is one of the pixel map's. */
@@ -32,7 +33,6 @@ interface Rocket { from: readonly [number, number]; to: readonly [number, number
 interface Spark { x: number; y: number; dx: number; dy: number; age: number; life: number; gravity: number; color: Color; tail: [number, number][] }
 
 const CLIMB = 24;
-const between = (low: number, high: number): number => low + Math.random() * (high - low);
 const pick = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)]!;
 
 /** Each gives the sparks' directions, with 1 for the rim. */
@@ -76,7 +76,7 @@ function start({ map, winner, pieces }: VictoryScene): void {
   fireworks.height = HEIGHT;
   const c = fireworks.getContext("2d")!;
   const own = PLAYERS[winner]!;
-  const bases = pieces.map(({ label: [x, y] }) => ({ at: [x! / 2, y! / 2] as const, order: Math.random() })).sort((a, b) => a.order - b.order);
+  const bases = shuffled(pieces).map(({ label: [x, y] }) => [x! / 2, y! / 2] as const);
   /** When each rocket goes up, in steps. */
   const launches: number[] = [];
   for (let t = NIGHT.length * STEPS_PER_SHADE; t < 260; t += between(8, 18)) launches.push(t);
@@ -104,9 +104,9 @@ function start({ map, winner, pieces }: VictoryScene): void {
       launches.shift();
       const base = bases.shift()!;
       bases.push(base);
-      const [x, y] = base.at;
+      const [x, y] = base;
       rockets.push({
-        from: base.at, age: 0,
+        from: base, age: 0,
         // A little to the side, but not off the map. Those from the far north have less room to climb.
         to: [Math.min(WIDTH - 25, Math.max(25, x + between(-14, 14))), Math.max(between(14, 30), y - between(45, 85))],
         color: Math.random() < 0.5 ? own : pick(COLOR_NAMES), shape: pick(SHAPE_NAMES),

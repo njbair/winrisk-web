@@ -1,6 +1,6 @@
 // What shows an attack in most themes: a plain arrow, or dashes and brackets on old screens.
 import { el } from "../../../map/svg.ts";
-import { MAP_WIDTH } from "../../../map/types.ts";
+import { wayBetween } from "./round-world.ts";
 
 /** Square brackets around the corners of an army count. */
 function brackets(box: SVGRectElement): string {
@@ -11,12 +11,11 @@ function brackets(box: SVGRectElement): string {
 }
 
 /** Arrows from one army counter to another. Two, one on each side, if the shorter way is over the edge of the map. Without heads, the shafts are longer. */
-function arrows([x1, y1]: readonly number[], [x2, y2]: readonly number[], headless: boolean): { shaft: string; head: string } {
-  const over = Math.abs(x2 - x1) > MAP_WIDTH / 2 ? Math.sign(x2 - x1) * MAP_WIDTH : 0;
-  const wide = x2 - over - x1, high = y2 - y1, long = Math.hypot(wide, high), [ux, uy] = [wide / long, high / long];
+function arrows(from: readonly number[], to: readonly number[], headless: boolean): { shaft: string; head: string } {
+  const [x1, y1] = from, [, y2] = to, { wide, ux, uy, shifts } = wayBetween(from, to);
   const at = (x: number, y: number) => `${x.toFixed(1)} ${y.toFixed(1)}`;
   let shaft = "", head = "";
-  for (const shift of over ? [0, over] : [0]) {
+  for (const shift of shifts) {
     // From the edge of one counter to just before the other.
     const [ax, ay, bx, by] = [x1 + shift + ux * 7, y1 + uy * 7, x1 + shift + wide - ux * 8.5, y2 - uy * 8.5];
     const [cx, cy] = [bx - ux * 6, by - uy * 6];

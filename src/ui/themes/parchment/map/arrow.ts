@@ -1,11 +1,10 @@
 import { drawTwice } from "../../shared/map/arrows.ts";
-import { MAP_WIDTH } from "../../../map/types.ts";
+import { wayBetween } from "../../shared/map/round-world.ts";
 
 /** An arrow from one army counter to another, as if drawn with a pen: a little bent, shaky and uneven. All of it is an
  *  outline to fill, and looks the same each time. Two, one on each side, if the shorter way is over the edge of the map. */
-function penArrows([x1, y1]: readonly number[], [x2, y2]: readonly number[]): { shaft: string; head: string } {
-  const over = Math.abs(x2 - x1) > MAP_WIDTH / 2 ? Math.sign(x2 - x1) * MAP_WIDTH : 0;
-  const wide = x2 - over - x1, high = y2 - y1, long = Math.hypot(wide, high), [ux, uy] = [wide / long, high / long];
+function penArrows(from: readonly number[], to: readonly number[]): { shaft: string; head: string } {
+  const [x1, y1] = from, [, y2] = to, { long, ux, uy, shifts } = wayBetween(from, to);
   // From -1 to 1, always the same for a place and a number.
   const chance = (n: number) => (Math.abs(Math.sin(x1 * 12.9898 + y2 * 78.233 + n * 37.719) * 43758.5453) % 1) * 2 - 1;
   const bend = (chance(0) < 0 ? -1 : 1) * Math.min(7, long * 0.07), start = 9.5, end = long - 9.5;
@@ -23,7 +22,6 @@ function penArrows([x1, y1]: readonly number[], [x2, y2]: readonly number[]): { 
   const tip = [[0, 0.3], [-4.2, 2], [-9.2, 4.9], [-6.6, 0.4], [-8.6, -4.6], [-4, -2.1]]
     .map(([back, aside], n) => at(end + back + 0.4 * chance(n + 500), aside + 0.4 * chance(n + 600)));
   const outline = (points: number[][], shift: number) => points.map(([x, y], n) => `${n ? "L" : "M"}${(x + shift).toFixed(1)} ${y.toFixed(1)}`).join("") + "z";
-  const shifts = over ? [0, over] : [0];
   return {
     shaft: shifts.map((shift) => outline([...sides[0], ...sides[1].toReversed()], shift)).join(""),
     head: shifts.map((shift) => outline(tip, shift)).join(""),

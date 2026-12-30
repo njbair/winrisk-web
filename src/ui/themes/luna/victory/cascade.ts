@@ -4,6 +4,8 @@ import type { Piece, Victory, VictoryScene } from "../../theme.ts";
 import { standardCounter } from "../../shared/map/counter.ts";
 import { addOverlay } from "../../shared/map/overlay.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../../map/types.ts";
+import { shuffled } from "../../shared/victory/random.ts";
+import { GLOSS } from "../map/gloss.ts";
 import { calm } from "../../shared/motion.ts";
 
 let canvas: HTMLCanvasElement | undefined;
@@ -40,7 +42,7 @@ function start({ map, pieces, color }: VictoryScene): void {
   const c = cascade.getContext("2d")!;
   c.scale(scale, scale);
 
-  const waiting = pieces.map((piece) => ({ piece, order: Math.random() })).sort((a, b) => a.order - b.order).map(({ piece }) => piece);
+  const waiting = shuffled(pieces);
   const moving: Flight[] = [];
   let steps = 0;
   const step = () => {
@@ -94,10 +96,7 @@ function draw({ path, box, label, armies }: Piece, color: string, scale: number,
   c.fillStyle = color;
   c.fill(land);
   const gloss = c.createLinearGradient(0, box.y, 0, box.y + box.height);
-  gloss.addColorStop(0, "rgb(255 255 255 / 0.5)");
-  gloss.addColorStop(0.45, "rgb(255 255 255 / 0.08)");
-  gloss.addColorStop(0.55, "rgb(0 0 0 / 0)");
-  gloss.addColorStop(1, "rgb(0 0 0 / 0.16)");
+  for (const [at, tone, opacity] of GLOSS) gloss.addColorStop(at, `rgb(${tone} ${tone} ${tone} / ${opacity})`);
   c.fillStyle = gloss;
   c.fill(land);
   c.strokeStyle = "#fff";

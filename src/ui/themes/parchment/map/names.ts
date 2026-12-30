@@ -1,38 +1,41 @@
 // The smooth shapes with territory names, which only this theme prints. The game draws the paper and ink.
+import { WORLD_MAPS } from "../../../../engine/index.ts";
 import { smooth } from "../../shared/map/smooth-shapes.ts";
 import type { MapArt, Shape } from "../../../map/types.ts";
 
 /**
- * The middle of each name's first line, in territory order. | starts a new line.
+ * Where each name goes, in territory order: the middle of its first line, and 2 if it breaks after its first word.
  * Where space is short, the army counter moves too.
  */
-const NAMES: [x: number, y: number, name: string, counter?: [x: number, y: number]][] = [
-  [25.5, 70, "Alaska"], [85, 84, "Northwest Territory"], [217, 36, "Greenland"], [76, 112, "Alberta"],
-  [124, 121, "Ontario"], [174, 119, "Quebec"], [100, 160, "Western US"], [138, 194, "Eastern US"],
-  [84, 236, "Central|America"], [200, 248, "Venezuela"], [159, 320, "Peru"], [204, 293, "Brazil"],
-  [214, 370, "Argentina"], [263, 67, "Iceland"], [306, 48, "Scandinavia"], [265, 124, "Great|Britain"],
-  [262, 168, "Western|Europe"], [318.5, 127, "Northern|Europe", [318.5, 141.5]], [365.5, 162.5, "Southern|Europe"], [373.5, 93, "Ukraine"],
-  [300, 246, "North Africa"], [338, 206, "Egypt", [338, 216]], [357.5, 249, "East Africa"], [338, 272, "Congo"],
-  [342, 314, "South Africa"], [385, 344, "Madagascar"], [380, 190, "Middle East"], [418, 151, "Kazakhstan"],
-  [431, 79, "Yamal-|Nemets"], [467, 50, "Taymyr"], [527, 56, "Yakut"], [591, 77, "Koryak", [588, 86.5]],
-  [500, 113, "Buryat"], [498.5, 150, "Mongolia", [498.5, 159.5]], [566, 190, "Japan"], [473, 180, "China"],
-  [434, 208, "India"], [477, 227, "Siam"], [480, 306, "Indonesia"], [552, 274, "New Guinea"],
-  [516, 324, "Western|Australia", [514, 340]], [551.5, 330, "Eastern|Australia"],
+const PLACES: [x: number, y: number, lines?: 1 | 2, counter?: [x: number, y: number]][] = [
+  // North America
+  [25.5, 70], [85, 84], [217, 36], [76, 112], [124, 121], [174, 119], [100, 160],
+  [138, 194], [84, 236, 2],
+  // South America
+  [200, 248], [159, 320], [204, 293], [214, 370],
+  // Europe
+  [263, 67], [306, 48], [265, 124, 2], [262, 168, 2], [318.5, 127, 2, [318.5, 141.5]], [365.5, 162.5, 2], [373.5, 93],
+  // Africa
+  [300, 246], [338, 206, 1, [338, 216]], [357.5, 249], [338, 272], [342, 314], [385, 344],
+  // Asia
+  [380, 190], [418, 151], [431, 79, 2], [467, 50], [527, 56], [591, 77, 1, [588, 86.5]], [500, 113],
+  [498.5, 150, 1, [498.5, 159.5]], [566, 190], [473, 180], [434, 208], [477, 227],
+  // Australia
+  [480, 306], [552, 274], [516, 324, 2, [514, 340]], [551.5, 330, 2],
 ];
-const TRADITIONAL_NAMES: Record<number, string> = {
-  27: "Afghanistan", 28: "Ural", 29: "Siberia", 30: "Yakutsk", 31: "Kamchatka", 32: "Irkutsk",
-};
 
-function named(shape: Shape, t: number, text = NAMES[t]![2]): Shape {
-  const [x, y, , label = shape.label] = NAMES[t]!;
-  return { ...shape, label, name: { at: [x, y], lines: text.split("|") } };
+function named(shape: Shape, t: number, name: string): Shape {
+  const [x, y, lines, label = shape.label] = PLACES[t]!;
+  return { ...shape, label, name: { at: [x, y], lines: lines === 2 ? name.match(/[^ -]+-?/g)! : [name] } };
 }
 
+const { winrisk, traditional } = WORLD_MAPS;
+
 export const parchment: MapArt = {
-  territories: smooth.territories.map((shape, t) => named(shape, t)),
+  territories: smooth.territories.map((shape, t) => named(shape, t, winrisk[t]!.name)),
   traditional: Object.fromEntries(smooth.territories.flatMap((shape, t) =>
-    t in smooth.traditional || t in TRADITIONAL_NAMES
-      ? [[t, named(smooth.traditional[t] ?? shape, t, TRADITIONAL_NAMES[t])]] : [])),
+    t in smooth.traditional || traditional[t]!.name !== winrisk[t]!.name
+      ? [[t, named(smooth.traditional[t] ?? shape, t, traditional[t]!.name)]] : [])),
   neutral: smooth.neutral,
   // The route between Alaska and Koryak ends outside the frame, so that no dots show at its edges.
   lines: smooth.lines.replace("M0 ", "M-9 ").replace("L640 ", "L649 "),

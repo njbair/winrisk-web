@@ -1,7 +1,9 @@
 // The Monochrome theme's reward for winning: the map is a wireframe, and a targeting cursor goes from one of the winner's
 // last conquests to the next, locks on to each and fills it in. After the last one the whole map comes back.
 import type { Piece, Victory, VictoryScene } from "../../theme.ts";
+import { standardCounter } from "../../shared/map/counter.ts";
 import { addOverlay } from "../../shared/map/overlay.ts";
+import { ontoMap, shorter } from "../../shared/map/round-world.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../../map/types.ts";
 import { canMove } from "../../shared/motion.ts";
 
@@ -45,8 +47,8 @@ function start({ map, campaign: stops, pieces }: VictoryScene): void {
   const stay = whole(Math.min(STAY[1], Math.max(STAY[0], ALL_STAYS / stops.length)));
   let at: [number, number] = [MAP_WIDTH / 2, MAP_HEIGHT / 2], clock = 0.3;
   const legs = stops.map((stop, i): Leg => {
-    const [x, y] = pieces[stop]!.label as [number, number], from = at, across = x - from[0];
-    at = [from[0] + across - Math.round(across / MAP_WIDTH) * MAP_WIDTH, y];
+    const [x, y] = pieces[stop]!.label as [number, number], from = at;
+    at = [from[0] + shorter(x - from[0]), y];
     const start = clock, arrival = whole(start + Math.max(SHORTEST_TRIP, Math.hypot(at[0] - from[0], y - from[1]) / UNITS_PER_SECOND));
     clock = arrival + (i === stops.length - 1 ? LAST_STAY : stay);
     return { from, to: at, start, arrival, end: clock };
@@ -120,7 +122,7 @@ function paint(c: CanvasRenderingContext2D, legs: readonly Leg[], pieces: readon
     c.stroke();
     c.setLineDash([]);
   }
-  const middle = x - Math.floor(x / MAP_WIDTH) * MAP_WIDTH;
+  const middle = ontoMap(x);
   // The cross hairs reach the edges of the map, and stop short of the brackets.
   const locked = part === 1, since = time - leg.arrival;
   // Out and in again while it is locked on.
@@ -128,7 +130,7 @@ function paint(c: CanvasRenderingContext2D, legs: readonly Leg[], pieces: readon
   GHOSTS.forEach((strength, i) => {
     const then = whereAt(legs, time - (GHOSTS.length - i) / TICKS_PER_SECOND);
     if (then.x === x && then.y === y) return;
-    const across = then.x - Math.floor(then.x / MAP_WIDTH) * MAP_WIDTH;
+    const across = ontoMap(then.x);
     c.globalAlpha = strength;
     c.fillStyle = DIM;
     c.fillRect(0, then.y - 0.4, MAP_WIDTH, 0.8);
@@ -144,9 +146,9 @@ function paint(c: CanvasRenderingContext2D, legs: readonly Leg[], pieces: readon
   // All that goes behind the army counters, so that they can be read.
   c.globalCompositeOperation = "destination-out";
   c.beginPath();
-  for (const { label: [left, top], armies } of pieces) {
-    const room = Math.max(14, String(armies).length * 5 + 6) + 2;
-    c.roundRect(left! - room / 2, top! - 8, room, 16, 8);
+  for (const { label, armies } of pieces) {
+    const { y, width, height } = standardCounter(label, String(armies).length).box, room = Math.max(16, width + 2);
+    c.roundRect(label[0]! - room / 2, y - 2, room, height + 4, 8);
   }
   c.fill();
   c.globalCompositeOperation = "source-over";

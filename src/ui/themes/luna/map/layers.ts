@@ -7,6 +7,7 @@ import { el } from "../../../map/svg.ts";
 import { landPicture } from "../../shared/map/land-picture.ts";
 import { MAP_HEIGHT, MAP_WIDTH, type Art } from "../../../map/types.ts";
 import { ICONS } from "./desktop-icons.ts";
+import { GLOSS } from "./gloss.ts";
 
 export const map: ThemeMap = {
   shapes: smooth,
@@ -46,8 +47,7 @@ function paintRibbons(svg: SVGSVGElement, art: Art): void {
 
 /** The shine: each territory is lighter at the top, like a button. Lies over the owners' colours. */
 function paintGloss(svg: SVGSVGElement, art: Art): void {
-  const stops = [["0", "#fff", 0.5], ["0.45", "#fff", 0.08], ["0.55", "#000", 0], ["1", "#000", 0.16]]
-    .map(([offset, colour, opacity]) => `<stop offset="${offset}" stop-color="${colour}" stop-opacity="${opacity}"/>`).join("");
+  const stops = GLOSS.map(([at, tone, opacity]) => `<stop offset="${at}" stop-color="${tone ? "#fff" : "#000"}" stop-opacity="${opacity}"/>`).join("");
   landPicture(svg, art, "", `<linearGradient id="gloss" x2="0" y2="1">${stops}</linearGradient>` +
     art.territories.map((t) => `<path d="${t.path}" fill="url(#gloss)"/>`).join(""));
 }

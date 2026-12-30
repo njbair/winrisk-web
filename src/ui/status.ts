@@ -4,7 +4,7 @@ import type { Entry, RollEntry } from "./log.ts";
 
 const name = (s: GameState, t: number | null) => (t === null ? "" : territoriesOf(s)[t].name);
 
-const count = (n: number) => `${n} ${n === 1 ? "army" : "armies"}`;
+export const count = (n: number, one = "army", many = "armies"): string => `${n} ${n === 1 ? one : many}`;
 
 /** A log entry in words. */
 export function describeEntry(s: GameState, e: Entry): string {
@@ -64,7 +64,7 @@ export function describeCards(s: GameState, showHand: boolean): string {
 
 export function prompt(s: GameState): string {
   const pool = s.players[s.currentPlayer].pool;
-  const left = `You have ${pool} ${pool === 1 ? "army" : "armies"} left to place.`;
+  const left = `You have ${count(pool)} left to place.`;
   switch (s.phase) {
     case "CLAIM": return "Please claim a territory.";
     case "DEPLOY":

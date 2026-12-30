@@ -2,6 +2,8 @@
 // X, and a wax seal in the winner's colour comes down on the map.
 import type { Victory, VictoryScene } from "../../theme.ts";
 import { addOverlay } from "../../shared/map/overlay.ts";
+import { ontoMap, shorter } from "../../shared/map/round-world.ts";
+import { between } from "../../shared/victory/random.ts";
 import { counter } from "../map/counter.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../../map/types.ts";
 import { calm } from "../../shared/motion.ts";
@@ -159,7 +161,7 @@ function trace(stops: readonly Point[]): Step[] {
   let [x, y] = stops[0]!, along = 0;
   const way: Step[] = [{ x, y, along }];
   stops.slice(1).forEach(([nextX, nextY], i) => {
-    const across = nextX - x, wide = across - Math.round(across / MAP_WIDTH) * MAP_WIDTH, high = nextY - y;
+    const wide = shorter(nextX - x), high = nextY - y;
     const bend = i % 2 ? 0.16 : -0.16; // to one side and the other in turn
     const middle = [x + wide / 2 - high * bend, y + high / 2 + wide * bend] as const;
     const parts = Math.max(4, Math.ceil(Math.hypot(wide, high) / 5));
@@ -180,15 +182,12 @@ function place(way: readonly Step[], length: number): Point {
   const next = way.findIndex((s) => s.along >= length);
   if (next < 1) return [way[0]!.x, way[0]!.y];
   const a = way[next - 1]!, b = way[next]!, part = (length - a.along) / (b.along - a.along || 1);
-  const x = a.x + (b.x - a.x) * part;
-  return [x - Math.floor(x / MAP_WIDTH) * MAP_WIDTH, a.y + (b.y - a.y) * part];
+  return [ontoMap(a.x + (b.x - a.x) * part), a.y + (b.y - a.y) * part];
 }
 
 /** A stroke has two edges, which are rough and not quite parallel. `along` says when the pen is there. */
 interface Section { along: number; left: Point; right: Point }
 interface Stroke { sections: Section[]; opacity: number; drops: { along: number; x: number; y: number; size: number }[] }
-
-const between = (low: number, high: number): number => low + Math.random() * (high - low);
 
 /** Adds the two edges at a point, for a stroke in the direction (dx, dy). */
 function section(along: number, x: number, y: number, dx: number, dy: number, half: number, rough: number): Section {
@@ -208,9 +207,7 @@ function pen(way: readonly Step[]): Stroke[] {
     for (let n = 0; n <= 7; n++) {
       const t = n / 7, along = start + length * t;
       const [x, y] = place(way, along), [aheadX, aheadY] = place(way, along + 0.5), [behindX, behindY] = place(way, along - 0.5);
-      let dx = aheadX - behindX;
-      if (Math.abs(dx) > MAP_WIDTH / 2) dx -= Math.sign(dx) * MAP_WIDTH; // over the edge of the map
-      const dy = aheadY - behindY, long = Math.hypot(dx, dy) || 1;
+      const dx = shorter(aheadX - behindX), dy = aheadY - behindY, long = Math.hypot(dx, dy) || 1;
       // The hand is not steady.
       const sway = 0.8 * Math.sin(along / 9 + slow) + 0.45 * Math.sin(along / 3.1 + quick);
       // It presses down first, and lifts off to a point.

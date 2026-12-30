@@ -1,6 +1,6 @@
 import pkg from "../../package.json" with { type: "json" };
 import {
-  applyAction, areAdjacent, canAttackAgain, canUndo, chooseComputerAction, CONTINENTS, defaultConfig, isComputerTurn, isFull, newGame, SeededRng, TERRITORIES, WORLD_MAPS,
+  applyAction, areAdjacent, canAttackAgain, canUndo, chooseComputerAction, CONTINENTS, defaultConfig, isComputerTurn, isFull, newGame, SeededRng, TERRITORIES, WORLD_MAPS, worldOf,
   type Action, type Amount, type GameConfig, type GameState, type Level, type PlayerId, type Seat, type TerritoryId, type WorldMap,
 } from "../engine/index.ts";
 import { THEMES, themeOf } from "./themes/index.ts";
@@ -8,7 +8,7 @@ import type { MapScene, Theme, VictoryScene } from "./themes/theme.ts";
 import { Board, thumbnail, type Marks, type Press } from "./board.ts";
 import { drawDie, playerIcon } from "./icons.ts";
 import { campaign, numberTurns, record, type Entry } from "./log.ts";
-import { describeCards, describeDice, describeEntry, pairDice, prompt } from "./status.ts";
+import { count, describeCards, describeDice, describeEntry, pairDice, prompt } from "./status.ts";
 import { conquests, LAST_ATTACK, nearlyWon, rehearsedWinner } from "./rehearsal.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
@@ -311,10 +311,10 @@ function render(): void {
     li.classList.toggle("out", s.phase !== "CLAIM" && owned.length === 0);
     const who = document.createElement("strong");
     who.textContent = seat.name;
-    const count = document.createElement("span");
+    const holds = document.createElement("span");
     const armies = owned.reduce((n, t) => n + t.armies, 0);
-    count.textContent = `${owned.length} ${owned.length === 1 ? "territory" : "territories"}, ${armies} ${armies === 1 ? "army" : "armies"}`;
-    li.append(playerIcon(seat.kind === "human" ? "human" : levelOf(s, seat)), who, count);
+    holds.textContent = `${count(owned.length, "territory", "territories")}, ${count(armies)}`;
+    li.append(playerIcon(seat.kind === "human" ? "human" : levelOf(s, seat)), who, holds);
     // In authentic mode an eliminated player can keep cards, but they are out of play (Q2).
     if (s.phase !== "GAME_OVER") li.append(handOf(owned.length || s.phase === "CLAIM" ? s.players[p].cards : []));
     return li;
@@ -439,7 +439,7 @@ function handOf(cards: number[]): HTMLElement {
   const n = cards.reduce((a, b) => a + b, 0);
   if (n) {
     hand.role = "img";
-    hand.title = hand.ariaLabel = `${n} ${n === 1 ? "card" : "cards"}`;
+    hand.title = hand.ariaLabel = count(n, "card", "cards");
     hand.append(...Array.from({ length: n }, () => document.createElement("i")));
   }
   return hand;
@@ -453,7 +453,7 @@ function renderHover(): void {
   const { owner, armies } = shown?.territories[t] ?? { owner: null, armies: 0 };
   const continent = CONTINENTS[TERRITORIES[t].continent];
   $("#hover").textContent = `${WORLD_MAPS[world()][t].name}, ${continent.name} (+${continent.bonus})` +
-    (!shown || owner === null ? "" : `: ${shown.config.players[owner].name}, ${armies} ${armies === 1 ? "army" : "armies"}`);
+    (!shown || owner === null ? "" : `: ${shown.config.players[owner].name}, ${count(armies)}`);
 }
 
 // --- Theme ---
@@ -478,12 +478,12 @@ function drawThemePictures(): void {
 /** The map on the board: the choice in setup while that is open, else the game's, else the one last chosen. */
 function world(): WorldMap {
   if (setup.open) return (form.elements.namedItem("world") as RadioNodeList).value as WorldMap;
-  return (game?.config ?? load<GameConfig>(CONFIG_KEY))?.map ?? "winrisk";
+  return worldOf(game?.config ?? load<GameConfig>(CONFIG_KEY));
 }
 
 /** Setup can show another map than the one a finished game was played on. The game is then left off it. */
 function gameOnBoard(): GameState | null {
-  return game && (game.config.map ?? "winrisk") === world() ? game : null;
+  return game && worldOf(game.config) === world() ? game : null;
 }
 
 function drawBoard(): void {
@@ -672,7 +672,7 @@ function openSetup(): void {
   (field("lower") as HTMLInputElement).checked = config.lowerCardSetValues;
   (field("limit") as HTMLInputElement).checked = config.limitArmiesPerTerritory;
   (field("mode") as RadioNodeList).value = config.mode;
-  (field("world") as RadioNodeList).value = config.map ?? "winrisk";
+  (field("world") as RadioNodeList).value = worldOf(config);
   (field("theme") as RadioNodeList).value = theme.id;
   offerLevels();
   show(setup);

@@ -2,6 +2,7 @@
 // planted on the last conquest. It waves for a while in four pictures, and then stays there until the next game.
 import type { Piece, Victory, VictoryScene } from "../../theme.ts";
 import { counter } from "../map/counter.ts";
+import { el } from "../../../map/svg.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../../map/types.ts";
 import { calm } from "../../shared/motion.ts";
 
@@ -68,12 +69,8 @@ function plant({ map, last, pieces, color }: VictoryScene, wave: boolean): void 
   if (flag && map.contains(flag)) return;
   stop();
   clear();
-  flag = document.createElementNS("http://www.w3.org/2000/svg", "g");
-  flag.setAttribute("class", "flag");
-  flag.setAttribute("aria-hidden", "true");
-  flag.setAttribute("transform", `translate(${placeFor(last, pieces).join(" ")})`);
+  flag = el("g", { class: "flag", "aria-hidden": "true", transform: `translate(${placeFor(last, pieces).join(" ")})` }, map.querySelector(".map")!);
   flag.innerHTML = Array.from({ length: PICTURES }, (_, n) => picture(n, color)).join("");
-  map.querySelector(".map")!.append(flag);
   if (!wave || calm()) return;
   const pictures = [...flag.children];
   let shown = 0;

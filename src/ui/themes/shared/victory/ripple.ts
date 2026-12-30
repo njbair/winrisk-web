@@ -1,6 +1,7 @@
 // A reward for winning: the world fades, and waves from the last conquest wash the winner's colour over it.
 import type { Victory, VictoryScene } from "../../theme.ts";
 import { addOverlay } from "../map/overlay.ts";
+import { shorter } from "../map/round-world.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../../map/types.ts";
 import { canMove } from "../motion.ts";
 
@@ -35,7 +36,7 @@ function start({ map, pieces, last, color }: VictoryScene): void {
   const pale = `color-mix(in srgb, ${color} 38%, ${faded})`;
   const counters = map.querySelectorAll(".labels g");
   map.querySelectorAll(".territory").forEach((territory, i) => {
-    const across = Math.abs(places[i]![0]! - x!), distance = Math.hypot(Math.min(across, MAP_WIDTH - across), places[i]![1]! - y!);
+    const distance = Math.hypot(shorter(places[i]![0]! - x!), places[i]![1]! - y!);
     const arrivals = WAVES.map(([start, strength]) => ({ at: start + distance / UNITS_PER_SECOND, strength }));
     const duration = arrivals.at(-1)!.at + SETTLE;
     const when = (seconds: number) => seconds / duration;
