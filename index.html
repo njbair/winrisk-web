@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="./src/ui/luna.css">
   <link rel="stylesheet" href="./src/ui/pixel.css">
   <link rel="stylesheet" href="./src/ui/mono.css">
+  <link rel="stylesheet" href="./src/ui/cga.css">
 </head>
 <body>
   <header>
@@ -34,7 +35,7 @@
       <button id="zoom-out" class="icon" type="button" aria-label="Show the whole map" hidden>
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"/></svg>
       </button>
-      <button id="paused" type="button" hidden><strong>Game Paused</strong> Click to resume</button>
+      <button id="paused" type="button" hidden><strong>Game Paused</strong> <span>Click to resume</span></button>
     </div>
     <section id="panel">
       <div id="play">
@@ -95,11 +96,12 @@
               <div class="map-cards">
                 <label><input type="radio" name="map" value="original"><span class="thumb" data-thumb="original"></span>Classic 1992</label>
                 <label><input type="radio" name="map" value="luna"><span class="thumb" data-thumb="luna"></span>Luna 2001</label>
+                <label><input type="radio" name="map" value="mono"><span class="thumb" data-thumb="mono"></span>Monochrome 1983</label>
+                <label><input type="radio" name="map" value="cga"><span class="thumb" data-thumb="cga"></span>CGA 1981</label>
                 <label><input type="radio" name="map" value="pixel"><span class="thumb" data-thumb="pixel"></span>16-Bit 1994</label>
                 <label><input type="radio" name="map" value="parchment"><span class="thumb" data-thumb="parchment"></span>Parchment</label>
                 <label><input type="radio" name="map" value="modern"><span class="thumb" data-thumb="modern"></span>Modern (Light)</label>
                 <label><input type="radio" name="map" value="dark"><span class="thumb" data-thumb="dark"></span>Modern (Dark)</label>
-                <label><input type="radio" name="map" value="mono"><span class="thumb" data-thumb="mono"></span>Monochrome 1983</label>
               </div>
               <p class="note">You can switch themes at any time during a game.</p>
             </fieldset>
@@ -193,11 +195,12 @@
         <select id="map-choice">
           <option value="original">Classic 1992</option>
           <option value="luna">Luna 2001</option>
+          <option value="mono">Monochrome 1983</option>
+          <option value="cga">CGA 1981</option>
           <option value="pixel">16-Bit 1994</option>
           <option value="parchment">Parchment</option>
           <option value="modern">Modern (Light)</option>
           <option value="dark">Modern (Dark)</option>
-          <option value="mono">Monochrome 1983</option>
         </select>
       </label>
       <button id="speed" class="icon" type="button">

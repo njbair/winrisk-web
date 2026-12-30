@@ -173,6 +173,20 @@ def coarse(grid, smooth):
     # The page draws an outline around all land, which also fills these gaps.
     gap = {(x, y) for y in range(h) for x in range(w) if 0 <= big[y][x] < NEUTRAL and
            any(a < w and b < h and 0 <= big[b][a] < NEUTRAL and big[b][a] != big[y][x] for a, b in ((x + 1, y), (x, y + 1)))}
+    # Neighbours that still meet at a corner would cut the gap in two there. The larger one gives up its pixel.
+    area = collections.Counter(t for row in big for t in row)
+    def alone(x, y):
+        return not any(0 <= a < w and 0 <= b < h and big[b][a] == big[y][x] and (a, b) not in gap for a, b in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)))
+    islets = {(x, y) for y in range(h) for x in range(w) if alone(x, y)}
+    for y in range(h - 1):
+        for x in range(w):
+            for a in (x - 1, x + 1):
+                pair = [(x, y), (a, y + 1)]
+                if 0 <= a < w and not gap.intersection(pair):
+                    one, other = (big[q][p] for p, q in pair)
+                    if one != other and 0 <= one < NEUTRAL and 0 <= other < NEUTRAL:
+                        gap.add(max(pair, key=lambda p: area[big[p[1]][p[0]]]))
+    gap |= {(x, y) for y in range(h) for x in range(w) if 0 <= big[y][x] < NEUTRAL and alone(x, y)} - islets  # cut off by that
     def at(x, y):
         return big[y][x] if x < w and y < h and (x, y) not in gap else SEA
     route = set()

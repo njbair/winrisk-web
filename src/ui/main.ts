@@ -308,7 +308,7 @@ function render(): void {
       if (theme === "luna") startCascade(pieces, color);
       else if (theme === "pixel") startFireworks(game!.winner!, pieces.map((piece) => piece.label));
       else if (theme === "parchment") startRoute(campaign(log, game!.winner!), pieces, color);
-      else if (theme === "mono") startTargeting($("#map"), campaign(log, game!.winner!), pieces);
+      else if (theme === "mono" || theme === "cga") startTargeting($("#map"), campaign(log, game!.winner!), pieces, theme);
       else startRipple($("#map"), pieces.map((piece) => piece.label), game!.to!, color);
     } else if (theme === "parchment") showSeal(color);
   }

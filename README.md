@@ -11,7 +11,7 @@ Three players, each a person or a computer, take turns on one screen. Your game 
 - **Two sets of rules:** Standard, or Authentic, which keeps the 1992 original's bugs
 - **Computer players:** Easy, Normal (the original computer player) or Hard
 - **Two maps:** WinRisk's own, or Traditional, with the board game's territory names and borders
-- **Seven themes:** Classic 1992, Luna 2001 (in the style of Windows XP), 16-Bit 1994 (pixel art, in the style of console role-playing games), Parchment, Modern (Light), Modern (Dark) and Monochrome 1983 (a green phosphor screen)
+- **Eight themes:** Classic 1992, Luna 2001 (in the style of Windows XP), Monochrome 1983 (a green phosphor screen), CGA 1981 (the four colours of early PC graphics), 16-Bit 1994 (pixel art, in the style of console role-playing games), Parchment, Modern (Light) and Modern (Dark)
 
 ## Development
 

@@ -1,11 +1,11 @@
-// The 16-Bit 1994 theme's movement: text that types itself out, as in the Monochrome 1983 theme, and a map that breaks up
+// The 16-Bit 1994 theme's movement: text that types itself out, as in the Monochrome 1983 and CGA 1981 themes, and a map that breaks up
 // into big pixels.
 import { MAP_HEIGHT, MAP_WIDTH } from "./maps/types.ts";
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 /** Whether the theme may move now. */
-export const animated = (): boolean => ["pixel", "mono"].includes(document.documentElement.dataset.map!) && !calm.matches && !document.hidden;
+export const animated = (): boolean => ["pixel", "mono", "cga"].includes(document.documentElement.dataset.map!) && !calm.matches && !document.hidden;
 
 // --- Typing ---
 

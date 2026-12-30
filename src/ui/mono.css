@@ -51,7 +51,7 @@
   #cards { font-size: 12px; }
   .dice { margin-left: 5px; }
 
-  #paused { background: rgb(2 10 4 / 0.78); color: var(--ink); }
+  #paused { background: rgb(2 10 4 / 0.78); color: var(--ink); animation: go-dark 1.2s; }
   #paused strong { text-transform: uppercase; }
   #hover { border: 1px solid var(--muted); font-size: 13px; }
   /* What is not typed yet would glow. */
@@ -63,8 +63,10 @@
   /* Small enough for one row on most phones. */
   :root[data-map="mono"] #controls button { padding-inline: 5px; font-size: 11.5px; }
 }
+/* Like the ghosts: first quickly, then slowly. */
+@keyframes go-dark { 0% { background: rgb(2 10 4 / 0.2); } 25% { background: rgb(2 10 4 / 0.52); } 60% { background: rgb(2 10 4 / 0.7); } }
 @keyframes cursor { 50% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { :root[data-map="mono"] #status > ::after { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { :root[data-map="mono"] #paused, :root[data-map="mono"] #status > ::after { animation: none !important; } }
 
 /* With both classes, these count for more than the rules for all modern maps, whichever file comes first. */
 .modern.mono { --p0: #4be381; --p1: #37a45d; --p2: #2a8449; --none: #04140a; --faded: #04140a; }
@@ -93,6 +95,14 @@
 .modern.mono .marks .under .lock { stroke: #020a04; stroke-width: 5; stroke-linecap: square; }
 @keyframes march { from { stroke-dashoffset: 8; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .modern.mono .marks .shaft { animation: none; } }
+/* What fades after it is gone (src/ui/ghosts.ts). */
+.modern.mono .ghosts { pointer-events: none; fill: none; stroke: #6dffa0; stroke-width: 2; }
+.modern.mono .ghosts .shade { stroke: none; }
+.modern.mono .ghosts .target { stroke-dasharray: 4 3; }
+.modern.mono .ghosts .shaft { stroke-width: 3; stroke-dasharray: 5 3; }
+.modern.mono .ghosts .lock { stroke-width: 1.8; }
+.modern.mono .ghosts .head { display: none; }
+.modern.mono .ghosts text { fill: #9dffc0; stroke: none; font: 700 8px var(--font); text-anchor: middle; }
 /* The rest of the map is a wireframe meanwhile. */
 .modern.mono.dimmed .territory:not(.involved) { fill: #020a04; stroke: #25944a; stroke-width: 0.9; }
 .modern.mono .labels g { transition: none; }
