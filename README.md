@@ -28,7 +28,8 @@ You need [Node.js](https://nodejs.org) 22.18 or later, [Bun](https://bun.sh) and
 |---|---|
 | `src/engine` | The rules, the maps' geography and the computer players |
 | `src/ui` | The page and the board, the same for every theme |
-| `src/themes` | One folder for each theme, and `shared` for what several use |
+| `src/ui/map` | What the board and the themes both need to draw the map |
+| `src/ui/themes` | One folder for each theme, and `shared` for what several use |
 | `test` | The tests |
 | `tools` | Scripts that build the maps and the pixel font |
 

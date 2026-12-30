@@ -36,10 +36,18 @@ test("themes: imports go one way, and never between themes", () => {
   assert.ok(scripts.length > 60);
   for (const file of [...scripts, ...files("src/ui/themes", ".css")]) for (const target of imports(file)) {
     const wrong = `${file} imports ${target}`;
-    if (file.startsWith("src/engine/")) assert.ok(target.startsWith("src/engine/"), wrong);
-    if (!file.startsWith("src/ui/themes/")) continue;
-    assert.match(target, /^src\/(engine|ui\/map|ui\/themes)\//, wrong);
-    if (file !== "src/ui/themes/index.ts" && IDS.includes(folderOf(target))) assert.equal(folderOf(target), folderOf(file), wrong);
+    if (file.startsWith("src/engine/")) assert.match(target, /^src\/engine\//, wrong);
+    else if (file.startsWith("src/ui/map/")) assert.match(target, /^src\/(engine|ui\/map)\//, wrong);
+    else if (file.startsWith("src/ui/themes/")) {
+      assert.match(target, /^src\/(engine|ui\/map|ui\/themes)\//, wrong);
+      if (file !== "src/ui/themes/index.ts" && IDS.includes(folderOf(target))) assert.equal(folderOf(target), folderOf(file), wrong);
+    } else if (target.startsWith("src/ui/themes/")) {
+      assert.ok(target === "src/ui/themes/theme.ts" || (file === "src/ui/main.ts" && target === "src/ui/themes/index.ts"), wrong);
+    }
+  }
+  // It is only types, so the application gets no values from the themes except the list.
+  for (const file of scripts) for (const [statement] of read(file).matchAll(/^(?:import|export)\b[^;"']*?from ["'][^"']*\/theme\.ts["']/gm)) {
+    assert.match(statement, /^import type /, `${file}: ${statement}`);
   }
 });
 
