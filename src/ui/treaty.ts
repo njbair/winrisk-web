@@ -20,6 +20,8 @@ type Point = readonly [x: number, y: number];
 /** In seconds. The drawing takes longer the longer the way is, between these limits. */
 const DRAWING = [1.2, 4.8] as const, UNITS_PER_SECOND = 260;
 const CROSSING = 0.6, BEFORE_SEAL = 0.25, AFTER_SEAL = 3.2, FADING = 1;
+/** Frames per second, as in the cinema. The theme's transitions in style.css have as many. */
+const FILM = 24;
 const INK = "#2e1a0a", RED = "#a8140c";
 
 let frame = 0;
@@ -109,32 +111,33 @@ export function startRoute(stops: readonly number[], pieces: readonly Piece[], c
     quill(c, nib, Math.min(1, time / 0.25), Math.sin(time * 26) * 0.05);
   };
 
-  let last = performance.now(), time = 0, sealed = false;
+  let last = performance.now(), time = 0, shown = -1;
   const run = (now: number) => {
     // After a pause, such as in another tab, it goes on where it was.
     time += Math.min((now - last) / 1000, 0.1);
     last = now;
-    paint(time);
-    if (time < drawing + CROSSING) frame = requestAnimationFrame(run);
-    else if (!sealed) {
-      sealed = true;
-      ending = setTimeout(stamp, BEFORE_SEAL * 1000);
-    }
+    const picture = Math.floor(time * FILM);
+    if (picture > shown) paint(picture / FILM);
+    shown = picture;
+    if (picture / FILM < drawing + CROSSING) frame = requestAnimationFrame(run);
+    else ending = setTimeout(stamp, BEFORE_SEAL * 1000);
   };
   frame = requestAnimationFrame(run);
 }
 
 function stamp(): void {
   seal.hidden = false;
-  const DROP = 300;
+  // How many frames each takes.
+  const drop = 7, shake = 5;
+  const film = (frames: number) => ({ duration: frames * 1000 / FILM, easing: `steps(${frames})` });
   seal.animate([
     { transform: "scale(2.3)", opacity: 0, easing: "ease-in" }, { opacity: 1, offset: 0.7 }, { transform: "scale(0.93)", easing: "ease-out", offset: 0.85 },
     { transform: "none" },
-  ], DROP);
-  // The table shakes.
+  ], film(drop));
+  // The table shakes, from when the seal hits it.
   seal.parentElement!.animate(
     [[0, 0], [-3, 4], [3, -2], [-2, 1], [1, -1], [0, 0]].map(([x, y]) => ({ transform: `translate(${x}px, ${y}px)` })),
-    { duration: 260, delay: DROP * 0.8 },
+    { ...film(shake), delay: (drop - 1) * 1000 / FILM },
   );
   ending = setTimeout(() => {
     route.classList.add("fading");

@@ -170,7 +170,7 @@ main { padding: 0 16px 16px; }
 .torn .edge { stroke: #4a2a0c; stroke-width: 1.2; }
 /* When a game is won: the way of the conqueror, and a seal that stays in the frame. */
 #route { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-#route.fading { opacity: 0; transition: opacity 1s; }
+#route.fading { opacity: 0; transition: opacity 1s steps(24); }
 #seal { position: absolute; right: 1.8%; bottom: 2.5%; width: 11.5%; height: auto; rotate: 7deg; pointer-events: none; }
 #map.zoomed ~ #seal { visibility: hidden; }
 .parchment .sea { fill: none; }
@@ -190,8 +190,8 @@ main { padding: 0 16px 16px; }
 .parchment .from, .parchment .to { fill: rgb(255 255 255 / 0.5); }
 .parchment .target { fill: rgb(255 255 255 / 0.3); stroke-dasharray: 4 2.5; }
 /* An attack is drawn in red ink, and the rest of the land looks bleached. */
-/* In a few steps, as redrawing this map is slow in some browsers. */
-.parchment .territory { transition: fill 0.2s steps(3); }
+/* 24 frames per second, like the rest of the theme's animations. More would also be slow in some browsers. */
+.parchment .territory { transition: fill calc(5s / 24) steps(5); }
 .parchment.dimmed .territory:not(.involved) { fill: rgb(219 198 155 / 0.68); }
 .parchment.dimmed .names g:not(.involved) { opacity: 0.4; }
 .parchment.dimmed .labels g:not(.involved) { opacity: 0.5; }
