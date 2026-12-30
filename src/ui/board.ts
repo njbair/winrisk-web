@@ -160,8 +160,12 @@ function paintEdges(svg: SVGSVGElement, style: Atlas, art: Art): void {
   const land = (test: (continent: number) => boolean) => art.territories.map((t, i) => test(TERRITORIES[i].continent) ? t.path : "").join("");
   if (style === "modern") {
     // The coasts are there already. This adds the same shadow and white edge, but only on other continents.
+    // Europe and Asia are one stretch of land, so they have just the edge between them.
+    const joined = ["Europe", "Asia"], shaded = (c: number, x: number) =>
+      x !== c && !(joined.includes(CONTINENTS[c].name) && joined.includes(CONTINENTS[x].name));
     return landPicture(svg, art, `<feGaussianBlur stdDeviation="1.2"/>`, CONTINENTS.map((_, c) =>
-      `<clipPath id="not${c}"><path d="${land((x) => x !== c)}"/></clipPath><g clip-path="url(#not${c})">` +
+      `<clipPath id="not${c}"><path d="${land((x) => x !== c)}"/></clipPath>` +
+      `<clipPath id="shaded${c}"><path d="${land((x) => shaded(c, x))}"/></clipPath><g clip-path="url(#shaded${c})">` +
       `<path d="${land((x) => x === c)}" transform="translate(1 2)" fill="#14262c" opacity="0.45" filter="url(#f)"/></g>`).join("") +
       CONTINENTS.map((_, c) => `<path d="${land((x) => x === c)}" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round" clip-path="url(#not${c})"/>`).join(""));
   }
