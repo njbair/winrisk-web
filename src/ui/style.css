@@ -111,7 +111,7 @@ main { padding: 0 16px 16px; }
 .original .target { stroke: #fff; stroke-dasharray: 2 2; }
 .original .territory:is(:hover, :focus-visible) { filter: brightness(0.75); }
 
-.modern { --p0: #d5503f; --p1: #3d9a6b; --p2: #3f73c6; --none: #a9b6b6; }
+.modern { --faded: #dce6e9; --p0: #d5503f; --p1: #3d9a6b; --p2: #3f73c6; --none: #a9b6b6; }
 .modern .sea { fill: #c9dbe1; }
 .modern .picture { pointer-events: none; }
 .modern .neutral { fill: #c5d0d0; }
@@ -128,22 +128,22 @@ main { padding: 0 16px 16px; }
 .modern .continents { pointer-events: none; }
 .modern .continents text { fill: #47636d; font: 600 7.5px var(--font); letter-spacing: 0.04em; text-anchor: middle; }
 .modern .continents .bonus { font-size: 9px; font-weight: 700; }
-.modern .labels g { transition: opacity 0.2s; }
-.modern.dimmed .territory:not(.involved) { fill: color-mix(in srgb, var(--owner) 38%, #dce6e9); }
+.modern .labels g { transition: opacity 0.2s; transform-box: fill-box; transform-origin: center; }
+#ripple { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.modern.dimmed .territory:not(.involved) { fill: color-mix(in srgb, var(--owner) 38%, var(--faded)); }
 .modern.dimmed .labels g:not(.involved) { opacity: 0.45; }
 .modern .marks .shaft { stroke: #14262c; stroke-width: 2.4; }
 .modern .marks .head { fill: #14262c; }
 .modern .marks .under path { stroke: #fff; stroke-width: 4.8; }
 .modern .marks .under .head { stroke-width: 2.4; }
 
-.dark { --p0: #cf5a4b; --p1: #3f9468; --p2: #4a7ccb; --none: #5b6b71; }
+.dark { --faded: #161f24; --p0: #cf5a4b; --p1: #3f9468; --p2: #4a7ccb; --none: #5b6b71; }
 .dark .sea { fill: #0f171b; }
 .dark .neutral { fill: #2c383d; }
 .dark .lines { stroke: #6d8891; }
 .dark .territory { stroke: #0f171b; }
 .dark .from, .dark .to, .dark .target { stroke: #fff; }
 .dark .continents text { fill: #93a9b1; }
-.dark.dimmed .territory:not(.involved) { fill: color-mix(in srgb, var(--owner) 38%, #161f24); }
 .dark .marks .shaft { stroke: #fff; }
 .dark .marks .head { fill: #fff; }
 .dark .marks .under path { stroke: #0f171b; }

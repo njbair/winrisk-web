@@ -11,6 +11,7 @@ import { cascade, startCascade, stopCascade } from "./cascade.ts";
 import { fireworks, startFireworks, stopFireworks } from "./fireworks.ts";
 import { conquests, LAST_ATTACK, nearlyWon, rehearsedWinner } from "./rehearsal.ts";
 import { breakUp, mosaic, say } from "./retro.ts";
+import { ripple, startRipple, stopRipple } from "./ripple.ts";
 import { tornEdges } from "./torn.ts";
 import { route, seal, showSeal, startRoute, stopRoute } from "./treaty.ts";
 
@@ -51,13 +52,14 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 const board = new Board($("#map"), press, renderHover, (zoomed) => $("#zoom-out").hidden = !zoomed);
 $("#zoom-out").addEventListener("click", () => board.zoom.reset());
 $("#board").append(...tornEdges());
-$("#map").after(mosaic, cascade, fireworks, route, seal);
+$("#map").after(mosaic, cascade, fireworks, route, seal, ripple);
 $("#board").addEventListener("pointerdown", stopCelebrating);
 
 function stopCelebrating(): void {
   stopCascade();
   stopFireworks();
   stopRoute();
+  stopRipple();
 }
 
 function act(action: Action): boolean {
@@ -290,18 +292,20 @@ function render(): void {
   document.body.classList.toggle("over", over);
   labelPauseMenu();
   document.body.classList.toggle("won", winner !== null);
-  // Three themes celebrate when a game is won, but not when the theme changes after that. Only the seal is there then too.
+  // All themes but Classic 1992 celebrate when a game is won, but not when the theme changes after that. Only the seal is there then too.
   if (winner === null || theme !== "luna") stopCascade();
   if (winner === null || theme !== "pixel") stopFireworks();
   if (winner === null || theme !== "parchment") showSeal(null);
-  if (winner !== null && (theme === "luna" || theme === "pixel" || theme === "parchment")) {
+  if (winner === null) stopRipple();
+  if (winner !== null && theme !== "original") {
     const color = getComputedStyle($("#map .territory")).getPropertyValue(`--p${game!.winner}`).trim();
     if (playing) {
       board.zoom.reset();
       const pieces = board.pieces(game!);
       if (theme === "luna") startCascade(pieces, color);
       else if (theme === "pixel") startFireworks(game!.winner!, pieces.map((piece) => piece.label));
-      else startRoute(campaign(log, game!.winner!), pieces, color);
+      else if (theme === "parchment") startRoute(campaign(log, game!.winner!), pieces, color);
+      else startRipple($("#map"), pieces.map((piece) => piece.label), game!.to!, color);
     } else if (theme === "parchment") showSeal(color);
   }
   playing = !over;
@@ -468,6 +472,7 @@ function gameOnBoard(): GameState | null {
 }
 
 function drawBoard(): void {
+  stopRipple(); // before the territories that it changes are gone
   board.setStyle(theme, world());
 }
 
