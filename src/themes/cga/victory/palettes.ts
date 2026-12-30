@@ -7,6 +7,7 @@ import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
 /** Lies over the map, and lets everything through to it. It hides what is not there yet. */
 export const palettes = document.createElement("canvas");
 palettes.id = "palettes";
+palettes.className = "overlay";
 palettes.hidden = true;
 palettes.width = MAP_WIDTH;
 palettes.height = MAP_HEIGHT;

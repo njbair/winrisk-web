@@ -1,0 +1,7 @@
+/* Player colours stand out at least 3:1 from both --ink and --accent-ink, which outline the player icons. */
+:root[data-map="original"] {
+  --p0: #ff0000; --p1: #00aa00; --p2: #3535ff; --none: #808080;
+  --page: #c0c0c0; --ink: #000; --muted: #333; --panel: #c0c0c0; --field: #fff; --accent: #000080; --accent-ink: #fff;
+  --edge: 2px solid; --edge-colour: #fff #808080 #808080 #fff; --edge-in: #808080 #fff #fff #808080;
+  --radius: 0; --font: "MS Sans Serif", Tahoma, Geneva, Verdana, sans-serif;
+}

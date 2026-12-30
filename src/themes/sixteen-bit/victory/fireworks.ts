@@ -11,6 +11,7 @@ const STEPS_PER_SECOND = 30, STEPS_PER_PICTURE = 3;
 /** Lies over the map, and lets everything through to it. */
 export const fireworks = document.createElement("canvas");
 fireworks.id = "fireworks";
+fireworks.className = "overlay";
 fireworks.hidden = true;
 fireworks.width = WIDTH;
 fireworks.height = HEIGHT;

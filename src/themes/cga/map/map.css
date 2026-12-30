@@ -1,0 +1,42 @@
+:root[data-map="cga"] {
+  /* Every other line of the map is black, as there is no transparency. */
+  #paused { gap: 0; background: none; color: #fff; }
+  body:has(#paused:not([hidden])) .standard.cga .veil { display: inline; }
+  #paused > * { background: #000; padding: 4px 12px; }
+  #paused strong { font-family: var(--pixels); font-weight: 400; font-size: 32px; color: #f5f; }
+  #hover { background: #000; opacity: 1; border: 2px solid #5ff; font-size: 13px; }
+}
+
+/* With both classes, these count for more than the rules in shared/map/standard.css. A pixel is two units. */
+.standard.cga { --p0: #5ff; --p1: #f5f; --p2: #fff; --none: #fff; --faded: #000; shape-rendering: crispEdges; }
+.standard.cga .sea { fill: #000; }
+/* The patterns are in map/patterns.ts. */
+.standard.cga .lines { fill: #fff; stroke: none; }
+.standard.cga .veil { display: none; fill: url("#cga-veil"); pointer-events: none; }
+/* All outlines are black, and part of the picture under the territories. */
+.standard.cga .territory { stroke: none; }
+.standard.cga :is(.neutral, .territory:is(:not([data-owner]), [data-owner="none"])) { fill: url("#cga-none"); }
+/* Unclaimed land lights up like that of the player who can claim it. */
+.standard.cga .territory:is([data-owner], :not([data-owner])):is(:hover, :focus-visible) { fill: url("#cga-0"); }
+.standard.cga .territory[data-owner="1"]:is(:hover, :focus-visible), .standard.cga[data-turn="1"] .territory[data-owner="none"]:is(:hover, :focus-visible) { fill: url("#cga-1"); }
+.standard.cga .territory[data-owner="2"]:is(:hover, :focus-visible), .standard.cga[data-turn="2"] .territory[data-owner="none"]:is(:hover, :focus-visible) { fill: url("#cga-2"); }
+/* Some islands are smaller than their army count, so its edge shows whose they are. */
+.standard.cga .labels rect { fill: #000; stroke: var(--owner); stroke-width: 2; }
+.standard.cga .labels text { fill: #fff; font: 20px "WinRisk Pixel", monospace; }
+.standard.cga .continents text { fill: #fff; stroke: #000; stroke-width: 4; paint-order: stroke; font: 10px "WinRisk Pixel", monospace; text-transform: uppercase; letter-spacing: 0; }
+/* An attack goes along dashes that move in steps, between the only two solid territories. */
+.standard.cga .marks path { stroke-linejoin: miter; }
+.standard.cga :is(.from, .to, .target) { stroke: none; }
+.standard.cga .marks .shaft { stroke: #fff; stroke-width: 4; stroke-dasharray: 6 4; animation: cga-march 0.7s steps(5) infinite; }
+.standard.cga .marks .lock { stroke: #fff; stroke-width: 2; }
+.standard.cga .marks .under .shaft { stroke: #000; stroke-width: 8; }
+.standard.cga .marks .under .lock { stroke: #000; stroke-width: 6; }
+@keyframes cga-march { from { stroke-dashoffset: 10; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .standard.cga .marks .shaft { animation: none; } }
+/* The rest of the map is a checkerboard meanwhile, in the owners' colours. */
+.standard.cga.dimmed .territory[data-owner="0"]:not(.involved) { fill: url("#cga-dim-0"); }
+.standard.cga.dimmed .territory[data-owner="1"]:not(.involved) { fill: url("#cga-dim-1"); }
+.standard.cga.dimmed .territory[data-owner="2"]:not(.involved) { fill: url("#cga-dim-2"); }
+.standard.cga.dimmed .labels g:not(.involved) rect { stroke: none; }
+.standard.cga.dimmed .labels g:not(.involved) rect[data-owner="0"] + text { fill: #5ff; }
+.standard.cga.dimmed .labels g:not(.involved) rect[data-owner="1"] + text { fill: #f5f; }

@@ -1,0 +1,56 @@
+:root[data-map="pixel"] {
+  #paused { background: rgb(8 8 40 / 0.7); }
+  /* On resuming it stays a moment, to lighten the map in steps. See breakUp() in retro.ts. */
+  #paused.leaving { display: grid !important; pointer-events: none; }
+  /* Covers the map while paused. */
+  #mosaic { image-rendering: pixelated; }
+  #map[inert] * { animation-play-state: paused; }
+  #paused strong { color: var(--accent); font-weight: 400; text-shadow: 0 3px 0 #a02c1c; }
+  #hover { font-family: var(--pixels); font-size: 16px; background: #0a0e3c; }
+}
+
+.pixel { --p0: #e0402c; --p1: #2f9440; --p2: #4470ec; --none: #a39a80; shape-rendering: crispEdges; }
+.pixel .sea { fill: #2858b8; }
+.pixel .surf { fill: none; stroke: #8cc4f0; stroke-width: 8; }
+.pixel .foam { fill: #7cb4ea; opacity: 0; }
+.pixel .outline { fill: #14163c; stroke: #14163c; stroke-width: 4; }
+.pixel .neutral { fill: #a39a80; }
+.pixel .lines { fill: #fff; }
+.pixel :is(.bevel, .lair, .shades) { pointer-events: none; }
+.pixel .dither { opacity: 0.13; }
+.pixel .light { fill: #fff; opacity: 0.45; }
+.pixel .dark { fill: #000; opacity: 0.3; }
+.pixel .labels rect { display: none; }
+.pixel .labels text { fill: #fff; stroke: #14163c; stroke-width: 4; paint-order: stroke; font: 20px "WinRisk Pixel", monospace; }
+.pixel .territory:is(:hover, :focus-visible) { filter: brightness(1.25); }
+.pixel .marks path { fill: none; stroke-width: 4; }
+.pixel :is(.from, .to) { fill: rgb(255 255 255 / 0.35); stroke: #fff; }
+.pixel .target { stroke: #ffd84a; }
+/* An attack darkens the rest of the land, in steps like those on pausing. */
+.pixel .shades path { fill: #0a0c28; fill-opacity: 0; transition: fill-opacity 0.3s steps(3); }
+.pixel.dimmed .shades path:not(.involved) { fill-opacity: 0.36; }
+.pixel.dimmed .labels g:not(.involved) text { fill: #ccd2ec; }
+.pixel .marks.attack :is(.from, .to) { fill: none; }
+.pixel .marks .edge { fill: #14163c; stroke: none; }
+.pixel .marks .stretch { fill: #ffd84a; stroke: none; }
+.pixel .wave:not(.w0) { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  /* They blink one after another, like the cursor in a menu. */
+  .pixel .target { animation: sixteen-bit-blink 0.9s calc(var(--turn) * 0.9s - 0.9s) step-end infinite; }
+  /* Light runs along the arrow to the territory under attack. */
+  .pixel .stretch { animation: sixteen-bit-march 0.6s calc(var(--step) * 0.15s - 0.6s) step-end infinite; }
+  /* The pictures in setup stay still. */
+  #map .w0 { animation: sixteen-bit-wave-0 2.4s step-end infinite; }
+  #map .w1 { animation: sixteen-bit-wave-1 2.4s step-end infinite; }
+  #map .w2 { animation: sixteen-bit-wave-2 2.4s step-end infinite; }
+  /* Shallow water, with foam that rolls in, breaks on the coast and drains away, in step with the waves. */
+  #map .surf { stroke: #4580d0; }
+  #map .foam { animation: sixteen-bit-foam 2.4s calc(var(--step) * 0.6s - 2.4s) step-end infinite; }
+}
+@keyframes sixteen-bit-blink { 0% { opacity: 1; } 50% { opacity: 0.2; } }
+@keyframes sixteen-bit-march { 0% { fill: #fffbd8; } 25% { fill: #ffd84a; } }
+@keyframes sixteen-bit-foam { 0% { opacity: 1; } 25% { opacity: 0; } }
+@keyframes sixteen-bit-wave-0 { 0% { opacity: 1; } 25% { opacity: 0; } }
+@keyframes sixteen-bit-wave-1 { 0% { opacity: 0; } 25% { opacity: 1; } 50% { opacity: 0; } 75% { opacity: 1; } }
+@keyframes sixteen-bit-wave-2 { 0% { opacity: 0; } 50% { opacity: 1; } 75% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pixel .shades path { transition: none; } }

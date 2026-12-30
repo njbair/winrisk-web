@@ -30,6 +30,12 @@ function artFor(style: MapStyle, world: WorldMap): Pick<MapArt, "territories" | 
 }
 type Art = ReturnType<typeof artFor>;
 
+/** What each theme uses of the shared map styles, and its own name. */
+const MAP_CLASSES: Record<MapStyle, string> = {
+  original: "original", luna: "standard fading luna", mono: "standard old-screen bare-unclaimed mono", cga: "standard old-screen bare-unclaimed cga",
+  pixel: "pixel", parchment: "parchment", modern: "standard fading bare-unclaimed modern", dark: "standard fading bare-unclaimed dark",
+};
+
 /** Themes that share the modern map's layers, labels and basic styles. CGA has them on the pixel map. */
 const isModern = (style: MapStyle): boolean => MAPS[style] === smooth || style === "cga";
 /** Those of them that also share its sea and its continents. */
@@ -48,7 +54,7 @@ function el<K extends keyof SVGElementTagNameMap>(
 }
 
 function mapSvg(style: MapStyle, art: Art): SVGSVGElement {
-  const svg = el("svg", { viewBox: `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`, class: `map ${isModern(style) && style !== "modern" ? `modern ${style}` : style}` });
+  const svg = el("svg", { viewBox: `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`, class: `map ${MAP_CLASSES[style]}` });
   el("rect", { width: MAP_WIDTH, height: MAP_HEIGHT, class: "sea" }, svg);
   if (style === "parchment") paintLand(svg, art);
   if (style === "luna") paintRibbons(svg, art);

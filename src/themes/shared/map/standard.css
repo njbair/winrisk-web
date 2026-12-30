@@ -1,0 +1,21 @@
+/* The basic look of most maps. Themes add their colours, and change what differs. Two more classes go with it:
+   "fading" pales the land around an attack, and "bare-unclaimed" leaves out the counters of unclaimed land. */
+.standard .picture { pointer-events: none; }
+.standard .lines { fill: none; stroke-width: 0.8; stroke-dasharray: 2 2; }
+.standard .territory { stroke: #fff; stroke-width: 0.7; stroke-linejoin: round; transition: fill 0.2s; }
+.standard .territory:is(:hover, :focus-visible) { filter: brightness(1.12); }
+.standard .labels rect { fill: #14262c; }
+.standard .labels text { fill: #fff; font: 600 8.5px var(--font); }
+.standard .labels g { transition: opacity 0.2s; transform-box: fill-box; transform-origin: center; }
+/* Only claimed territories have a counter, so that the board is calm while players claim them. */
+.bare-unclaimed .labels rect[data-owner="none"], .bare-unclaimed .labels rect[data-owner="none"] + text { display: none; }
+.standard .continents { pointer-events: none; }
+.standard .continents text { font: 600 7.5px var(--font); letter-spacing: 0.04em; text-anchor: middle; }
+.standard .continents .bonus { font-size: 9px; font-weight: 700; }
+.standard .marks path { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.standard .target { stroke-width: 1.4; stroke-dasharray: 2.5 2; }
+.standard .marks .shaft { stroke-width: 2.4; }
+.standard .marks .under path { stroke-width: 4.8; }
+.standard .marks .under .head { stroke-width: 2.4; }
+.fading.dimmed .territory:not(.involved) { fill: color-mix(in srgb, var(--owner) 38%, var(--faded)); }
+.standard.dimmed .labels g:not(.involved) { opacity: 0.45; }

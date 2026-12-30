@@ -1,0 +1,46 @@
+:root[data-map="mono"] {
+  #paused { background: rgb(2 10 4 / 0.78); color: var(--ink); animation: monochrome-go-dark 1.2s; }
+  #hover { border: 1px solid var(--muted); font-size: 13px; }
+}
+/* Like the ghosts: first quickly, then slowly. */
+@keyframes monochrome-go-dark { 0% { background: rgb(2 10 4 / 0.2); } 25% { background: rgb(2 10 4 / 0.52); } 60% { background: rgb(2 10 4 / 0.7); } }
+@media (prefers-reduced-motion: reduce) { :root[data-map="mono"] #paused { animation: none !important; } }
+
+/* With both classes, these count for more than the rules in shared/map/standard.css. */
+.standard.mono { --p0: #4be381; --p1: #37a45d; --p2: #2a8449; --none: #04140a; --faded: #04140a; }
+.standard.mono .sea { fill: #020a04; }
+.standard.mono .neutral { fill: #04140a; }
+.standard.mono .lines { stroke: #2b9a50; }
+.standard.mono .territory { stroke: #020a04; stroke-width: 1.4; }
+/* Dark borders would get lost between stripes and dots. */
+.standard.mono .territory:is([data-owner="1"], [data-owner="2"], [data-owner="none"]) { stroke: #37c967; stroke-width: 0.9; }
+/* The patterns are in map/patterns.ts. */
+.standard.mono .territory[data-owner="0"] { fill: url("#mono-0"); }
+.standard.mono .territory[data-owner="1"] { fill: url("#mono-1"); }
+.standard.mono .territory[data-owner="2"] { fill: url("#mono-2"); }
+.standard.mono .territory:is(:hover, :focus-visible) { filter: brightness(1.4); }
+.standard.mono .labels rect { fill: #020a04; stroke: #6dffa0; stroke-width: 0.8; }
+.standard.mono .labels text { fill: #9dffc0; font-weight: 700; font-size: 8px; }
+.standard.mono .continents text { fill: #38b566; font-size: 7px; text-transform: uppercase; letter-spacing: 0; }
+.standard.mono .continents .bonus { font-size: 8.5px; }
+/* An attack comes from the solid outline and goes to the dashed one, along dashes that move in steps, as such screens could not fade. */
+.standard.mono :is(.from, .to, .target) { stroke: #6dffa0; stroke-width: 2; }
+.standard.mono :is(.target, .attack > .to) { stroke-dasharray: 4 3; }
+.standard.mono .marks .shaft { stroke: #6dffa0; stroke-width: 3; stroke-dasharray: 5 3; animation: monochrome-march 0.64s steps(4) infinite; }
+.standard.mono .marks .lock { stroke: #6dffa0; stroke-width: 1.8; stroke-linejoin: miter; }
+.standard.mono .marks .under .shaft { stroke: #020a04; stroke-width: 6; }
+.standard.mono .marks .under .lock { stroke: #020a04; stroke-width: 5; }
+@keyframes monochrome-march { from { stroke-dashoffset: 8; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .standard.mono .marks .shaft { animation: none; } }
+/* What fades after it is gone (map/ghosts.ts). */
+.standard.mono .ghosts { pointer-events: none; fill: none; stroke: #6dffa0; stroke-width: 2; }
+.standard.mono .ghosts .shade { stroke: none; }
+.standard.mono .ghosts .target { stroke-dasharray: 4 3; }
+.standard.mono .ghosts .shaft { stroke-width: 3; stroke-dasharray: 5 3; }
+.standard.mono .ghosts .lock { stroke-width: 1.8; }
+.standard.mono .ghosts .head { display: none; }
+.standard.mono .ghosts text { fill: #9dffc0; stroke: none; font: 700 8px var(--font); text-anchor: middle; }
+/* The rest of the map is a wireframe meanwhile. */
+.standard.mono.dimmed .territory:not(.involved) { fill: #020a04; stroke: #25944a; stroke-width: 0.9; }
+.standard.mono.dimmed .labels g:not(.involved) rect { fill: none; stroke: none; }
+.standard.mono.dimmed .labels g:not(.involved) text { fill: #2fae58; }

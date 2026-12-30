@@ -1,0 +1,3 @@
+/* Modern (Light): a plain page and an atlas in pale colours. */
+@import "./page/page.css";
+@import "./map/map.css";

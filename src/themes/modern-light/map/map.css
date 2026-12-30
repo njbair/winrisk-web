@@ -1,0 +1,9 @@
+.modern { --faded: #dce6e9; --p0: #d5503f; --p1: #3d9a6b; --p2: #3f73c6; --none: #a9b6b6; }
+.modern .sea { fill: #c9dbe1; }
+.modern .neutral { fill: #c5d0d0; }
+.modern .lines { stroke: #6f8b94; }
+.modern :is(.from, .to, .target) { stroke: #14262c; }
+.modern .continents text { fill: #47636d; }
+.modern .marks .shaft { stroke: #14262c; }
+.modern .marks .head { fill: #14262c; }
+.modern .marks .under path { stroke: #fff; }

@@ -1,0 +1,8 @@
+:root[data-map="dark"] {
+  color-scheme: dark;
+  --p0: #cf5a4b; --p1: #3f9468; --p2: #4a7ccb; --none: #5b6b71;
+  --page: #161e22; --ink: #e6edef; --muted: #a3b3b9; --panel: #222d32; --field: #10171a;
+  --accent: #8cc4d6; --accent-ink: #10191e;
+  --edge: 1px solid; --edge-colour: #45555c; --edge-in: #8cc4d6;
+  --radius: 6px; --font: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+}

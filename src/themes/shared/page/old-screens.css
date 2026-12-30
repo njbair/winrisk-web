@@ -1,0 +1,13 @@
+/* What the text screens of early computers have in common. */
+:root.old-screen {
+  body { font-size: 13px; }
+  :is(h1, h2, h3, legend, #turn, #log .turn, #paused strong) { text-transform: uppercase; }
+  /* Small enough for "Defender loses 2 armies." and five dice on one line. */
+  :is(#log, #players span) { font-size: 11.5px; }
+  #cards { font-size: 12px; }
+  .dice { margin-left: 5px; }
+  /* The cursor waits after the last line. */
+  body:not(.over, .typing) #status > :not(:empty):not(:has(~ :not(:empty)))::after { content: "█"; margin-left: 4px; animation: shared-cursor 1.06s step-end infinite; }
+}
+@keyframes shared-cursor { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { :root.old-screen #status > ::after { animation: none !important; } }

@@ -4,6 +4,7 @@ import { MAP_HEIGHT, MAP_WIDTH } from "../map/types.ts";
 /** Lies over the map, and lets everything through to it. The rings are here, and the territories change on the map itself. */
 export const ripple = document.createElement("canvas");
 ripple.id = "ripple";
+ripple.className = "overlay";
 ripple.hidden = true;
 
 const UNITS_PER_SECOND = 230;

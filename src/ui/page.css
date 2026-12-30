@@ -1,30 +1,4 @@
-/* The page follows the chosen map: grey Windows 3.1 panels or a plain modern look, light or dark,
-   or brown ink on old paper. */
-/* Player colours stand out at least 3:1 from both --ink and --accent-ink, which outline the player icons. */
-:root {
-  --p0: #ff0000; --p1: #00aa00; --p2: #3535ff; --none: #808080;
-  --page: #c0c0c0; --ink: #000; --muted: #333; --panel: #c0c0c0; --field: #fff; --accent: #000080; --accent-ink: #fff;
-  --edge: 2px solid; --edge-colour: #fff #808080 #808080 #fff; --edge-in: #808080 #fff #fff #808080;
-  --radius: 0; --font: "MS Sans Serif", Tahoma, Geneva, Verdana, sans-serif;
-}
-:root:is([data-map="modern"], [data-map="dark"]) {
-  --p0: #d5503f; --p1: #3d9a6b; --p2: #3f73c6; --none: #a9b6b6;
-  --page: #f3f5f4; --ink: #1d2b30; --muted: #55666c; --panel: #fff; --field: #e8eeee; --accent: #1f4f5f; --accent-ink: #fff;
-  --edge: 1px solid; --edge-colour: #c6d0d1; --edge-in: #1f4f5f;
-  --radius: 6px; --font: "Avenir Next", "Segoe UI", system-ui, sans-serif;
-}
-:root[data-map="dark"] {
-  color-scheme: dark;
-  --p0: #cf5a4b; --p1: #3f9468; --p2: #4a7ccb; --none: #5b6b71;
-  --page: #161e22; --ink: #e6edef; --muted: #a3b3b9; --panel: #222d32; --field: #10171a;
-  --accent: #8cc4d6; --accent-ink: #10191e; --edge-colour: #45555c; --edge-in: #8cc4d6;
-}
-:root[data-map="parchment"] {
-  --p0: #da2f22; --p1: #348240; --p2: #3272cc; --none: #8d8069;
-  --page: #ecdcb8; --ink: #37240f; --muted: #6a5233; --panel: #f7ecd0; --field: #fdf6e3; --accent: #6b3a1c; --accent-ink: #fff6e0;
-  --edge: 1px solid; --edge-colour: #b89a68; --edge-in: #6b3a1c;
-  --radius: 4px; --font: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-}
+/* The layout of the page, the same in all themes. Colours, borders and fonts come from the theme, as variables. */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { display: flex; flex-direction: column; margin: 0; min-height: 100vh; background: var(--page); color: var(--ink); font: 15px/1.4 var(--font); }
@@ -95,109 +69,8 @@ main { padding: 0 16px 16px; }
 #map .map { touch-action: pan-x pan-y; }
 #map.zoomed .map { touch-action: none; }
 .territory[data-territory] { cursor: pointer; outline: none; }
-.lines, .labels, .marks, .flag { pointer-events: none; }
+.lines, .labels, .marks { pointer-events: none; }
 .labels text { text-anchor: middle; }
-
-.original { --p0: #ff0000; --p1: #00aa00; --p2: #3535ff; --none: #808080; shape-rendering: crispEdges; }
-.original .sea { fill: #000080; }
-.original .neutral { fill: #808080; }
-.original .lines { fill: #000; }
-/* An invisible edge makes the black border lines clickable too. */
-.original .territory { stroke: transparent; stroke-width: 2; pointer-events: all; }
-.original .labels rect { fill: #fff; }
-.original .labels text { fill: #000; font: 9.5px "MS Sans Serif", Geneva, Tahoma, sans-serif; }
-.original .marks path { fill: none; stroke-width: 2; }
-.original .from, .original .to { stroke: #ffff00; }
-.original .target { stroke: #fff; stroke-dasharray: 2 2; }
-.original .territory:is(:hover, :focus-visible) { filter: brightness(0.75); }
-
-.modern { --faded: #dce6e9; --p0: #d5503f; --p1: #3d9a6b; --p2: #3f73c6; --none: #a9b6b6; }
-.modern .sea { fill: #c9dbe1; }
-.modern .picture { pointer-events: none; }
-.modern .neutral { fill: #c5d0d0; }
-.modern .lines { fill: none; stroke: #6f8b94; stroke-width: 0.8; stroke-dasharray: 2 2; }
-.modern .territory { stroke: #fff; stroke-width: 0.7; stroke-linejoin: round; transition: fill 0.2s; }
-.modern .labels rect { fill: #14262c; }
-.modern .labels text { fill: #fff; font: 600 8.5px var(--font); }
-/* Only claimed territories have a counter, so that the board is calm while players claim them. */
-.modern:not(.luna) .labels rect[data-owner="none"], .modern:not(.luna) .labels rect[data-owner="none"] + text { display: none; }
-.modern .marks path { fill: none; stroke-width: 2; stroke-linejoin: round; }
-.modern .from, .modern .to { stroke: #14262c; }
-.modern .target { stroke: #14262c; stroke-width: 1.4; stroke-dasharray: 2.5 2; }
-.modern .territory:is(:hover, :focus-visible) { filter: brightness(1.12); }
-.modern .continents { pointer-events: none; }
-.modern .continents text { fill: #47636d; font: 600 7.5px var(--font); letter-spacing: 0.04em; text-anchor: middle; }
-.modern .continents .bonus { font-size: 9px; font-weight: 700; }
-.modern .labels g { transition: opacity 0.2s; transform-box: fill-box; transform-origin: center; }
-#ripple, #targeting, #palettes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.modern:not(.mono, .cga).dimmed .territory:not(.involved) { fill: color-mix(in srgb, var(--owner) 38%, var(--faded)); }
-.modern.dimmed .labels g:not(.involved) { opacity: 0.45; }
-.modern .marks .shaft { stroke: #14262c; stroke-width: 2.4; }
-.modern .marks .head { fill: #14262c; }
-.modern .marks .under path { stroke: #fff; stroke-width: 4.8; }
-.modern .marks .under .head { stroke-width: 2.4; }
-
-.dark { --faded: #161f24; --p0: #cf5a4b; --p1: #3f9468; --p2: #4a7ccb; --none: #5b6b71; }
-.dark .sea { fill: #0f171b; }
-.dark .neutral { fill: #2c383d; }
-.dark .lines { stroke: #6d8891; }
-.dark .territory { stroke: #0f171b; }
-.dark .from, .dark .to, .dark .target { stroke: #fff; }
-.dark .continents text { fill: #93a9b1; }
-.dark .marks .shaft { stroke: #fff; }
-.dark .marks .head { fill: #fff; }
-.dark .marks .under path { stroke: #0f171b; }
-
-/* The land shows its continent, so the owner shows on the army counter. */
-.parchment {
-  --p0: #da2f22; --p1: #348240; --p2: #3272cc; --none: #8d8069;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .01' numOctaves='6' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .25 0 0 0 0 .08 .9 0 0 0 -.3'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23a)'/%3E%3Cfilter id='b' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .5' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .25 0 0 0 0 .08 1.1 0 0 0 -.42'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23b)'/%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .25 0 0 0 0 .08 .9 0 0 0 -.36'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23c)'/%3E%3C/svg%3E") #e0c591;
-}
-/* Darker edges, like old paper. They stay at the frame while the map is zoomed in. */
-:root[data-map="parchment"] #map::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  box-shadow: inset 0 0 min(70px, 9vw) rgb(74 42 12 / 0.5);
-}
-/* Torn edges instead of a border. They lie over the pause overlay too, so that it has the same outline. */
-:root[data-map="parchment"] #board { border-color: transparent; border-radius: 0; }
-/* So that no thin line of the map shows past the tears. */
-:root[data-map="parchment"] #map { clip-path: inset(1px); }
-.torn { display: none; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 1; pointer-events: none; }
-:root[data-map="parchment"] .torn.all-sides { display: block; }
-.torn path { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.torn .page { fill: var(--page); fill-rule: evenodd; }
-.torn .edge-shade { stroke: rgb(74 42 12 / 0.35); stroke-width: 3; }
-.torn .edge { stroke: #4a2a0c; stroke-width: 1.2; }
-/* When a game is won: the way of the conqueror, and a seal that stays in the frame. */
-#route { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-#route.fading { opacity: 0; transition: opacity 1s steps(24); }
-#seal { position: absolute; right: 1.8%; bottom: 2.5%; width: 11.5%; height: auto; rotate: 7deg; pointer-events: none; }
-#map.zoomed ~ #seal { visibility: hidden; }
-.parchment .sea { fill: none; }
-.parchment .neutral { fill: #dccba0; stroke: #2a1a0a; stroke-width: 1; }
-.parchment :is(.voyage, .picture, .wear) { pointer-events: none; }
-.parchment .territory { fill: transparent; stroke: #2a1a0a; stroke-width: 0.6; stroke-linejoin: round; }
-.parchment .territory:is(:hover, :focus-visible) { fill: rgb(255 255 255 / 0.45); }
-.parchment .names { pointer-events: none; }
-/* The pale edge keeps names readable where they cross a border or a coast. */
-.parchment .names text {
-  text-anchor: middle; fill: #2a1a0a; font: 600 6.2px var(--font);
-  paint-order: stroke; stroke: rgb(246 237 211 / 0.6); stroke-width: 1.4; stroke-linejoin: round;
-}
-.parchment .labels rect, .parchment .counter { fill: var(--owner); stroke: #fff6e0; stroke-width: 1.1; }
-.parchment .labels text { fill: #fff; font: 700 9px var(--font); font-variant-numeric: lining-nums; }
-.parchment .marks path { stroke: #2a1a0a; stroke-width: 2.4; stroke-linejoin: round; }
-.parchment .from, .parchment .to { fill: rgb(255 255 255 / 0.5); }
-.parchment .target { fill: rgb(255 255 255 / 0.3); stroke-dasharray: 4 2.5; }
-/* An attack is drawn in red ink, and the rest of the land looks bleached. */
-/* 24 frames per second, like the rest of the theme's animations. More would also be slow in some browsers. */
-.parchment .territory { transition: fill calc(5s / 24) steps(5); }
-.parchment.dimmed .territory:not(.involved) { fill: rgb(219 198 155 / 0.68); }
-.parchment.dimmed .names g:not(.involved) { opacity: 0.4; }
-.parchment.dimmed .labels g:not(.involved) { opacity: 0.5; }
-.parchment .marks.attack :is(.from, .to, .target) { fill: none; }
-.parchment .marks :is(.shaft, .head) { fill: #a8140c; stroke: none; }
-.parchment .marks .under :is(.shaft, .head) { fill: #f6edd3; stroke: #f6edd3; stroke-width: 2.4; }
 
 #panel { display: grid; }
 #play, #roster { display: flex; flex-direction: column; gap: 12px; }
@@ -220,12 +93,6 @@ main { padding: 0 16px 16px; }
 #players .current { background: var(--accent); }
 #players .current > * { color: var(--accent-ink); }
 #players .current .player path { stroke: var(--accent-ink); }
-/* The Modern themes only tint the row, with a stripe in the player's colour. */
-:root:is([data-map="modern"], [data-map="dark"]) #players .current {
-  background: color-mix(in srgb, var(--owner) 14%, var(--panel)); box-shadow: inset 3px 0 var(--owner); border-radius: 4px;
-  > * { color: var(--ink); }
-  .player path { stroke: var(--ink); }
-}
 #players .out { text-decoration: line-through; }
 /* Room for long messages, so that what follows stays put. */
 #status { min-height: 2.8em; }
@@ -297,8 +164,6 @@ dialog::backdrop { background: rgb(0 0 0 / 0.35); }
 dialog h2 { font-size: 18px; margin-bottom: 12px; }
 /* The toolbar's buttons look pressed while their panel is open. New Game leaves the highlight to Start game. */
 #menu button[aria-expanded="true"] { background: var(--panel); color: inherit; border-color: var(--edge-in); }
-/* The Classic 1992 theme's sunken edge is clear enough. The flat themes add a tint. */
-:root:not([data-map="original"]) #menu button[aria-expanded="true"] { background: color-mix(in srgb, var(--accent) 25%, var(--panel)); }
 .buttons { display: flex; gap: 8px; margin-top: 16px; }
 .seat { display: grid; grid-template-columns: 32px 1fr auto; gap: 8px; align-items: center; margin-bottom: 6px; }
 .seat .player { width: 32px; height: 24px; }
@@ -321,9 +186,6 @@ fieldset label { display: block; padding: 3px 0; }
   main { padding: 0 8px 12px; }
   /* From edge to edge. */
   #board { margin: 0 -8px; border-width: 1px 0; border-radius: 0; }
-  :root[data-map="parchment"] #map { clip-path: inset(1px 0); }
-  :root[data-map="parchment"] .torn.all-sides { display: none; }
-  :root[data-map="parchment"] .torn.top-and-bottom { display: block; }
   #panel { grid-template-columns: 100%; gap: 8px; padding-top: 8px; }
   #play, #roster { padding: 8px; }
   #log { height: 14em; }

@@ -1,0 +1,7 @@
+/* What several themes use. A theme opts in with a class on the page or on its map, or by importing a script. */
+@import "./page/pixel-font.css";
+@import "./page/old-screens.css";
+@import "./page/tints.css";
+@import "./map/overlay.css";
+@import "./map/standard.css";
+@import "./map/old-screens.css";

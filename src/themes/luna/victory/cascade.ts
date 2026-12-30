@@ -8,6 +8,7 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)");
 /** Lies over the map, and lets everything through to it. */
 export const cascade = document.createElement("canvas");
 cascade.id = "cascade";
+cascade.className = "overlay";
 cascade.hidden = true;
 
 /** The steps are the same on every screen, so that the trails are too. */

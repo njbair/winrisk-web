@@ -6,6 +6,7 @@ import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
 /** Lies over the map, and lets everything through to it. The territories change on the map itself. */
 export const targeting = document.createElement("canvas");
 targeting.id = "targeting";
+targeting.className = "overlay";
 targeting.hidden = true;
 
 const DARK = "#020a04", FAINT = "#1b6b35", DIM = "#25944a", BRIGHT = "#6dffa0";

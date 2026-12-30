@@ -493,8 +493,14 @@ function drawBoard(): void {
   board.setStyle(theme, world());
 }
 
+/** What each theme uses of the shared page styles. */
+const PAGE_CLASSES: Partial<Record<MapStyle, string>> = {
+  mono: "old-screen", cga: "old-screen", parchment: "tinted-buttons", modern: "tinted-buttons tinted-row", dark: "tinted-buttons tinted-row",
+};
+
 function setMap(style: MapStyle): void {
   document.documentElement.dataset.map = style;
+  document.documentElement.className = PAGE_CLASSES[style] ?? "";
   $<HTMLSelectElement>("#map-choice").value = style;
   $<HTMLInputElement>(`#setup [name="map"][value="${style}"]`).checked = true;
   save(MAP_KEY, style);

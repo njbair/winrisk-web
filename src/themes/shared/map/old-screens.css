@@ -1,0 +1,8 @@
+/* Attacks on old screens: dashes that move in steps instead of an arrow, and brackets around the army count under attack.
+   Such screens could not fade, so nothing changes gradually. */
+.standard.old-screen .territory { transition: none; }
+.standard.old-screen .labels g { transition: none; }
+.standard.old-screen.dimmed .labels g:not(.involved) { opacity: 1; }
+.standard.old-screen .marks .head { display: none; }
+.standard.old-screen .marks .under .shaft { stroke-dasharray: none; animation: none; }
+.standard.old-screen .marks .under .lock { stroke-linecap: square; }

@@ -1,0 +1,55 @@
+/* The Monochrome 1983 theme: smooth shapes and plain panels on a green phosphor screen. There is only one colour,
+   so the players differ in brightness and, on the map and in the list of players, in pattern: solid, striped and dotted. */
+:root[data-map="mono"] {
+  color-scheme: dark;
+  --p0: #4be381; --p1: #25944a; --p2: #135c2b; --none: #04140a;
+  --page: #020a04; --ink: #6dffa0; --muted: #38b566; --panel: #03110a; --field: #020a04; --accent: #4be381; --accent-ink: #021006;
+  --edge: 1px solid; --edge-colour: #25944a; --edge-in: #4be381;
+  --radius: 0; --font: Menlo, Consolas, "DejaVu Sans Mono", "Courier New", monospace;
+
+  body { text-shadow: 0 0 6px rgb(75 227 129 / 0.45); }
+  /* The lines of the screen, and its darker corners. Open dialogs on narrow screens are above it. */
+  body::after {
+    content: ""; position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    background: repeating-linear-gradient(rgb(0 0 0 / 0.28) 0 1px, transparent 1px 3px), radial-gradient(transparent 60%, rgb(0 0 0 / 0.45));
+  }
+  ::selection { background: var(--accent); color: var(--accent-ink); text-shadow: none; }
+
+  h1 { letter-spacing: 0.12em; }
+  :is(button, select, input:not([type])) { padding-inline: 9px; }
+  button:hover { border-color: var(--ink); background: #0b3519; }
+  /* Reverse video. */
+  :is(button[aria-pressed="true"], .primary, #players .current) { background: var(--accent); color: var(--accent-ink); text-shadow: none; }
+  .primary:hover { background: var(--ink); }
+  #menu button[aria-expanded="true"] { background: #0b3519; color: var(--ink); }
+  /* The browser's own are grey. */
+  input:is([type="checkbox"], [type="radio"]) {
+    appearance: none; width: 13px; height: 13px; vertical-align: -2px; border: 1px solid var(--ink); background: var(--field);
+  }
+  input[type="radio"] { border-radius: 50%; }
+  input:is([type="checkbox"], [type="radio"]):checked { background: var(--accent); box-shadow: inset 0 0 0 2px var(--field); }
+
+  /* Each row starts with its player's pattern on the map. */
+  #players li { position: relative; padding-left: 20px; }
+  #players li + li { margin-top: 3px; }
+  #players li::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 13px; border: 1px solid #37c967; }
+  #players [data-owner="0"]::before { background: #37c967; }
+  #players [data-owner="1"]::before { background: repeating-linear-gradient(135deg, #37c967 0 1.5px, #06200e 1.5px 5px); }
+  #players [data-owner="2"]::before { background: radial-gradient(#37c967 1px, #03110a 1.4px) 0 0 / 4px 4px; }
+  #players .current::before { border-color: var(--accent-ink); }
+  /* Dark outlines keep the parts of bright icons apart. */
+  .player path { stroke: var(--page); }
+  [data-owner="2"] .player path { stroke: var(--ink); }
+  #players .current .player path { stroke: var(--accent-ink); }
+
+  .die circle { fill: var(--accent-ink); }
+  .die[data-owner="2"]:not(.unused) circle { fill: var(--ink); }
+  .die.unused circle { fill: var(--muted); }
+
+  /* What is not typed yet would glow. */
+  #status { text-shadow: none; }
+}
+@media (max-width: 799.98px), (max-width: 999.98px) and (min-height: 600.02px) {
+  /* Small enough for one row on most phones. */
+  :root[data-map="mono"] #controls button { padding-inline: 5px; font-size: 11.5px; }
+}

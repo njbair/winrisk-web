@@ -70,6 +70,7 @@ const SIZES = [3, 6, 9];
  *  to the map itself, but are very slow in some browsers. */
 export const mosaic = document.createElement("canvas");
 mosaic.id = "mosaic";
+mosaic.className = "overlay";
 mosaic.hidden = true;
 const snapshot = document.createElement("canvas");
 let stepping: ReturnType<typeof setTimeout> | undefined;

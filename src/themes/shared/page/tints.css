@@ -1,0 +1,8 @@
+/* For flat themes, whose pressed buttons would not stand out by their edge alone. */
+:root.tinted-buttons #menu button[aria-expanded="true"] { background: color-mix(in srgb, var(--accent) 25%, var(--panel)); }
+/* Only tints the current player's row, with a stripe in their colour. */
+:root.tinted-row #players .current {
+  background: color-mix(in srgb, var(--owner) 14%, var(--panel)); box-shadow: inset 3px 0 var(--owner); border-radius: 4px;
+  > * { color: var(--ink); }
+  .player path { stroke: var(--ink); }
+}

@@ -9,6 +9,7 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)");
 /** Lies over the map, and lets everything through to it. */
 export const route = document.createElement("canvas");
 route.id = "route";
+route.className = "overlay";
 route.hidden = true;
 /** Stays as long as the won game does. */
 export const seal = document.createElement("canvas");

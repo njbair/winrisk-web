@@ -1,0 +1,10 @@
+.dark { --faded: #161f24; --p0: #cf5a4b; --p1: #3f9468; --p2: #4a7ccb; --none: #5b6b71; }
+.dark .sea { fill: #0f171b; }
+.dark .neutral { fill: #2c383d; }
+.dark .lines { stroke: #6d8891; }
+.dark .territory { stroke: #0f171b; }
+.dark .from, .dark .to, .dark .target { stroke: #fff; }
+.dark .continents text { fill: #93a9b1; }
+.dark .marks .shaft { stroke: #fff; }
+.dark .marks .head { fill: #fff; }
+.dark .marks .under path { stroke: #0f171b; }

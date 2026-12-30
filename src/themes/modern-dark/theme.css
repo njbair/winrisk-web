@@ -1,0 +1,3 @@
+/* Modern (Dark): the same shapes and layout on a dark page. */
+@import "./page/page.css";
+@import "./map/map.css";
