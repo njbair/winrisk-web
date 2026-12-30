@@ -8,8 +8,10 @@ import { drawDie, playerIcon } from "./icons.ts";
 import { campaign, numberTurns, record, type Entry } from "./log.ts";
 import { describeCards, describeDice, describeEntry, pairDice, prompt } from "./status.ts";
 import { cascade, startCascade, stopCascade } from "./cascade.ts";
+import { hideFlag, showFlag, stopWaving } from "./flag.ts";
 import { fireworks, startFireworks, stopFireworks } from "./fireworks.ts";
 import { conquests, LAST_ATTACK, nearlyWon, rehearsedWinner } from "./rehearsal.ts";
+import { palettes, startPalettes, stopPalettes } from "./palettes.ts";
 import { breakUp, mosaic, say } from "./retro.ts";
 import { ripple, startRipple, stopRipple } from "./ripple.ts";
 import { tornEdges } from "./torn.ts";
@@ -53,7 +55,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 const board = new Board($("#map"), press, renderHover, (zoomed) => $("#zoom-out").hidden = !zoomed);
 $("#zoom-out").addEventListener("click", () => board.zoom.reset());
 $("#board").append(...tornEdges());
-$("#map").after(mosaic, cascade, fireworks, route, seal, ripple, targeting);
+$("#map").after(mosaic, cascade, fireworks, route, seal, ripple, targeting, palettes);
 $("#board").addEventListener("pointerdown", stopCelebrating);
 
 function stopCelebrating(): void {
@@ -62,6 +64,8 @@ function stopCelebrating(): void {
   stopRoute();
   stopRipple();
   stopTargeting();
+  stopPalettes();
+  stopWaving();
 }
 
 function act(action: Action): boolean {
@@ -294,23 +298,28 @@ function render(): void {
   document.body.classList.toggle("over", over);
   labelPauseMenu();
   document.body.classList.toggle("won", winner !== null);
-  // All themes but Classic 1992 celebrate when a game is won, but not when the theme changes after that. Only the seal is there then too.
+  // All themes celebrate when a game is won, but not when the theme changes after that. Only the seal and the flag are there then too.
   if (winner === null || theme !== "luna") stopCascade();
   if (winner === null || theme !== "pixel") stopFireworks();
   if (winner === null || theme !== "parchment") showSeal(null);
   if (winner === null) stopRipple();
   if (winner === null) stopTargeting();
-  if (winner !== null && theme !== "original") {
+  if (winner === null) stopPalettes();
+  if (winner === null || theme !== "original") hideFlag();
+  if (winner !== null) {
     const color = getComputedStyle($("#map .territory")).getPropertyValue(`--p${game!.winner}`).trim();
     if (playing) {
       board.zoom.reset();
       const pieces = board.pieces(game!);
-      if (theme === "luna") startCascade(pieces, color);
+      if (theme === "original") showFlag($("#map"), game!.to!, pieces, color, true);
+      else if (theme === "luna") startCascade(pieces, color);
       else if (theme === "pixel") startFireworks(game!.winner!, pieces.map((piece) => piece.label));
       else if (theme === "parchment") startRoute(campaign(log, game!.winner!), pieces, color);
-      else if (theme === "mono" || theme === "cga") startTargeting($("#map"), campaign(log, game!.winner!), pieces, theme);
+      else if (theme === "mono") startTargeting($("#map"), campaign(log, game!.winner!), pieces);
+      else if (theme === "cga") startPalettes($("#map"), game!.to!, pieces, (a, b) => areAdjacent(game!, a, b), game!.winner!);
       else startRipple($("#map"), pieces.map((piece) => piece.label), game!.to!, color);
     } else if (theme === "parchment") showSeal(color);
+    else if (theme === "original" && gameOnBoard()) showFlag($("#map"), game!.to!, board.pieces(game!), color, false);
   }
   playing = !over;
   if (!game) {
@@ -479,6 +488,8 @@ function drawBoard(): void {
   // Before the territories that they change are gone.
   stopRipple();
   stopTargeting();
+  stopPalettes();
+  hideFlag();
   board.setStyle(theme, world());
 }
 

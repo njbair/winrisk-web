@@ -1,4 +1,4 @@
-// The Monochrome and CGA themes' reward for winning: the map is a wireframe, or dotted in CGA, and a targeting cursor goes from one of the winner's
+// The Monochrome theme's reward for winning: the map is a wireframe, and a targeting cursor goes from one of the winner's
 // last conquests to the next, locks on to each and fills it in. After the last one the whole map comes back.
 import type { Piece } from "./board.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "./maps/types.ts";
@@ -8,13 +8,11 @@ export const targeting = document.createElement("canvas");
 targeting.id = "targeting";
 targeting.hidden = true;
 
-/** The colours, how a territory looks before its turn, the width of a digit in the army counts, and how
- *  bright the cursor still is where it was some ticks ago, the oldest first. */
-const LOOKS = {
-  mono: { DARK: "#020a04", FAINT: "#1b6b35", DIM: "#25944a", BRIGHT: "#6dffa0", unlit: { fill: "#020a04", stroke: "#25944a" }, digit: 5, ghosts: [0.08, 0.15, 0.25, 0.4] },
-  cga: { DARK: "#000", FAINT: "#fff", DIM: "#f5f", BRIGHT: "#fff", unlit: { fill: `url("#cga-none")`, stroke: "none" }, digit: 10, ghosts: [] },
-};
-type Look = Omit<(typeof LOOKS)["mono"], "ghosts"> & { ghosts: readonly number[] };
+const DARK = "#020a04", FAINT = "#1b6b35", DIM = "#25944a", BRIGHT = "#6dffa0";
+/** How a territory looks before its turn. */
+const UNLIT = { fill: DARK, stroke: DIM };
+/** How bright the cursor still is where it was some ticks ago, the oldest first. */
+const GHOSTS = [0.08, 0.15, 0.25, 0.4];
 /** Such screens did not move smoothly. */
 const TICKS_PER_SECOND = 20;
 /** In seconds. The cursor stays for less time on each territory the more there are. */
@@ -37,9 +35,8 @@ export function stopTargeting(): void {
 interface Leg { from: [number, number]; to: [number, number]; start: number; arrival: number; end: number }
 
 /** About 10 seconds, or a few more for long ways. `stops` are the territories on the way, and `pieces` all of them. */
-export function startTargeting(map: Element, stops: readonly number[], pieces: readonly Piece[], theme: keyof typeof LOOKS): void {
+export function startTargeting(map: Element, stops: readonly number[], pieces: readonly Piece[]): void {
   stopTargeting();
-  const look = LOOKS[theme], { BRIGHT, unlit } = look;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden || !stops.length) return;
 
   /** Seconds, up to a whole tick, so that the cursor is there when a territory lights up. */
@@ -62,12 +59,12 @@ export function startTargeting(map: Element, stops: readonly number[], pieces: r
   const blink = (element: Element, from: number, times: number) => {
     for (let n = 0; n < times; n++) {
       during(element, { fill: BRIGHT }, from + 2 * n * BLINK, from + (2 * n + 1) * BLINK);
-      if (n < times - 1) during(element, unlit, from + (2 * n + 1) * BLINK, from + (2 * n + 2) * BLINK);
+      if (n < times - 1) during(element, UNLIT, from + (2 * n + 1) * BLINK, from + (2 * n + 2) * BLINK);
     }
   };
   map.querySelectorAll(".territory").forEach((territory, t) => {
     const first = stops.indexOf(t);
-    during(territory, unlit, 0, first < 0 ? filled : legs[first]!.arrival);
+    during(territory, UNLIT, 0, first < 0 ? filled : legs[first]!.arrival);
     stops.forEach((stop, i) => { if (stop === t) blink(territory, legs[i]!.arrival, i === stops.length - 1 ? 4 : 2); });
     blink(territory, filled, 3);
   });
@@ -88,7 +85,7 @@ export function startTargeting(map: Element, stops: readonly number[], pieces: r
   const run = () => {
     if (clockwork.playState === "finished") return stopTargeting();
     const tick = Math.floor(Number(clockwork.currentTime ?? 0) / 1000 * TICKS_PER_SECOND + 1e-6);
-    if (tick !== painted) paint(c, legs, pieces, (painted = tick) / TICKS_PER_SECOND, filled, look);
+    if (tick !== painted) paint(c, legs, pieces, (painted = tick) / TICKS_PER_SECOND, filled);
     frame = requestAnimationFrame(run);
   };
   frame = requestAnimationFrame(run);
@@ -100,8 +97,7 @@ function whereAt(legs: readonly Leg[], time: number): { now: number; leg: Leg; p
   return { now, leg, part, x: leg.from[0] + (leg.to[0] - leg.from[0]) * part, y: leg.from[1] + (leg.to[1] - leg.from[1]) * part };
 }
 
-function paint(c: CanvasRenderingContext2D, legs: readonly Leg[], pieces: readonly Piece[], time: number, filled: number, look: Look): void {
-  const { DARK, FAINT, DIM, BRIGHT, digit } = look;
+function paint(c: CanvasRenderingContext2D, legs: readonly Leg[], pieces: readonly Piece[], time: number, filled: number): void {
   c.clearRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
   if (time >= filled) return;
   const { now, leg, part, x, y } = whereAt(legs, time);
@@ -128,8 +124,8 @@ function paint(c: CanvasRenderingContext2D, legs: readonly Leg[], pieces: readon
   const locked = part === 1, since = time - leg.arrival;
   // Out and in again while it is locked on.
   const size = !locked ? OPEN : Math.floor(since / BLINK + 1e-6) % 2 ? LOCKED + 3.5 : LOCKED;
-  look.ghosts.forEach((strength, i) => {
-    const then = whereAt(legs, time - (look.ghosts.length - i) / TICKS_PER_SECOND);
+  GHOSTS.forEach((strength, i) => {
+    const then = whereAt(legs, time - (GHOSTS.length - i) / TICKS_PER_SECOND);
     if (then.x === x && then.y === y) return;
     const across = then.x - Math.floor(then.x / MAP_WIDTH) * MAP_WIDTH;
     c.globalAlpha = strength;
@@ -148,9 +144,8 @@ function paint(c: CanvasRenderingContext2D, legs: readonly Leg[], pieces: readon
   c.globalCompositeOperation = "destination-out";
   c.beginPath();
   for (const { label: [left, top], armies } of pieces) {
-    const room = Math.max(14, String(armies).length * digit + (digit > 5 ? 2 : 6)) + 2;
-    if (digit > 5) c.rect(left! - room / 2, top! - 10, room, 20);
-    else c.roundRect(left! - room / 2, top! - 8, room, 16, 8);
+    const room = Math.max(14, String(armies).length * 5 + 6) + 2;
+    c.roundRect(left! - room / 2, top! - 8, room, 16, 8);
   }
   c.fill();
   c.globalCompositeOperation = "source-over";

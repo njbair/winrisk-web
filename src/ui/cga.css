@@ -49,6 +49,7 @@
   body:has(#paused:not([hidden])) .modern.cga .veil { display: inline; }
   #paused > * { background: #000; padding: 4px 12px; }
   #paused strong { font-family: var(--pixels); font-weight: 400; font-size: 32px; text-transform: uppercase; color: #f5f; }
+  #palettes { image-rendering: pixelated; }
   #hover { background: #000; opacity: 1; border: 2px solid #5ff; font-size: 13px; }
   /* The cursor waits after the last line. */
   body:not(.over, .typing) #status > :not(:empty):not(:has(~ :not(:empty)))::after { content: "█"; margin-left: 4px; animation: cursor 1.06s step-end infinite; }

@@ -343,7 +343,7 @@ function paintBevel(svg: SVGSVGElement, art: Art): void {
 
 /** Which 2x2 pixels a shape from the pixel map covers, by row. Drawing the edges from this
  *  is much faster than an SVG filter, which some browsers work out anew for every change on the map. */
-function pixelsOf(path: string): boolean[][] {
+export function pixelsOf(path: string): boolean[][] {
   const rows = Array.from({ length: MAP_HEIGHT / 2 }, () => new Array<boolean>(MAP_WIDTH / 2 + 1).fill(false));
   // Each vertical line of the outline switches between outside and inside for all that is to its right.
   let x = 0, y = 0, startY = 0;
