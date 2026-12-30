@@ -1,21 +1,23 @@
 // The Parchment theme's reward for winning: a quill traces the winner's last conquests, marks the final one with a red
 // X, and a wax seal in the winner's colour comes down on the map.
-import type { Piece } from "../../theme.ts";
+import type { Victory, VictoryScene } from "../../theme.ts";
+import { addOverlay } from "../../shared/map/overlay.ts";
 import { counter } from "../map/counter.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
+import { calm } from "../../shared/motion.ts";
 import { paintSeal } from "./seal.ts";
 
-const calm = matchMedia("(prefers-reduced-motion: reduce)");
+/** The canvas of the drawing, and the seal, which stays as long as the won game does. Made for the first win. */
+let made: { route: HTMLCanvasElement; seal: HTMLCanvasElement } | undefined;
 
-/** Lies over the map, and lets everything through to it. */
-export const route = document.createElement("canvas");
-route.id = "route";
-route.className = "overlay";
-route.hidden = true;
-/** Stays as long as the won game does. */
-export const seal = document.createElement("canvas");
-seal.id = "seal";
-seal.hidden = true;
+function make(map: Element): NonNullable<typeof made> {
+  if (made) return made;
+  const seal = document.createElement("canvas");
+  seal.id = "seal";
+  seal.hidden = true;
+  map.after(seal);
+  return made = { route: addOverlay(map, "route"), seal };
+}
 
 type Point = readonly [x: number, y: number];
 
@@ -31,48 +33,49 @@ let ending: ReturnType<typeof setTimeout> | undefined;
 let running = false;
 
 /** Ends the drawing at once. The seal that was still to come is there. */
-export function stopRoute(): void {
-  if (!running) return;
+function stop(): void {
+  if (!running || !made) return;
   running = false;
   cancelAnimationFrame(frame);
   clearTimeout(ending);
-  route.hidden = true;
-  seal.hidden = false;
+  made.route.hidden = true;
+  made.seal.hidden = false;
 }
 
 /** The colour of the seal as it is painted now. */
 let painted = "";
 
-function make(color: string): void {
+function melt(seal: HTMLCanvasElement, color: string): void {
   if (color !== painted) paintSeal(seal, color);
   painted = color;
 }
 
-/** The seal without the drawing, or null for none. */
-export function showSeal(color: string | null): void {
-  if (color === null) {
-    stopRoute();
-    seal.hidden = true;
-  } else if (!running) {
-    make(color);
-    seal.hidden = false;
-  }
+/** The seal without the drawing. */
+function rest({ map, color }: VictoryScene): void {
+  if (running) return;
+  const { seal } = make(map);
+  melt(seal, color);
+  seal.hidden = false;
 }
 
-/** `stops` are the territories on the way, and `pieces` all of them. */
-export function startRoute(stops: readonly number[], pieces: readonly Piece[], color: string): void {
-  stopRoute();
-  if (calm.matches || stops.length < 2) return showSeal(color);
+function clear(): void {
+  if (made) made.seal.hidden = true;
+}
+
+function start(scene: VictoryScene): void {
+  const { map, campaign: stops, pieces, color } = scene, { route, seal } = make(map);
+  stop();
+  if (calm() || stops.length < 2) return rest(scene);
   route.hidden = false;
   route.classList.remove("fading");
   const { width } = route.getBoundingClientRect();
   if (!width) {
     route.hidden = true;
-    return showSeal(color);
+    return rest(scene);
   }
   running = true;
   seal.hidden = true;
-  make(color);
+  melt(seal, color);
   const scale = (width / MAP_WIDTH) * Math.min(devicePixelRatio, 2);
   route.width = Math.round(MAP_WIDTH * scale);
   route.height = Math.round(MAP_HEIGHT * scale);
@@ -122,12 +125,12 @@ export function startRoute(stops: readonly number[], pieces: readonly Piece[], c
     if (picture > shown) paint(picture / FILM);
     shown = picture;
     if (picture / FILM < drawing + CROSSING) frame = requestAnimationFrame(run);
-    else ending = setTimeout(stamp, BEFORE_SEAL * 1000);
+    else ending = setTimeout(() => stamp(route, seal), BEFORE_SEAL * 1000);
   };
   frame = requestAnimationFrame(run);
 }
 
-function stamp(): void {
+function stamp(route: HTMLCanvasElement, seal: HTMLCanvasElement): void {
   seal.hidden = false;
   // How many frames each takes.
   const drop = 7, shake = 5;
@@ -143,7 +146,7 @@ function stamp(): void {
   );
   ending = setTimeout(() => {
     route.classList.add("fading");
-    ending = setTimeout(stopRoute, FADING * 1000);
+    ending = setTimeout(stop, FADING * 1000);
   }, AFTER_SEAL * 1000);
 }
 
@@ -279,13 +282,14 @@ function inkOn(c: CanvasRenderingContext2D, color: string): CanvasPattern {
 }
 
 /** With notches where the barbs have split. */
-const FEATHER = new Path2D("M10-14C8.600-20 9.500-26 11.500-32L14-31.500L12.800-36C15-43 18-49 22-54L24.500-52.500L23.700-56.500C28-62 33-66.500 38-70C39.200-64 39-58 37.600-51.500L34.500-50.500L36.900-48.500C35.500-41 32-33 27.500-26L24-26.500L25.500-23L22.500-20.500C19-16.500 14-13.500 10-14z");
-const SHAFT = new Path2D("M0 0L3-6C10-24 22-48 38-70");
-const BARBS = new Path2D("M13.500-20L21.500-23M15-23.500L24-28M17-28L28-31.500M19.500-33L31-37M22-37.500L33-42M25-43L35.500-47M28-48L37-53M31-55L37.800-59M12.800-22L11-27M15-28L13-34M18.500-34L16-41M21-39L19.500-47M25-46L23.500-52M28-51L28-60M32-58L33.500-65");
-const NIB = new Path2D("M0 0L1.2-7L5.4-5.2z");
+const FEATHER = "M10-14C8.600-20 9.500-26 11.500-32L14-31.500L12.800-36C15-43 18-49 22-54L24.500-52.500L23.700-56.500C28-62 33-66.500 38-70C39.200-64 39-58 37.600-51.500L34.500-50.500L36.900-48.500C35.500-41 32-33 27.500-26L24-26.500L25.500-23L22.500-20.500C19-16.500 14-13.500 10-14z";
+const SHAFT = "M0 0L3-6C10-24 22-48 38-70";
+const BARBS = "M13.500-20L21.500-23M15-23.500L24-28M17-28L28-31.500M19.500-33L31-37M22-37.500L33-42M25-43L35.500-47M28-48L37-53M31-55L37.800-59M12.800-22L11-27M15-28L13-34M18.500-34L16-41M21-39L19.500-47M25-46L23.500-52M28-51L28-60M32-58L33.500-65";
+const NIB = "M0 0L1.2-7L5.4-5.2z";
 
 /** With its nib at a point. */
 function quill(c: CanvasRenderingContext2D, [x, y]: Point, opacity: number, lean: number): void {
+  const [feather, shaft, barbs, nib] = [FEATHER, SHAFT, BARBS, NIB].map((d) => new Path2D(d)) as [Path2D, Path2D, Path2D, Path2D];
   c.save();
   c.translate(x, y);
   c.rotate(lean);
@@ -293,18 +297,20 @@ function quill(c: CanvasRenderingContext2D, [x, y]: Point, opacity: number, lean
   c.save();
   c.translate(3, 3);
   c.fillStyle = "rgb(42 26 10 / 0.25)";
-  c.fill(FEATHER);
+  c.fill(feather);
   c.restore();
   c.fillStyle = "#f4ead0";
   c.strokeStyle = INK;
   c.lineWidth = 0.7;
-  c.fill(FEATHER);
-  c.stroke(FEATHER);
+  c.fill(feather);
+  c.stroke(feather);
   c.lineWidth = 0.4;
-  c.stroke(BARBS);
+  c.stroke(barbs);
   c.lineWidth = 1.2;
-  c.stroke(SHAFT);
+  c.stroke(shaft);
   c.fillStyle = INK;
-  c.fill(NIB);
+  c.fill(nib);
   c.restore();
 }
+
+export const victory: Victory = { start, stop, rest, clear };

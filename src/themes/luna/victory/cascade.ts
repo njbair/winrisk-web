@@ -1,16 +1,12 @@
 // The Luna 2001 theme's reward for winning: the territories leap off the map one by one, bounce across it and leave
 // trails, like the playing cards in the card games of the time.
-import type { Piece } from "../../theme.ts";
+import type { Piece, Victory, VictoryScene } from "../../theme.ts";
 import { standardCounter } from "../../shared/map/counter.ts";
+import { addOverlay } from "../../shared/map/overlay.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
+import { calm } from "../../shared/motion.ts";
 
-const calm = matchMedia("(prefers-reduced-motion: reduce)");
-
-/** Lies over the map, and lets everything through to it. */
-export const cascade = document.createElement("canvas");
-cascade.id = "cascade";
-cascade.className = "overlay";
-cascade.hidden = true;
+let canvas: HTMLCanvasElement | undefined;
 
 /** The steps are the same on every screen, so that the trails are too. */
 const STEPS_PER_SECOND = 60, STEPS_PER_PIECE = 20;
@@ -23,20 +19,21 @@ interface Flight { picture: HTMLCanvasElement; x: number; y: number; width: numb
 let frame = 0;
 let ending: ReturnType<typeof setTimeout> | undefined;
 
-export function stopCascade(): void {
+function stop(): void {
   cancelAnimationFrame(frame);
   clearTimeout(ending);
-  cascade.hidden = true;
+  if (canvas) canvas.hidden = true;
 }
 
 /** Sends off every piece, in a random order, from its place on the whole map. Afterwards the trails fade away. */
-export function startCascade(pieces: readonly Piece[], color: string): void {
-  stopCascade();
-  if (calm.matches) return;
+function start({ map, pieces, color }: VictoryScene): void {
+  stop();
+  if (calm()) return;
+  const cascade = canvas ??= addOverlay(map, "cascade");
   cascade.hidden = false;
   cascade.classList.remove("fading");
   const { width } = cascade.getBoundingClientRect();
-  if (!width) return stopCascade();
+  if (!width) return stop();
   const scale = (width / MAP_WIDTH) * Math.min(devicePixelRatio, 2);
   cascade.width = Math.round(MAP_WIDTH * scale);
   cascade.height = Math.round(MAP_HEIGHT * scale);
@@ -70,7 +67,7 @@ export function startCascade(pieces: readonly Piece[], color: string): void {
     if (waiting.length || moving.length) frame = requestAnimationFrame(run);
     else ending = setTimeout(() => {
       cascade.classList.add("fading");
-      ending = setTimeout(stopCascade, 1000);
+      ending = setTimeout(stop, 1000);
     }, 1500);
   };
   frame = requestAnimationFrame(run);
@@ -121,3 +118,5 @@ function draw({ path, box, label, armies }: Piece, color: string, scale: number,
   c.fillText(digits, text.x, text.y);
   return picture;
 }
+
+export const victory: Victory = { start, stop };

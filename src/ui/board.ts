@@ -1,23 +1,12 @@
 // Draws the map and reports clicks. Knows nothing about the rules.
 import { territoriesOf, WORLD_MAPS, type GameState, type TerritoryId, type WorldMap } from "../engine/index.ts";
-import { map as cga } from "../themes/cga/map/layers.ts";
-import { map as original } from "../themes/classic/map/layers.ts";
-import { map as luna } from "../themes/luna/map/layers.ts";
-import { map as dark } from "../themes/modern-dark/map/layers.ts";
-import { map as modern } from "../themes/modern-light/map/layers.ts";
-import { map as mono } from "../themes/monochrome/map/layers.ts";
-import { map as parchment } from "../themes/parchment/map/layers.ts";
-import { map as pixel } from "../themes/sixteen-bit/map/layers.ts";
 import { el } from "../themes/shared/map/svg.ts";
 import { MAP_HEIGHT, MAP_WIDTH, type Art } from "../themes/shared/map/types.ts";
 import type { MapParts, Piece, ThemeMap } from "../themes/theme.ts";
 import { Zoom } from "./zoom.ts";
 
-export type MapStyle = "original" | "luna" | "pixel" | "modern" | "dark" | "parchment" | "mono" | "cga";
 /** Named after the original's mouse buttons. */
 export type Press = "left" | "right" | "middle";
-
-export const MAPS: Record<MapStyle, ThemeMap> = { original, modern, dark, luna, mono, cga, pixel, parchment };
 
 function artFor({ shapes }: ThemeMap, world: WorldMap): Art {
   const { territories, traditional, neutral, lines, borders } = shapes;
@@ -43,8 +32,8 @@ function drawMap(map: ThemeMap, art: Art, preview: boolean, territory: (t: Terri
 }
 
 /** A small, non-interactive picture of a map with sample owners. */
-export function thumbnail(style: MapStyle): SVGSVGElement {
-  const { svg } = drawMap(MAPS[style], artFor(MAPS[style], "winrisk"), true, (t) => ({ "data-owner": (t * 7) % 3 }));
+export function thumbnail(map: ThemeMap): SVGSVGElement {
+  const { svg } = drawMap(map, artFor(map, "winrisk"), true, (t) => ({ "data-owner": (t * 7) % 3 }));
   svg.setAttribute("aria-hidden", "true");
   return svg;
 }
@@ -110,8 +99,8 @@ export class Board {
     });
   }
 
-  setStyle(style: MapStyle, world: WorldMap): void {
-    const map = this.map = MAPS[style];
+  setMap(map: ThemeMap, world: WorldMap): void {
+    this.map = map;
     if (world !== this.world) this.zoom.reset();
     this.world = world;
     const art = artFor(map, world);
@@ -140,7 +129,7 @@ export class Board {
     this.zoom.apply();
   }
 
-  /** `s` must be on the map last given to `setStyle`. */
+  /** `s` must be on the map last given to `setMap`. */
   render(s: GameState, marks: Marks): void {
     const draw = () => this.draw(s, marks);
     if (this.map.afterglow) this.map.afterglow.during(this.parts, draw);

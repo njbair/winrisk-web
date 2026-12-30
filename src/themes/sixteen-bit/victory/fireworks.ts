@@ -1,6 +1,8 @@
 // The 16-Bit 1994 theme's reward for winning: fireworks over the darkened map, in the map's own big pixels.
+import type { Victory, VictoryScene } from "../../theme.ts";
+import { addOverlay } from "../../shared/map/overlay.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
-import { animated } from "../../../ui/retro.ts";
+import { canMove } from "../../shared/motion.ts";
 
 /** One of its pixels is one of the pixel map's. */
 const WIDTH = MAP_WIDTH / 2, HEIGHT = MAP_HEIGHT / 2;
@@ -8,13 +10,7 @@ const WIDTH = MAP_WIDTH / 2, HEIGHT = MAP_HEIGHT / 2;
  *  about as fast as the map breaks up on pausing. */
 const STEPS_PER_SECOND = 30, STEPS_PER_PICTURE = 3;
 
-/** Lies over the map, and lets everything through to it. */
-export const fireworks = document.createElement("canvas");
-fireworks.id = "fireworks";
-fireworks.className = "overlay";
-fireworks.hidden = true;
-fireworks.width = WIDTH;
-fireworks.height = HEIGHT;
+let canvas: HTMLCanvasElement | undefined;
 
 /** The night gets darker in these steps, and lighter again at the end. */
 const NIGHT = [0.25, 0.45, 0.65], STEPS_PER_SHADE = STEPS_PER_PICTURE;
@@ -65,19 +61,22 @@ function circle(count: number, distance: number) {
 
 let frame = 0;
 
-export function stopFireworks(): void {
+function stop(): void {
   cancelAnimationFrame(frame);
-  fireworks.hidden = true;
+  if (canvas) canvas.hidden = true;
 }
 
 /** About 13 seconds, with the most in the winner's colour and many at once at the end. Each rocket goes up from
- *  another territory. `places` are the middles of the territories on the whole map. */
-export function startFireworks(winner: number, places: readonly number[][]): void {
-  stopFireworks();
-  if (!animated()) return;
+ *  another territory. */
+function start({ map, winner, pieces }: VictoryScene): void {
+  stop();
+  if (!canMove()) return;
+  const fireworks = canvas ??= addOverlay(map, "fireworks");
+  fireworks.width = WIDTH;
+  fireworks.height = HEIGHT;
   const c = fireworks.getContext("2d")!;
   const own = PLAYERS[winner]!;
-  const bases = places.map(([x, y]) => ({ at: [x! / 2, y! / 2] as const, order: Math.random() })).sort((a, b) => a.order - b.order);
+  const bases = pieces.map(({ label: [x, y] }) => ({ at: [x! / 2, y! / 2] as const, order: Math.random() })).sort((a, b) => a.order - b.order);
   /** When each rocket goes up, in steps. */
   const launches: number[] = [];
   for (let t = NIGHT.length * STEPS_PER_SHADE; t < 260; t += between(8, 18)) launches.push(t);
@@ -164,7 +163,9 @@ export function startFireworks(winner: number, places: readonly number[][]): voi
       if (steps % STEPS_PER_PICTURE === 0) paint();
     }
     if (dawn < NIGHT.length * STEPS_PER_SHADE) frame = requestAnimationFrame(run);
-    else stopFireworks();
+    else stop();
   };
   frame = requestAnimationFrame(run);
 }
+
+export const victory: Victory = { start, stop };

@@ -1,8 +1,9 @@
 // The Classic 1992 theme's reward for winning, as small as in a Windows game of its time: a flag in the winner's colour is
 // planted on the last conquest. It waves for a while in four pictures, and then stays there until the next game.
-import type { Piece } from "../../theme.ts";
+import type { Piece, Victory, VictoryScene } from "../../theme.ts";
 import { counter } from "../map/counter.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
+import { calm } from "../../shared/motion.ts";
 
 /** Pictures per second, how many there are, and how long they go around, in seconds. */
 const SPEED = 5, PICTURES = 4, WAVING = 5;
@@ -13,12 +14,11 @@ let timer: ReturnType<typeof setInterval> | undefined;
 let flag: SVGGElement | null = null;
 
 /** The flag stays, but no longer moves. */
-export function stopWaving(): void {
+function stop(): void {
   clearInterval(timer);
 }
 
-export function hideFlag(): void {
-  stopWaving();
+function clear(): void {
   flag?.remove();
   flag = null;
 }
@@ -63,22 +63,30 @@ function placeFor(t: number, pieces: readonly Piece[]): [x: number, y: number] {
   return [...places.reduce((best, place) => covered(place) < covered(best) ? place : best)];
 }
 
-/** Does nothing if the flag is on this map already. `t` is the last conquest. */
-export function showFlag(map: Element, t: number, pieces: readonly Piece[], color: string, wave: boolean): void {
+/** Does nothing if the flag is on this map already. */
+function plant({ map, last, pieces, color }: VictoryScene, wave: boolean): void {
   if (flag && map.contains(flag)) return;
-  hideFlag();
+  stop();
+  clear();
   flag = document.createElementNS("http://www.w3.org/2000/svg", "g");
   flag.setAttribute("class", "flag");
   flag.setAttribute("aria-hidden", "true");
-  flag.setAttribute("transform", `translate(${placeFor(t, pieces).join(" ")})`);
+  flag.setAttribute("transform", `translate(${placeFor(last, pieces).join(" ")})`);
   flag.innerHTML = Array.from({ length: PICTURES }, (_, n) => picture(n, color)).join("");
   map.querySelector(".map")!.append(flag);
-  if (!wave || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!wave || calm()) return;
   const pictures = [...flag.children];
   let shown = 0;
   timer = setInterval(() => {
     pictures[shown % PICTURES]!.setAttribute("visibility", "hidden");
     pictures[++shown % PICTURES]!.setAttribute("visibility", "visible");
-    if (shown >= WAVING * SPEED) stopWaving();
+    if (shown >= WAVING * SPEED) stop();
   }, 1000 / SPEED);
 }
+
+export const victory: Victory = {
+  start: (scene) => plant(scene, true),
+  stop,
+  rest: (scene) => { if (scene.onBoard) plant(scene, false); },
+  clear,
+};

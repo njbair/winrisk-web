@@ -1,18 +1,12 @@
 // The CGA theme's reward for winning, made of three things that such computers did: the winner's colour is poured over the
 // land pixel by pixel, like BASIC's PAINT, then the whole map goes through the card's other palettes, and at last the screen
 // is cleared and the picture loads again, first all even lines and then all odd ones, the order of the card's memory.
-import type { Piece } from "../../theme.ts";
+import type { Victory, VictoryScene } from "../../theme.ts";
+import { addOverlay } from "../../shared/map/overlay.ts";
 import { pixelsOf } from "../../shared/map/pixels.ts";
 import { counter } from "../map/counter.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
-
-/** Lies over the map, and lets everything through to it. It hides what is not there yet. */
-export const palettes = document.createElement("canvas");
-palettes.id = "palettes";
-palettes.className = "overlay";
-palettes.hidden = true;
-palettes.width = MAP_WIDTH;
-palettes.height = MAP_HEIGHT;
+import { canMove } from "../../shared/motion.ts";
 
 const SIZE = 2, ROWS = MAP_HEIGHT / SIZE;
 const TICKS_PER_SECOND = 20;
@@ -42,29 +36,39 @@ function matrixFor(palette: readonly string[]): string {
     return [red, green, white![i]! - offset - red - green, 0, offset].map((n) => n.toFixed(4)).join(" ");
   }).join(" ") + " 0 0 0 1 0";
 }
-document.body.insertAdjacentHTML("beforeend", `<svg width="0" height="0" aria-hidden="true" style="position: absolute">${PALETTES.map((palette, i) =>
-  `<filter id="palette-${i}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feColorMatrix values="${matrixFor(palette)}"/></filter>`).join("")}</svg>`);
+/** The canvas over the map, which hides what is not there yet, and the filters. Made for the first win. */
+let canvas: HTMLCanvasElement | undefined;
+
+function prepare(map: Element): HTMLCanvasElement {
+  document.body.insertAdjacentHTML("beforeend", `<svg width="0" height="0" aria-hidden="true" style="position: absolute">${PALETTES.map((palette, i) =>
+    `<filter id="palette-${i}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feColorMatrix values="${matrixFor(palette)}"/></filter>`).join("")}</svg>`);
+  const palettes = addOverlay(map, "palettes");
+  palettes.width = MAP_WIDTH;
+  palettes.height = MAP_HEIGHT;
+  return palettes;
+}
 
 let frame = 0;
 let changes: Animation[] = [];
 let picture: SVGElement | null = null;
 
-export function stopPalettes(): void {
+function stop(): void {
   cancelAnimationFrame(frame);
   for (const change of changes) change.cancel();
   changes = [];
   picture?.style.removeProperty("filter");
   picture = null;
-  palettes.hidden = true;
+  if (canvas) canvas.hidden = true;
 }
 
 /** A territory's pixels in the order in which they are painted, and when that starts. */
 interface Pour { pixels: [x: number, y: number][]; start: number; done: number }
 
-/** About 11 seconds. The paint starts in the territory `origin` and spreads to its neighbours. */
-export function startPalettes(map: Element, origin: number, pieces: readonly Piece[], adjacent: (a: number, b: number) => boolean, winner: number): void {
-  stopPalettes();
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden) return;
+/** About 11 seconds. The paint starts in the last conquest and spreads to its neighbours. */
+function start({ map, last: origin, pieces, adjacent, winner }: VictoryScene): void {
+  stop();
+  if (!canMove()) return;
+  const palettes = canvas ??= prepare(map);
 
   const steps = pieces.map((_, t): number => t === origin ? 0 : -1);
   for (const queue = [origin]; queue.length;) {
@@ -148,10 +152,12 @@ export function startPalettes(map: Element, origin: number, pieces: readonly Pie
   changes.push(clockwork);
   let shown = -1;
   const run = () => {
-    if (clockwork.playState === "finished") return stopPalettes();
+    if (clockwork.playState === "finished") return stop();
     const tick = Math.floor(Number(clockwork.currentTime ?? 0) / 1000 * TICKS_PER_SECOND + 1e-6);
     if (tick !== shown) paint((shown = tick) / TICKS_PER_SECOND);
     frame = requestAnimationFrame(run);
   };
   frame = requestAnimationFrame(run);
 }
+
+export const victory: Victory = { start, stop };

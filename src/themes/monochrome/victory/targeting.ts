@@ -1,13 +1,12 @@
 // The Monochrome theme's reward for winning: the map is a wireframe, and a targeting cursor goes from one of the winner's
 // last conquests to the next, locks on to each and fills it in. After the last one the whole map comes back.
-import type { Piece } from "../../theme.ts";
+import type { Piece, Victory, VictoryScene } from "../../theme.ts";
+import { addOverlay } from "../../shared/map/overlay.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
+import { canMove } from "../../shared/motion.ts";
 
-/** Lies over the map, and lets everything through to it. The territories change on the map itself. */
-export const targeting = document.createElement("canvas");
-targeting.id = "targeting";
-targeting.className = "overlay";
-targeting.hidden = true;
+/** The cursor is here, and the territories change on the map itself. */
+let canvas: HTMLCanvasElement | undefined;
 
 const DARK = "#020a04", FAINT = "#1b6b35", DIM = "#25944a", BRIGHT = "#6dffa0";
 /** How a territory looks before its turn. */
@@ -25,20 +24,21 @@ const OPEN = 17, LOCKED = 10.5;
 let frame = 0;
 let changes: Animation[] = [];
 
-export function stopTargeting(): void {
+function stop(): void {
   cancelAnimationFrame(frame);
   for (const change of changes) change.cancel();
   changes = [];
-  targeting.hidden = true;
+  if (canvas) canvas.hidden = true;
 }
 
 /** The way to a stop. The world is round, so x can leave the map to go the shorter way, and goes on from there. */
 interface Leg { from: [number, number]; to: [number, number]; start: number; arrival: number; end: number }
 
-/** About 10 seconds, or a few more for long ways. `stops` are the territories on the way, and `pieces` all of them. */
-export function startTargeting(map: Element, stops: readonly number[], pieces: readonly Piece[]): void {
-  stopTargeting();
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden || !stops.length) return;
+/** About 10 seconds, or a few more for long ways. */
+function start({ map, campaign: stops, pieces }: VictoryScene): void {
+  stop();
+  if (!canMove() || !stops.length) return;
+  const targeting = canvas ??= addOverlay(map, "targeting");
 
   /** Seconds, up to a whole tick, so that the cursor is there when a territory lights up. */
   const whole = (seconds: number) => Math.ceil(seconds * TICKS_PER_SECOND - 1e-6) / TICKS_PER_SECOND;
@@ -84,7 +84,7 @@ export function startTargeting(map: Element, stops: readonly number[], pieces: r
   changes.push(clockwork);
   let painted = -1;
   const run = () => {
-    if (clockwork.playState === "finished") return stopTargeting();
+    if (clockwork.playState === "finished") return stop();
     const tick = Math.floor(Number(clockwork.currentTime ?? 0) / 1000 * TICKS_PER_SECOND + 1e-6);
     if (tick !== painted) paint(c, legs, pieces, (painted = tick) / TICKS_PER_SECOND, filled);
     frame = requestAnimationFrame(run);
@@ -178,3 +178,5 @@ function brackets(c: CanvasRenderingContext2D, x: number, y: number, half: numbe
   }
   c.lineCap = "butt";
 }
+
+export const victory: Victory = { start, stop };

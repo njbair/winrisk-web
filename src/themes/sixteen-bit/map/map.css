@@ -1,6 +1,6 @@
 :root[data-map="pixel"] {
   #paused { background: rgb(8 8 40 / 0.7); }
-  /* On resuming it stays a moment, to lighten the map in steps. See breakUp() in retro.ts. */
+  /* On resuming it stays a moment, to lighten the map in steps. See mosaic.ts. */
   #paused.leaving { display: grid !important; pointer-events: none; }
   /* Covers the map while paused. */
   #mosaic { image-rendering: pixelated; }

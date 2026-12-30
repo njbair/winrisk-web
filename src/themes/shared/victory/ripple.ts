@@ -1,11 +1,11 @@
 // The Modern themes' reward for winning: the world fades, and waves from the last conquest wash the winner's colour over it.
+import type { Victory, VictoryScene } from "../../theme.ts";
+import { addOverlay } from "../map/overlay.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../map/types.ts";
+import { canMove } from "../motion.ts";
 
-/** Lies over the map, and lets everything through to it. The rings are here, and the territories change on the map itself. */
-export const ripple = document.createElement("canvas");
-ripple.id = "ripple";
-ripple.className = "overlay";
-ripple.hidden = true;
+/** The rings are here, and the territories change on the map itself. */
+let canvas: HTMLCanvasElement | undefined;
 
 const UNITS_PER_SECOND = 230;
 /** Seconds until each wave starts, and how strong it is. The world fades before the first. */
@@ -18,18 +18,19 @@ const RISE = 0.12, SETTLE = 0.36;
 let frame = 0;
 let changes: Animation[] = [];
 
-export function stopRipple(): void {
+function stop(): void {
   cancelAnimationFrame(frame);
   for (const change of changes) change.cancel();
   changes = [];
-  ripple.hidden = true;
+  if (canvas) canvas.hidden = true;
 }
 
-/** About 4 seconds. `places` are the middles of the territories on the whole map, and the waves start from the one at `origin`. */
-export function startRipple(map: Element, places: readonly number[][], origin: number, color: string): void {
-  stopRipple();
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden) return;
-  const [x, y] = places[origin]!;
+/** About 4 seconds. */
+function start({ map, pieces, last, color }: VictoryScene): void {
+  stop();
+  if (!canMove()) return;
+  const ripple = canvas ??= addOverlay(map, "ripple");
+  const places = pieces.map((piece) => piece.label), [x, y] = places[last]!;
   const faded = getComputedStyle(map.querySelector(".map")!).getPropertyValue("--faded");
   const pale = `color-mix(in srgb, ${color} 38%, ${faded})`;
   const counters = map.querySelectorAll(".labels g");
@@ -91,3 +92,5 @@ export function startRipple(map: Element, places: readonly number[][], origin: n
   };
   frame = requestAnimationFrame(paint);
 }
+
+export const victory: Victory = { start, stop };

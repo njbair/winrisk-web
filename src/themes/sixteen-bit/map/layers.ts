@@ -6,6 +6,7 @@ import { el } from "../../shared/map/svg.ts";
 import { MAP_HEIGHT, MAP_WIDTH, type Art } from "../../shared/map/types.ts";
 import { drawArrow } from "./arrow.ts";
 import { LAIR } from "./lair.ts";
+import { pausing } from "./mosaic.ts";
 
 export const map: ThemeMap = {
   shapes: largePixel,
@@ -22,6 +23,7 @@ export const map: ThemeMap = {
   // The number has an outline instead of a box.
   counter: ([x, y]) => ({ text: { x: x + 1, y: y + 7 } }),
   drawAttack: drawArrow,
+  pausing,
 };
 
 /** Numbers the pictures. Each needs its own IDs, because the setup window shows these maps too. */

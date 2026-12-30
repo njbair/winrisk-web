@@ -29,12 +29,13 @@ function outline(depth: number, sides: boolean): string {
 }
 
 /** For the sidebar layout, and for narrow screens, where the map fills the width and is smaller. */
-export function tornEdges(): SVGElement[] {
-  return [["all-sides", outline(1, true)], ["top-and-bottom", outline(1.6, false)]].map(([name, paper]) => {
+export function addFrame(board: HTMLElement): void {
+  if (board.querySelector(".torn")) return;
+  board.append(...[["all-sides", outline(1, true)], ["top-and-bottom", outline(1.6, false)]].map(([name, paper]) => {
     const svg = el("svg", { class: `torn ${name}`, viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", "aria-hidden": "true" });
     el("path", { class: "page", d: `M-20 -20H${W + 20}V${H + 20}H-20z${paper}` }, svg);
     el("path", { class: "edge-shade", d: paper }, svg);
     el("path", { class: "edge", d: paper }, svg);
     return svg;
-  });
+  }));
 }

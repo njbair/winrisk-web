@@ -3,27 +3,22 @@ import {
   applyAction, areAdjacent, canAttackAgain, canUndo, chooseComputerAction, CONTINENTS, defaultConfig, isComputerTurn, isFull, newGame, SeededRng, TERRITORIES, WORLD_MAPS,
   type Action, type Amount, type GameConfig, type GameState, type Level, type PlayerId, type Seat, type TerritoryId, type WorldMap,
 } from "../engine/index.ts";
-import { Board, MAPS, thumbnail, type MapStyle, type Marks, type Press } from "./board.ts";
+import { THEMES } from "../themes/index.ts";
+import { say } from "../themes/shared/page/typing.ts";
+import type { Theme, VictoryScene } from "../themes/theme.ts";
+import { Board, thumbnail, type Marks, type Press } from "./board.ts";
 import { drawDie, playerIcon } from "./icons.ts";
 import { campaign, numberTurns, record, type Entry } from "./log.ts";
 import { describeCards, describeDice, describeEntry, pairDice, prompt } from "./status.ts";
-import { cascade, startCascade, stopCascade } from "../themes/luna/victory/cascade.ts";
-import { hideFlag, showFlag, stopWaving } from "../themes/classic/victory/flag.ts";
-import { fireworks, startFireworks, stopFireworks } from "../themes/sixteen-bit/victory/fireworks.ts";
 import { conquests, LAST_ATTACK, nearlyWon, rehearsedWinner } from "./rehearsal.ts";
-import { palettes, startPalettes, stopPalettes } from "../themes/cga/victory/palettes.ts";
-import { breakUp, mosaic, say } from "./retro.ts";
-import { ripple, startRipple, stopRipple } from "../themes/shared/victory/ripple.ts";
-import { tornEdges } from "../themes/parchment/map/torn-edges.ts";
-import { startTargeting, stopTargeting, targeting } from "../themes/monochrome/victory/targeting.ts";
-import { route, seal, showSeal, startRoute, stopRoute } from "../themes/parchment/victory/route.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
 
 // --- Saved data ---
 
 const SAVE_KEY = "winrisk-game-1";
-const MAP_KEY = "winrisk-map";
+/** Holds the theme's ID. */
+const THEME_KEY = "winrisk-map";
 const CONFIG_KEY = "winrisk-config-1";
 const SPEED_KEY = "winrisk-speed";
 
@@ -54,19 +49,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 
 const board = new Board($("#map"), press, renderHover, (zoomed) => $("#zoom-out").hidden = !zoomed);
 $("#zoom-out").addEventListener("click", () => board.zoom.reset());
-$("#board").append(...tornEdges());
-$("#map").after(mosaic, cascade, fireworks, route, seal, ripple, targeting, palettes);
-$("#board").addEventListener("pointerdown", stopCelebrating);
-
-function stopCelebrating(): void {
-  stopCascade();
-  stopFireworks();
-  stopRoute();
-  stopRipple();
-  stopTargeting();
-  stopPalettes();
-  stopWaving();
-}
+$("#board").addEventListener("pointerdown", () => theme.victory.stop());
 
 function act(action: Action): boolean {
   if (!game) return false;
@@ -298,29 +281,12 @@ function render(): void {
   document.body.classList.toggle("over", over);
   labelPauseMenu();
   document.body.classList.toggle("won", winner !== null);
-  // All themes celebrate when a game is won, but not when the theme changes after that. Only the seal and the flag are there then too.
-  if (winner === null || theme !== "luna") stopCascade();
-  if (winner === null || theme !== "pixel") stopFireworks();
-  if (winner === null || theme !== "parchment") showSeal(null);
-  if (winner === null) stopRipple();
-  if (winner === null) stopTargeting();
-  if (winner === null) stopPalettes();
-  if (winner === null || theme !== "original") hideFlag();
-  if (winner !== null) {
-    const color = getComputedStyle($("#map .territory")).getPropertyValue(`--p${game!.winner}`).trim();
-    if (playing) {
-      board.zoom.reset();
-      const pieces = board.pieces(game!);
-      if (theme === "original") showFlag($("#map"), game!.to!, pieces, color, true);
-      else if (theme === "luna") startCascade(pieces, color);
-      else if (theme === "pixel") startFireworks(game!.winner!, pieces.map((piece) => piece.label));
-      else if (theme === "parchment") startRoute(campaign(log, game!.winner!), pieces, color);
-      else if (theme === "mono") startTargeting($("#map"), campaign(log, game!.winner!), pieces);
-      else if (theme === "cga") startPalettes($("#map"), game!.to!, pieces, (a, b) => areAdjacent(game!, a, b), game!.winner!);
-      else startRipple($("#map"), pieces.map((piece) => piece.label), game!.to!, color);
-    } else if (theme === "parchment") showSeal(color);
-    else if (theme === "original" && gameOnBoard()) showFlag($("#map"), game!.to!, board.pieces(game!), color, false);
-  }
+  // The theme celebrates when a game is won, but not when it is chosen after that. It then only shows what stays.
+  if (winner === null) clearVictory();
+  else if (playing) {
+    board.zoom.reset();
+    theme.victory.start(victoryScene(game!));
+  } else theme.victory.rest?.(victoryScene(game!));
   playing = !over;
   if (!game) {
     $("#mode").textContent = world() === "traditional" ? "Traditional map" : "";
@@ -358,7 +324,7 @@ function render(): void {
   $("#cards").textContent = s.phase !== "GAME_OVER" ? describeCards(s, mine) : "";
 
   renderLog();
-  say([$("#turn"), winner !== null ? `${winner} Has Conquered The World!` : s.phase === "GAME_OVER" ? "" : `It is ${s.config.players[s.currentPlayer].name}'s turn.`],
+  say(() => !!theme.typesText, [$("#turn"), winner !== null ? `${winner} Has Conquered The World!` : s.phase === "GAME_OVER" ? "" : `It is ${s.config.players[s.currentPlayer].name}'s turn.`],
     [$("#prompt"), mine ? prompt(s) : ""]);
 
   $("#intent").hidden = !(mine && s.phase === "CHOOSE_ACTION");
@@ -370,6 +336,20 @@ function render(): void {
   for (const b of document.querySelectorAll<HTMLElement>("#intent button")) b.ariaPressed = String(b.dataset.intent === intent);
   for (const b of document.querySelectorAll<HTMLElement>("#amounts button")) b.ariaPressed = String(b.dataset.amount === String(amount));
   renderHover();
+}
+
+function victoryScene(s: GameState): VictoryScene {
+  const winner = s.winner!;
+  return {
+    map: $("#map"), winner, last: s.to!, pieces: board.pieces(s), campaign: campaign(log, winner), onBoard: !!gameOnBoard(),
+    color: getComputedStyle($("#map .territory")).getPropertyValue(`--p${winner}`).trim(),
+    adjacent: (a, b) => areAdjacent(s, a, b),
+  };
+}
+
+function clearVictory(): void {
+  theme.victory.stop();
+  theme.victory.clear?.();
 }
 
 /** Authentic mode has only the original computer player, which is Normal. */
@@ -471,7 +451,17 @@ function renderHover(): void {
 
 // --- Theme ---
 
-let theme: MapStyle = "original";
+let theme: Theme = THEMES[0];
+
+$("#map-choice").append(...THEMES.map(({ id, name }) => new Option(name, id)));
+$(".map-cards").append(...THEMES.map(({ id, name, map }) => {
+  const card = document.createElement("label"), choice = document.createElement("input"), picture = document.createElement("span");
+  Object.assign(choice, { type: "radio", name: "map", value: id });
+  picture.className = "thumb";
+  picture.append(thumbnail(map));
+  card.append(choice, picture, name);
+  return card;
+}));
 
 /** The map on the board: the choice in setup while that is open, else the game's, else the one last chosen. */
 function world(): WorldMap {
@@ -486,31 +476,34 @@ function gameOnBoard(): GameState | null {
 
 function drawBoard(): void {
   // Before the territories that they change are gone.
-  stopRipple();
-  stopTargeting();
-  stopPalettes();
-  hideFlag();
-  board.setStyle(theme, world());
+  theme.victory.stop();
+  board.setMap(theme.map, world());
 }
 
-/** What each theme uses of the shared page styles. */
-const PAGE_CLASSES: Partial<Record<MapStyle, string>> = {
-  mono: "old-screen", cga: "old-screen", parchment: "tinted-buttons", modern: "tinted-buttons tinted-row", dark: "tinted-buttons tinted-row",
-};
+/** The theme with an ID, or the first one if there is none. */
+function themeOf(id: string | null): Theme {
+  return THEMES.find((one) => one.id === id) ?? THEMES[0];
+}
 
-function setMap(style: MapStyle): void {
-  document.documentElement.dataset.map = style;
-  document.documentElement.className = PAGE_CLASSES[style] ?? "";
-  $<HTMLSelectElement>("#map-choice").value = style;
-  $<HTMLInputElement>(`#setup [name="map"][value="${style}"]`).checked = true;
-  save(MAP_KEY, style);
-  theme = style;
+function setTheme(next: Theme): void {
+  if (next !== theme) {
+    clearVictory();
+    theme.map.pausing?.clear($("#paused"));
+  }
+  theme = next;
+  const page = document.documentElement;
+  page.dataset.map = theme.id;
+  page.className = theme.pageClasses?.join(" ") ?? "";
+  $<HTMLSelectElement>("#map-choice").value = theme.id;
+  $<HTMLInputElement>(`#setup [name="map"][value="${theme.id}"]`).checked = true;
+  save(THEME_KEY, theme.id);
+  theme.map.addFrame?.($("#board"));
   drawBoard();
   render();
-  breakUp($("#map"), $("#paused"), !$("#paused").hidden);
+  theme.map.pausing?.set($("#map"), $("#paused"), !$("#paused").hidden);
 }
 
-$("#map-choice").addEventListener("change", (e) => setMap((e.target as HTMLSelectElement).value as MapStyle));
+$("#map-choice").addEventListener("change", (e) => setTheme(themeOf((e.target as HTMLSelectElement).value)));
 
 // --- Dialogs ---
 
@@ -553,9 +546,9 @@ function show(dialog: HTMLDialogElement): void {
 function showOpen(): void {
   $("#menu .help-button").ariaExpanded = help.open ? "true" : null;
   $("#game-button").ariaExpanded = setup.open || pauseMenu.open ? "true" : null;
-  if (setup.open) stopCelebrating();
+  if (setup.open) theme.victory.stop();
   const paused = sidebar.matches && !!game && game.phase !== "GAME_OVER" && (pauseMenu.open || message.open);
-  if ($("#paused").hidden === paused) breakUp($("#map"), $("#paused"), paused);
+  if ($("#paused").hidden === paused) theme.map.pausing?.set($("#map"), $("#paused"), paused);
   $("#paused").hidden = !paused;
   $("#map").inert = paused;
   returnFocus();
@@ -649,7 +642,6 @@ $("#stop-watching").addEventListener("click", () => {
 });
 
 const form = $<HTMLFormElement>("#setup form");
-for (const span of document.querySelectorAll<HTMLElement>("[data-thumb]")) span.append(thumbnail(span.dataset.thumb as MapStyle));
 
 function openSetup(): void {
   help.close();
@@ -673,7 +665,7 @@ function openSetup(): void {
   (field("limit") as HTMLInputElement).checked = config.limitArmiesPerTerritory;
   (field("mode") as RadioNodeList).value = config.mode;
   (field("world") as RadioNodeList).value = config.map ?? "winrisk";
-  (field("map") as RadioNodeList).value = document.documentElement.dataset.map!;
+  (field("map") as RadioNodeList).value = theme.id;
   offerLevels();
   show(setup);
   drawBoard();
@@ -705,7 +697,7 @@ function showSeatIcons(): void {
 
 form.addEventListener("change", (e) => {
   const input = e.target as HTMLInputElement;
-  if (input.name === "map") setMap(input.value as MapStyle);
+  if (input.name === "map") setTheme(themeOf(input.value));
   if (input.name === "mode") offerLevels();
   if (input.name === "world") {
     drawBoard();
@@ -795,8 +787,7 @@ function rehearse(winner: PlayerId): void {
 
 $("#version").textContent = `Version ${pkg.version}`;
 
-const savedMap = load<MapStyle>(MAP_KEY);
-setMap(savedMap && Object.hasOwn(MAPS, savedMap) ? savedMap : "original");
+setTheme(themeOf(load<string>(THEME_KEY)));
 const saved = load<{ game: GameState; seed: number; log?: Entry[] }>(SAVE_KEY);
 if (typeof PUBLISHED === "undefined" && rehearsedWinner(location.search) !== null) rehearse(rehearsedWinner(location.search)!);
 else if (saved) {

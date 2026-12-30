@@ -2,13 +2,14 @@
 import type { TerritoryId } from "../../../engine/index.ts";
 import type { MapParts, ThemeMap } from "../../theme.ts";
 import { el } from "../../shared/map/svg.ts";
+import { canMove } from "../../shared/motion.ts";
 
 /** On fast computer turns, the oldest ones go early. */
 const MOST = 12;
 
 /** Fades a copy of what was there, first quickly and then slowly. `layer` is the group on the map that it belongs in. */
 function leaveGhost(layer: SVGGElement, parts: readonly Element[], strength: number, seconds: number): void {
-  if (!parts.length || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!parts.length || !canMove()) return;
   const ghost = el("g");
   ghost.append(...parts);
   layer.append(ghost);

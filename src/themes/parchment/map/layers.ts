@@ -7,6 +7,7 @@ import { MAP_HEIGHT, MAP_WIDTH, type Art } from "../../shared/map/types.ts";
 import { drawArrow } from "./arrow.ts";
 import { counter } from "./counter.ts";
 import { parchment } from "./names.ts";
+import { addFrame } from "./torn-edges.ts";
 import { VOYAGE } from "./voyage.ts";
 
 export const map: ThemeMap = {
@@ -19,6 +20,7 @@ export const map: ThemeMap = {
   },
   counter,
   drawAttack: drawArrow,
+  addFrame,
 };
 
 /** Worn paper: fine dark grain, faint brown stains and pale scuffs. A separate picture, so that browsers draw it only once. */
