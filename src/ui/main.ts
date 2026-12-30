@@ -13,6 +13,7 @@ import { conquests, LAST_ATTACK, nearlyWon, rehearsedWinner } from "./rehearsal.
 import { breakUp, mosaic, say } from "./retro.ts";
 import { ripple, startRipple, stopRipple } from "./ripple.ts";
 import { tornEdges } from "./torn.ts";
+import { startTargeting, stopTargeting, targeting } from "./targeting.ts";
 import { route, seal, showSeal, startRoute, stopRoute } from "./treaty.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
@@ -52,7 +53,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 const board = new Board($("#map"), press, renderHover, (zoomed) => $("#zoom-out").hidden = !zoomed);
 $("#zoom-out").addEventListener("click", () => board.zoom.reset());
 $("#board").append(...tornEdges());
-$("#map").after(mosaic, cascade, fireworks, route, seal, ripple);
+$("#map").after(mosaic, cascade, fireworks, route, seal, ripple, targeting);
 $("#board").addEventListener("pointerdown", stopCelebrating);
 
 function stopCelebrating(): void {
@@ -60,6 +61,7 @@ function stopCelebrating(): void {
   stopFireworks();
   stopRoute();
   stopRipple();
+  stopTargeting();
 }
 
 function act(action: Action): boolean {
@@ -297,6 +299,7 @@ function render(): void {
   if (winner === null || theme !== "pixel") stopFireworks();
   if (winner === null || theme !== "parchment") showSeal(null);
   if (winner === null) stopRipple();
+  if (winner === null) stopTargeting();
   if (winner !== null && theme !== "original") {
     const color = getComputedStyle($("#map .territory")).getPropertyValue(`--p${game!.winner}`).trim();
     if (playing) {
@@ -305,6 +308,7 @@ function render(): void {
       if (theme === "luna") startCascade(pieces, color);
       else if (theme === "pixel") startFireworks(game!.winner!, pieces.map((piece) => piece.label));
       else if (theme === "parchment") startRoute(campaign(log, game!.winner!), pieces, color);
+      else if (theme === "mono") startTargeting($("#map"), campaign(log, game!.winner!), pieces);
       else startRipple($("#map"), pieces.map((piece) => piece.label), game!.to!, color);
     } else if (theme === "parchment") showSeal(color);
   }
@@ -472,7 +476,9 @@ function gameOnBoard(): GameState | null {
 }
 
 function drawBoard(): void {
-  stopRipple(); // before the territories that it changes are gone
+  // Before the territories that they change are gone.
+  stopRipple();
+  stopTargeting();
   board.setStyle(theme, world());
 }
 

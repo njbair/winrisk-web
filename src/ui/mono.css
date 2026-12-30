@@ -71,7 +71,7 @@
 .modern.mono .sea { fill: #020a04; }
 .modern.mono .neutral { fill: #04140a; }
 .modern.mono .lines { stroke: #2b9a50; }
-.modern.mono .territory { stroke: #020a04; stroke-width: 1.4; }
+.modern.mono .territory { stroke: #020a04; stroke-width: 1.4; transition: none; }
 /* Dark borders would get lost between stripes and dots. */
 .modern.mono .territory:is([data-owner="1"], [data-owner="2"], [data-owner="none"]) { stroke: #37c967; stroke-width: 0.9; }
 /* The patterns are in board.ts. */
