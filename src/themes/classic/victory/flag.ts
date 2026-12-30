@@ -1,6 +1,7 @@
 // The Classic 1992 theme's reward for winning, as small as in a Windows game of its time: a flag in the winner's colour is
 // planted on the last conquest. It waves for a while in four pictures, and then stays there until the next game.
-import type { Piece } from "../../../ui/board.ts";
+import type { Piece } from "../../theme.ts";
+import { counter } from "../map/counter.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
 
 /** Pictures per second, how many there are, and how long they go around, in seconds. */
@@ -50,7 +51,10 @@ function picture(n: number, color: string): string {
 
 /** The top left corner of the flag, next to the army count at `t`, where it covers the fewest others. */
 function placeFor(t: number, pieces: readonly Piece[]): [x: number, y: number] {
-  const boxes = pieces.map(({ label: [x, y], armies }) => [x!, y! - 11, x! + Math.max(2, String(armies).length) * 5.6 + 1, y!] as const);
+  const boxes = pieces.map(({ label, armies }) => {
+    const { x, y, width, height } = counter(label, String(armies).length).box;
+    return [x, y, x + width, y + height] as const;
+  });
   const [left, top, right, bottom] = boxes[t]!;
   const covered = ([x, y]: readonly [number, number]) => x < 0 || y < 0 || x + WIDTH > MAP_WIDTH || y + HEIGHT > MAP_HEIGHT ? Infinity
     : boxes.filter((box) => x < box[2] && x + WIDTH > box[0] && y < box[3] && y + HEIGHT > box[1]).length;

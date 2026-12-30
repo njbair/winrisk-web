@@ -1,6 +1,6 @@
-// The Parchment map's torn edges: strips in the page's colour that cover the edges of the map.
+// The torn edges of the paper: strips in the page's colour that cover the edges of the map.
 import { SeededRng } from "../../../engine/index.ts";
-import { draw } from "../../../ui/icons.ts";
+import { el } from "../../shared/map/svg.ts";
 import { MAP_HEIGHT as H, MAP_WIDTH as W } from "../../shared/map/types.ts";
 
 /** One torn side, `length` long: how far along each point is, and how deep. Always the same for a seed. */
@@ -30,9 +30,11 @@ function outline(depth: number, sides: boolean): string {
 
 /** For the sidebar layout, and for narrow screens, where the map fills the width and is smaller. */
 export function tornEdges(): SVGElement[] {
-  return [["all-sides", outline(1, true)], ["top-and-bottom", outline(1.6, false)]].map(([name, paper]) =>
-    draw("svg", { class: `torn ${name}`, viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", "aria-hidden": "true" },
-      draw("path", { class: "page", d: `M-20 -20H${W + 20}V${H + 20}H-20z${paper}` }),
-      draw("path", { class: "edge-shade", d: paper }),
-      draw("path", { class: "edge", d: paper })));
+  return [["all-sides", outline(1, true)], ["top-and-bottom", outline(1.6, false)]].map(([name, paper]) => {
+    const svg = el("svg", { class: `torn ${name}`, viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", "aria-hidden": "true" });
+    el("path", { class: "page", d: `M-20 -20H${W + 20}V${H + 20}H-20z${paper}` }, svg);
+    el("path", { class: "edge-shade", d: paper }, svg);
+    el("path", { class: "edge", d: paper }, svg);
+    return svg;
+  });
 }

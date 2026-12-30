@@ -16,6 +16,9 @@ export interface MapArt {
   borders?: Record<WorldMap, string>;
 }
 
+/** The shapes of one of the two maps. */
+export type Art = Pick<MapArt, "territories" | "neutral" | "lines">;
+
 /** Both maps are drawn in the original's pixel coordinates. */
 export const MAP_WIDTH = 640;
 export const MAP_HEIGHT = 436;

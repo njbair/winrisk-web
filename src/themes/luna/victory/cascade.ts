@@ -1,6 +1,7 @@
 // The Luna 2001 theme's reward for winning: the territories leap off the map one by one, bounce across it and leave
 // trails, like the playing cards in the card games of the time.
-import type { Piece } from "../../../ui/board.ts";
+import type { Piece } from "../../theme.ts";
+import { standardCounter } from "../../shared/map/counter.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -107,9 +108,9 @@ function draw({ path, box, label, armies }: Piece, color: string, scale: number,
   c.lineJoin = "round";
   c.stroke(land);
 
-  const digits = String(armies), room = Math.max(12, digits.length * 5 + 6);
+  const digits = String(armies), { box: room, text } = standardCounter(label, digits.length);
   c.beginPath();
-  c.roundRect(label[0] - room / 2, label[1] - 6, room, 12, 6);
+  c.roundRect(room.x, room.y, room.width, room.height, room.rx);
   c.fillStyle = "#0a246a";
   c.fill();
   c.lineWidth = 0.8;
@@ -117,6 +118,6 @@ function draw({ path, box, label, armies }: Piece, color: string, scale: number,
   c.fillStyle = "#fff";
   c.font = '700 8.5px Tahoma, "Segoe UI", Geneva, Verdana, sans-serif';
   c.textAlign = "center";
-  c.fillText(digits, label[0], label[1] + 3);
+  c.fillText(digits, text.x, text.y);
   return picture;
 }

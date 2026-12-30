@@ -1,7 +1,9 @@
 // The CGA theme's reward for winning, made of three things that such computers did: the winner's colour is poured over the
 // land pixel by pixel, like BASIC's PAINT, then the whole map goes through the card's other palettes, and at last the screen
 // is cleared and the picture loads again, first all even lines and then all odd ones, the order of the card's memory.
-import { pixelsOf, type Piece } from "../../../ui/board.ts";
+import type { Piece } from "../../theme.ts";
+import { pixelsOf } from "../../shared/map/pixels.ts";
+import { counter } from "../map/counter.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
 
 /** Lies over the map, and lets everything through to it. It hides what is not there yet. */
@@ -95,7 +97,10 @@ export function startPalettes(map: Element, origin: number, pieces: readonly Pie
     c.fillRect(x * SIZE, y * SIZE, SIZE, SIZE);
   };
   // Holes for the army counts, so that they can be read. The box has an edge that is half outside.
-  const holes = pieces.map(({ label: [x, y], armies }) => [x! - String(armies).length * 5 - 3, y! - 10, String(armies).length * 10 + 6, 20] as const);
+  const holes = pieces.map(({ label, armies }) => {
+    const { x, y, width, height } = counter(label, String(armies).length).box;
+    return [x - 1, y - 1, width + 2, height + 2] as const;
+  });
   const cutHoles = () => { for (const hole of holes) c.clearRect(...hole); };
   // The same checkerboard as unclaimed land.
   for (const { pixels } of pours) for (const [x, y] of pixels) dot(x, y, (x + y) % 2 ? "#5ff" : "#f5f");

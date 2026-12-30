@@ -1,6 +1,7 @@
 // The Parchment theme's reward for winning: a quill traces the winner's last conquests, marks the final one with a red
 // X, and a wax seal in the winner's colour comes down on the map.
-import type { Piece } from "../../../ui/board.ts";
+import type { Piece } from "../../theme.ts";
+import { counter } from "../map/counter.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
 import { paintSeal } from "./seal.ts";
 
@@ -99,9 +100,9 @@ export function startRoute(stops: readonly number[], pieces: readonly Piece[], c
     c.globalCompositeOperation = "destination-out";
     c.fillStyle = "#000";
     c.beginPath();
-    for (const { label: [x, y], armies } of pieces) {
-      const room = Math.max(14, String(armies).length * 5 + 6) + 3;
-      c.roundRect(x! - room / 2, y! - 8.5, room, 17, 8.5);
+    for (const { label, armies } of pieces) {
+      const { x, y, width, height, rx } = counter(label, String(armies).length).box;
+      c.roundRect(x - 1.5, y - 1.5, width + 3, height + 3, rx + 1.5);
     }
     c.fill();
     c.globalCompositeOperation = "source-over";
