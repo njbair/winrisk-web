@@ -2,8 +2,9 @@
 // last conquests to the next, locks on to each and fills it in. After the last one the whole map comes back.
 import type { Piece, Victory, VictoryScene } from "../../theme.ts";
 import { standardCounter } from "../../shared/map/counter.ts";
-import { addOverlay } from "../../shared/map/overlay.ts";
+import { addOverlay, openOverlay } from "../../shared/map/overlay.ts";
 import { ontoMap, shorter } from "../../shared/map/round-world.ts";
+import { runTicks } from "../../shared/victory/clocks.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../../map/types.ts";
 import { canMove } from "../../shared/motion.ts";
 
@@ -23,13 +24,13 @@ const UNITS_PER_SECOND = 480, SHORTEST_TRIP = 0.15;
 /** From the middle of the cursor to its brackets, while it moves and when it is locked on. */
 const OPEN = 17, LOCKED = 10.5;
 
-let frame = 0;
-let changes: Animation[] = [];
+/** Stops the clock that runs, if any. */
+let stopClock = (): void => {};
+const changes: Animation[] = [];
 
 function stop(): void {
-  cancelAnimationFrame(frame);
-  for (const change of changes) change.cancel();
-  changes = [];
+  stopClock();
+  for (const change of changes.splice(0)) change.cancel();
   if (canvas) canvas.hidden = true;
 }
 
@@ -75,23 +76,8 @@ function start({ map, campaign: stops, pieces }: VictoryScene): void {
   const marks = map.querySelector(".marks");
   if (marks) changes.push(marks.animate({ opacity: [0, 0] }, filled * 1000));
 
-  const scale = targeting.parentElement!.clientWidth / MAP_WIDTH * Math.min(devicePixelRatio, 2);
-  targeting.width = Math.round(MAP_WIDTH * scale);
-  targeting.height = Math.round(MAP_HEIGHT * scale);
-  targeting.hidden = false;
-  const c = targeting.getContext("2d")!;
-  c.scale(scale, scale);
-  // Does nothing but tell the time, so that the cursor and the territories cannot drift apart.
-  const clockwork = targeting.animate({ opacity: [1, 1] }, { duration: over * 1000, fill: "forwards" });
-  changes.push(clockwork);
-  let painted = -1;
-  const run = () => {
-    if (clockwork.playState === "finished") return stop();
-    const tick = Math.floor(Number(clockwork.currentTime ?? 0) / 1000 * TICKS_PER_SECOND + 1e-6);
-    if (tick !== painted) paint(c, legs, pieces, (painted = tick) / TICKS_PER_SECOND, filled);
-    frame = requestAnimationFrame(run);
-  };
-  frame = requestAnimationFrame(run);
+  const { c } = openOverlay(targeting);
+  stopClock = runTicks(targeting, over, TICKS_PER_SECOND, (time) => paint(c, legs, pieces, time, filled), stop);
 }
 
 function whereAt(legs: readonly Leg[], time: number): { now: number; leg: Leg; part: number; x: number; y: number } {

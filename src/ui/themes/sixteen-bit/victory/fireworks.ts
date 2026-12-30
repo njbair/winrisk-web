@@ -2,6 +2,7 @@
 import type { Victory, VictoryScene } from "../../theme.ts";
 import { addOverlay } from "../../shared/map/overlay.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../../map/types.ts";
+import { runSteps } from "../../shared/victory/clocks.ts";
 import { between, shuffled } from "../../shared/victory/random.ts";
 import { canMove } from "../../shared/motion.ts";
 
@@ -59,10 +60,11 @@ function circle(count: number, distance: number) {
   return Array.from({ length: count }, (_, i) => at(i / count, distance));
 }
 
-let frame = 0;
+/** Stops the clock that runs, if any. */
+let stopClock = (): void => {};
 
 function stop(): void {
-  cancelAnimationFrame(frame);
+  stopClock();
   if (canvas) canvas.hidden = true;
 }
 
@@ -153,19 +155,10 @@ function start({ map, winner, pieces }: VictoryScene): void {
   };
 
   fireworks.hidden = false;
-  let last = performance.now(), owed = 1;
-  const run = (now: number) => {
-    // After a pause, such as in another tab, it goes on where it was.
-    owed = Math.min(owed + (now - last) * STEPS_PER_SECOND / 1000, 3);
-    last = now;
-    for (; owed >= 1; owed--) {
-      step();
-      if (steps % STEPS_PER_PICTURE === 0) paint();
-    }
-    if (dawn < NIGHT.length * STEPS_PER_SHADE) frame = requestAnimationFrame(run);
-    else stop();
-  };
-  frame = requestAnimationFrame(run);
+  stopClock = runSteps({ perSecond: STEPS_PER_SECOND, most: 3, owed: 1 }, () => {
+    step();
+    if (steps % STEPS_PER_PICTURE === 0) paint();
+  }, () => dawn < NIGHT.length * STEPS_PER_SHADE, stop);
 }
 
 export const victory: Victory = { start, stop };

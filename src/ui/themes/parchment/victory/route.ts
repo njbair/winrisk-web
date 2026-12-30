@@ -1,7 +1,7 @@
 // The Parchment theme's reward for winning: a quill traces the winner's last conquests, marks the final one with a red
 // X, and a wax seal in the winner's colour comes down on the map.
 import type { Victory, VictoryScene } from "../../theme.ts";
-import { addOverlay } from "../../shared/map/overlay.ts";
+import { addOverlay, openOverlay } from "../../shared/map/overlay.ts";
 import { ontoMap, shorter } from "../../shared/map/round-world.ts";
 import { between } from "../../shared/victory/random.ts";
 import { counter } from "../map/counter.ts";
@@ -68,20 +68,15 @@ function start(scene: VictoryScene): void {
   const { map, campaign: stops, pieces, color } = scene, { route, seal } = make(map);
   stop();
   if (calm() || stops.length < 2) return rest(scene);
-  route.hidden = false;
   route.classList.remove("fading");
-  const { width } = route.getBoundingClientRect();
-  if (!width) {
+  const { c, scale } = openOverlay(route);
+  if (!scale) {
     route.hidden = true;
     return rest(scene);
   }
   running = true;
   seal.hidden = true;
   melt(seal, color);
-  const scale = (width / MAP_WIDTH) * Math.min(devicePixelRatio, 2);
-  route.width = Math.round(MAP_WIDTH * scale);
-  route.height = Math.round(MAP_HEIGHT * scale);
-  const c = route.getContext("2d")!;
 
   const way = trace(stops.map((t) => pieces[t]!.label as unknown as Point));
   const total = way.at(-1)!.along;
@@ -97,7 +92,6 @@ function start(scene: VictoryScene): void {
     const part = Math.min(1, time / drawing);
     // Starts and ends gently.
     const along = total * (part < 0.5 ? 2 * part * part : 1 - 2 * (1 - part) ** 2);
-    c.setTransform(scale, 0, 0, scale, 0, 0);
     c.clearRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
     c.lineCap = c.lineJoin = "round";
     for (const dash of dashes) if (dash.sections[0]!.along < along) ink(c, dash, black, along);

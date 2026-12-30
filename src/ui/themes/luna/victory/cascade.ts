@@ -2,8 +2,9 @@
 // trails, like the playing cards in the card games of the time.
 import type { Piece, Victory, VictoryScene } from "../../theme.ts";
 import { standardCounter } from "../../shared/map/counter.ts";
-import { addOverlay } from "../../shared/map/overlay.ts";
+import { addOverlay, openOverlay } from "../../shared/map/overlay.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../../map/types.ts";
+import { runSteps } from "../../shared/victory/clocks.ts";
 import { shuffled } from "../../shared/victory/random.ts";
 import { GLOSS } from "../map/gloss.ts";
 import { calm } from "../../shared/motion.ts";
@@ -18,11 +19,12 @@ const EDGE = 1;
 
 interface Flight { picture: HTMLCanvasElement; x: number; y: number; width: number; height: number; dx: number; dy: number }
 
-let frame = 0;
+/** Stops the clock that runs, if any. */
+let stopClock = (): void => {};
 let ending: ReturnType<typeof setTimeout> | undefined;
 
 function stop(): void {
-  cancelAnimationFrame(frame);
+  stopClock();
   clearTimeout(ending);
   if (canvas) canvas.hidden = true;
 }
@@ -32,15 +34,9 @@ function start({ map, pieces, color }: VictoryScene): void {
   stop();
   if (calm()) return;
   const cascade = canvas ??= addOverlay(map, "cascade");
-  cascade.hidden = false;
   cascade.classList.remove("fading");
-  const { width } = cascade.getBoundingClientRect();
-  if (!width) return stop();
-  const scale = (width / MAP_WIDTH) * Math.min(devicePixelRatio, 2);
-  cascade.width = Math.round(MAP_WIDTH * scale);
-  cascade.height = Math.round(MAP_HEIGHT * scale);
-  const c = cascade.getContext("2d")!;
-  c.scale(scale, scale);
+  const { c, scale } = openOverlay(cascade);
+  if (!scale) return stop();
 
   const waiting = shuffled(pieces);
   const moving: Flight[] = [];
@@ -60,19 +56,12 @@ function start({ map, pieces, color }: VictoryScene): void {
     }
     for (let i = moving.length - 1; i >= 0; i--) if (moving[i].x < -moving[i].width || moving[i].x > MAP_WIDTH) moving.splice(i, 1);
   };
-  let last = performance.now(), owed = 0;
-  const run = (now: number) => {
-    // After a pause, such as in another tab, it goes on where it was.
-    owed = Math.min(owed + (now - last) * STEPS_PER_SECOND / 1000, 4);
-    last = now;
-    for (; owed >= 1; owed--) step();
-    if (waiting.length || moving.length) frame = requestAnimationFrame(run);
-    else ending = setTimeout(() => {
+  stopClock = runSteps({ perSecond: STEPS_PER_SECOND, most: 4 }, step, () => waiting.length + moving.length > 0, () => {
+    ending = setTimeout(() => {
       cascade.classList.add("fading");
       ending = setTimeout(stop, 1000);
     }, 1500);
-  };
-  frame = requestAnimationFrame(run);
+  });
 }
 
 function launch(piece: Piece, color: string, scale: number): Flight {

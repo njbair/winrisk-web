@@ -1,6 +1,6 @@
 // A reward for winning: the world fades, and waves from the last conquest wash the winner's colour over it.
 import type { Victory, VictoryScene } from "../../theme.ts";
-import { addOverlay } from "../map/overlay.ts";
+import { addOverlay, openOverlay } from "../map/overlay.ts";
 import { shorter } from "../map/round-world.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../../map/types.ts";
 import { canMove } from "../motion.ts";
@@ -17,12 +17,11 @@ const REACH = Math.hypot(MAP_WIDTH / 2, MAP_HEIGHT);
 const RISE = 0.12, SETTLE = 0.36;
 
 let frame = 0;
-let changes: Animation[] = [];
+const changes: Animation[] = [];
 
 function stop(): void {
   cancelAnimationFrame(frame);
-  for (const change of changes) change.cancel();
-  changes = [];
+  for (const change of changes.splice(0)) change.cancel();
   if (canvas) canvas.hidden = true;
 }
 
@@ -62,12 +61,7 @@ function start({ map, pieces, last, color }: VictoryScene): void {
     );
   });
 
-  const scale = ripple.parentElement!.clientWidth / MAP_WIDTH * Math.min(devicePixelRatio, 2);
-  ripple.width = Math.round(MAP_WIDTH * scale);
-  ripple.height = Math.round(MAP_HEIGHT * scale);
-  ripple.hidden = false;
-  const c = ripple.getContext("2d")!;
-  c.scale(scale, scale);
+  const { c } = openOverlay(ripple);
   const start = performance.now();
   const paint = (now: number) => {
     c.clearRect(0, 0, MAP_WIDTH, MAP_HEIGHT);

@@ -4,6 +4,7 @@
 import type { Victory, VictoryScene } from "../../theme.ts";
 import { addOverlay } from "../../shared/map/overlay.ts";
 import { pixelsOf } from "../../shared/map/pixels.ts";
+import { runTicks } from "../../shared/victory/clocks.ts";
 import { counter } from "../map/counter.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../../map/types.ts";
 import { canMove } from "../../shared/motion.ts";
@@ -48,14 +49,14 @@ function prepare(map: Element): HTMLCanvasElement {
   return palettes;
 }
 
-let frame = 0;
-let changes: Animation[] = [];
+/** Stops the clock that runs, if any. */
+let stopClock = (): void => {};
+const changes: Animation[] = [];
 let picture: SVGElement | null = null;
 
 function stop(): void {
-  cancelAnimationFrame(frame);
-  for (const change of changes) change.cancel();
-  changes = [];
+  stopClock();
+  for (const change of changes.splice(0)) change.cancel();
   picture?.style.removeProperty("filter");
   picture = null;
   if (canvas) canvas.hidden = true;
@@ -147,17 +148,7 @@ function start({ map, last: origin, pieces, adjacent, winner }: VictoryScene): v
     }
   };
 
-  // Does nothing but tell the time.
-  const clockwork = palettes.animate({ opacity: [1, 1] }, { duration: over * 1000, fill: "forwards" });
-  changes.push(clockwork);
-  let shown = -1;
-  const run = () => {
-    if (clockwork.playState === "finished") return stop();
-    const tick = Math.floor(Number(clockwork.currentTime ?? 0) / 1000 * TICKS_PER_SECOND + 1e-6);
-    if (tick !== shown) paint((shown = tick) / TICKS_PER_SECOND);
-    frame = requestAnimationFrame(run);
-  };
-  frame = requestAnimationFrame(run);
+  stopClock = runTicks(palettes, over, TICKS_PER_SECOND, paint, stop);
 }
 
 export const victory: Victory = { start, stop };
