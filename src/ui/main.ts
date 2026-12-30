@@ -264,7 +264,14 @@ function marksFor(s: GameState): Marks {
     const own = s.territories[t].owner === s.currentPlayer;
     return (s.phase === "ATTACK_TARGET" ? !own : own && !isFull(s, t)) ? [t] : [];
   });
-  return { from: s.from, to: s.to, targets };
+  const attack = s.phase === "ATTACK_TARGET" || s.phase === "BATTLE_RESULT" || s.phase === "ADVANCE";
+  const human = s.config.players[s.currentPlayer].kind === "human";
+  // The map would flicker if it got brighter between a computer's attacks. Fast ones attack too often for any dimming.
+  const dim = human ? attack ? "on" : "off"
+    : SPEEDS[speed]!.name === "Fast" ? "off"
+    : attack && s.to !== null ? "on"
+    : attack || s.phase === "CHOOSE_ACTION" ? "keep" : "off";
+  return { from: s.from, to: s.to, targets, attack, dim };
 }
 
 /** Whether the last render showed a game that was still on. */

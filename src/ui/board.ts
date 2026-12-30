@@ -45,6 +45,7 @@ function mapSvg(style: MapStyle, art: Art): SVGSVGElement {
   if (style === "parchment") paintLand(svg, art);
   if (style === "luna") paintRibbons(svg, art);
   if (style === "pixel") paintWaves(svg, art);
+  if (style === "modern" || style === "dark") paintShallows(svg, style, art);
   el("path", { d: art.neutral, class: "neutral" }, svg);
   return svg;
 }
@@ -71,6 +72,66 @@ function castShadow(svg: SVGSVGElement, defs: SVGDefsElement, art: Art): void {
   el("feGaussianBlur", { stdDeviation: 1 }, el("filter", { id, x: "-5%", y: "-5%", width: "110%", height: "110%" }, defs));
   const land = art.territories.map((t) => t.path).join("") + art.neutral;
   el("path", { d: land, class: "shadow", transform: "translate(1.2 1.8)", filter: `url(#${id})` }, svg);
+}
+
+/** The sea around the coasts of the Modern themes, from deep to shallow, as colours and how far out they reach. */
+const SHALLOWS = {
+  modern: [["#d0e0e5", 14], ["#d7e5ea", 8.5], ["#dfebee", 4]],
+  dark: [["#131e23", 15], ["#18262c", 9], ["#1f3038", 4.5]],
+} as const;
+
+/** An SVG as a picture, which browsers draw only once. "#land" is all land. */
+function landPicture(svg: SVGSVGElement, art: Art, filter: string, content: string): void {
+  const land = art.territories.map((t) => t.path).join("") + art.neutral;
+  const picture = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MAP_WIDTH} ${MAP_HEIGHT}" width="${MAP_WIDTH}" height="${MAP_HEIGHT}">` +
+    `<defs><path id="land" d="${land}"/><filter id="f" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">${filter}</filter></defs>${content}</svg>`;
+  el("image", { href: "data:image/svg+xml," + encodeURIComponent(picture), width: MAP_WIDTH, height: MAP_HEIGHT, class: "picture" }, svg);
+}
+
+/** A faint grid over the sea, as in an atlas. */
+const GRID = Array.from({ length: 12 }, (_, i) => `M${(i + 0.5) * MAP_WIDTH / 12} 0V${MAP_HEIGHT}`).join("") +
+  Array.from({ length: 8 }, (_, i) => `M0 ${MAP_HEIGHT / 2 + (i - 3.5) * MAP_WIDTH / 12}H${MAP_WIDTH}`).join("");
+
+/** Where the sea has room for the names and bonuses of the continents, indexed like CONTINENTS. */
+const CONTINENT_LABELS = [[43, 184], [113, 322], [244, 164], [278, 318], [590, 164], [604, 280]] as const;
+
+function nameContinents(svg: SVGSVGElement): void {
+  const g = el("g", { class: "continents", "aria-hidden": "true" }, svg);
+  CONTINENTS.forEach(({ name, bonus }, i) => {
+    const [x, y] = CONTINENT_LABELS[i]!;
+    el("text", { x, y }, g).textContent = name;
+    el("text", { x, y: y + 9.5, class: "bonus" }, g).textContent = `+${bonus}`;
+  });
+}
+
+/** Shallow water, with a soft shadow and a white coastline in the light theme. */
+function paintShallows(svg: SVGSVGElement, style: keyof typeof SHALLOWS, art: Art): void {
+  landPicture(svg, art, `<feGaussianBlur stdDeviation="1.6"/>`,
+    SHALLOWS[style].map(([colour, reach]) => `<use href="#land" fill="none" stroke="${colour}" stroke-width="${reach * 2}" stroke-linejoin="round"/>`).join("") +
+    `<path d="${GRID}" fill="none" stroke-width="0.6" ${style === "modern" ? `stroke="#4d7380" opacity="0.2"` : `stroke="#93b0ba" opacity="0.13"`}/>` +
+    (style === "modern"
+      ? `<use href="#land" x="1" y="2.2" fill="#23424d" opacity="0.4" filter="url(#f)"/><use href="#land" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>`
+      : ""));
+}
+
+/** Lies over the territories and draws each continent's edge as a coastline, also where it meets another continent. */
+function paintEdges(svg: SVGSVGElement, style: keyof typeof SHALLOWS, art: Art): void {
+  const land = (test: (continent: number) => boolean) => art.territories.map((t, i) => test(TERRITORIES[i].continent) ? t.path : "").join("");
+  if (style === "modern") {
+    // The coasts are there already. This adds the same shadow and white edge, but only on other continents.
+    return landPicture(svg, art, `<feGaussianBlur stdDeviation="1.2"/>`, CONTINENTS.map((_, c) =>
+      `<clipPath id="not${c}"><path d="${land((x) => x !== c)}"/></clipPath><g clip-path="url(#not${c})">` +
+      `<path d="${land((x) => x === c)}" transform="translate(1 2)" fill="#14262c" opacity="0.45" filter="url(#f)"/></g>`).join("") +
+      CONTINENTS.map((_, c) => `<path d="${land((x) => x === c)}" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round" clip-path="url(#not${c})"/>`).join(""));
+  }
+  // This covers the dark borders along the coast, but not those inside a continent: it is where the continent as a whole,
+  // slightly blurred, is neither solid nor empty.
+  const steep = (slope: number, start: number, name: string) =>
+    `<feComponentTransfer in="soft" result="${name}"><feFuncA type="linear" slope="${slope}" intercept="${start}"/></feComponentTransfer>`;
+  landPicture(svg, art, `<feGaussianBlur stdDeviation="0.55" result="soft"/>${steep(5, -4.1, "inside")}${steep(7, -0.7, "outside")}` +
+    `<feFlood flood-color="#93b0ba"/><feComposite in2="outside" operator="in"/><feComposite in2="inside" operator="out"/>`,
+    [...CONTINENTS.map((_, c) => land((x) => x === c)), art.neutral]
+      .map((d) => `<path d="${d}" stroke="#000" stroke-width="0.5" filter="url(#f)"/>`).join(""));
 }
 
 /** Luna's sea: soft, glowing ribbons that sweep across deep blue, under desktop icons. A separate picture, like the worn paper.
@@ -264,6 +325,7 @@ export function thumbnail(style: MapStyle): SVGSVGElement {
   const svg = mapSvg(style, art);
   if (isModern(style) || style === "pixel") el("path", { d: art.lines, class: "lines" }, svg);
   art.territories.forEach((t, i) => el("path", { d: t.path, class: "territory", "data-owner": (i * 7) % 3 }, svg));
+  if (style === "modern" || style === "dark") paintEdges(svg, style, art);
   if (style === "luna") paintGloss(svg, art);
   if (style === "pixel") paintBevel(svg, art);
   if (style === "original") el("path", { d: art.lines, class: "lines" }, svg);
@@ -275,7 +337,27 @@ export function thumbnail(style: MapStyle): SVGSVGElement {
   return svg;
 }
 
-export interface Marks { from: TerritoryId | null; to: TerritoryId | null; targets: TerritoryId[] }
+export interface Marks {
+  from: TerritoryId | null; to: TerritoryId | null; targets: TerritoryId[];
+  /** Whether this is an attack and not a move, and whether the rest of the map is dimmed for it. The Modern themes show both. */
+  attack: boolean; dim: "on" | "off" | "keep";
+}
+
+/** Arrows from one army counter to another. Two, one on each side, if the shorter way is over the edge of the map. */
+function arrows([x1, y1]: number[], [x2, y2]: number[]): { shaft: string; head: string } {
+  const over = Math.abs(x2 - x1) > MAP_WIDTH / 2 ? Math.sign(x2 - x1) * MAP_WIDTH : 0;
+  const wide = x2 - over - x1, high = y2 - y1, long = Math.hypot(wide, high), [ux, uy] = [wide / long, high / long];
+  const at = (x: number, y: number) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+  let shaft = "", head = "";
+  for (const shift of over ? [0, over] : [0]) {
+    // From the edge of one counter to just before the other.
+    const [ax, ay, bx, by] = [x1 + shift + ux * 7, y1 + uy * 7, x1 + shift + wide - ux * 8.5, y2 - uy * 8.5];
+    const [cx, cy] = [bx - ux * 6, by - uy * 6];
+    shaft += `M${at(ax, ay)}L${at(cx, cy)}`;
+    head += `M${at(bx, by)}L${at(cx - uy * 4, cy + ux * 4)}L${at(cx + uy * 4, cy - ux * 4)}z`;
+  }
+  return { shaft, head };
+}
 
 /** A territory as it lies on the map. */
 export interface Piece { path: string; box: DOMRect; label: number[]; armies: number }
@@ -345,6 +427,10 @@ export class Board {
     if (isModern(style) || style === "pixel") el("path", { d: art.lines, class: "lines" }, svg);
     this.shapes = art.territories.map((t, i) =>
       el("path", { d: t.path, class: "territory", "data-territory": i, tabindex: 0, role: "button", "aria-label": WORLD_MAPS[world][i].name }, svg));
+    if (style === "modern" || style === "dark") {
+      paintEdges(svg, style, art);
+      nameContinents(svg);
+    }
     if (style === "luna") paintGloss(svg, art);
     if (style === "pixel") paintBevel(svg, art);
     if (style === "original") el("path", { d: art.lines, class: "lines" }, svg);
@@ -379,6 +465,29 @@ export class Board {
     marks.targets.forEach((t, i) => outline(t, "target").style.setProperty("--turn", String(i / marks.targets.length)));
     if (marks.from !== null) outline(marks.from, "from");
     if (marks.to !== null) outline(marks.to, "to");
+    if (this.style !== "modern" && this.style !== "dark") return;
+    if (marks.attack && marks.from !== null && marks.to !== null) {
+      const { shaft, head } = arrows(this.art.territories[marks.from].label, this.art.territories[marks.to].label);
+      // First wider and in another colour, to stand out from the land.
+      for (const kind of ["arrow under", "arrow"]) {
+        const g = el("g", { class: kind }, this.marks);
+        el("path", { d: shaft, class: "shaft" }, g);
+        el("path", { d: head, class: "head" }, g);
+      }
+    }
+    this.dim(marks);
+  }
+
+  /** Dims all but the territories in an attack. */
+  private dim({ from, to, targets, dim }: Marks): void {
+    if (dim === "keep") return;
+    this.host.querySelector("svg")!.classList.toggle("dimmed", dim === "on");
+    if (dim === "off") return;
+    this.shapes.forEach((shape, t) => {
+      const involved = t === from || t === to || targets.includes(t);
+      shape.classList.toggle("involved", involved);
+      this.labels[t].box.parentElement!.classList.toggle("involved", involved);
+    });
   }
 
   pieces(s: GameState): Piece[] {

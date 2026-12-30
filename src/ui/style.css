@@ -112,16 +112,29 @@ main { padding: 0 16px 16px; }
 .original .territory:is(:hover, :focus-visible) { filter: brightness(0.75); }
 
 .modern { --p0: #d5503f; --p1: #3d9a6b; --p2: #3f73c6; --none: #a9b6b6; }
-.modern .sea { fill: #dbe7ea; }
+.modern .sea { fill: #c9dbe1; }
+.modern .picture { pointer-events: none; }
 .modern .neutral { fill: #c5d0d0; }
 .modern .lines { fill: none; stroke: #6f8b94; stroke-width: 0.8; stroke-dasharray: 2 2; }
-.modern .territory { stroke: #fff; stroke-width: 0.9; stroke-linejoin: round; transition: fill 0.2s; }
+.modern .territory { stroke: #fff; stroke-width: 0.7; stroke-linejoin: round; transition: fill 0.2s; }
 .modern .labels rect { fill: #14262c; }
 .modern .labels text { fill: #fff; font: 600 8.5px var(--font); }
+/* Only claimed territories have a counter, so that the board is calm while players claim them. */
+.modern:not(.luna) .labels rect[data-owner="none"], .modern:not(.luna) .labels rect[data-owner="none"] + text { display: none; }
 .modern .marks path { fill: none; stroke-width: 2; stroke-linejoin: round; }
 .modern .from, .modern .to { stroke: #14262c; }
 .modern .target { stroke: #14262c; stroke-width: 1.4; stroke-dasharray: 2.5 2; }
 .modern .territory:is(:hover, :focus-visible) { filter: brightness(1.12); }
+.modern .continents { pointer-events: none; }
+.modern .continents text { fill: #47636d; font: 600 7.5px var(--font); letter-spacing: 0.04em; text-anchor: middle; }
+.modern .continents .bonus { font-size: 9px; font-weight: 700; }
+.modern .labels g { transition: opacity 0.2s; }
+.modern.dimmed .territory:not(.involved) { fill: color-mix(in srgb, var(--owner) 38%, #dce6e9); }
+.modern.dimmed .labels g:not(.involved) { opacity: 0.45; }
+.modern .marks .shaft { stroke: #14262c; stroke-width: 2.4; }
+.modern .marks .head { fill: #14262c; }
+.modern .marks .under path { stroke: #fff; stroke-width: 4.8; }
+.modern .marks .under .head { stroke-width: 2.4; }
 
 .dark { --p0: #cf5a4b; --p1: #3f9468; --p2: #4a7ccb; --none: #5b6b71; }
 .dark .sea { fill: #0f171b; }
@@ -129,6 +142,11 @@ main { padding: 0 16px 16px; }
 .dark .lines { stroke: #6d8891; }
 .dark .territory { stroke: #0f171b; }
 .dark .from, .dark .to, .dark .target { stroke: #fff; }
+.dark .continents text { fill: #93a9b1; }
+.dark.dimmed .territory:not(.involved) { fill: color-mix(in srgb, var(--owner) 38%, #161f24); }
+.dark .marks .shaft { stroke: #fff; }
+.dark .marks .head { fill: #fff; }
+.dark .marks .under path { stroke: #0f171b; }
 
 /* The land shows its continent, so the owner shows on the army counter. */
 .parchment {
@@ -204,6 +222,12 @@ main { padding: 0 16px 16px; }
 #players .current { background: var(--accent); }
 #players .current > * { color: var(--accent-ink); }
 #players .current .player path { stroke: var(--accent-ink); }
+/* The Modern themes only tint the row, with a stripe in the player's colour. */
+:root:is([data-map="modern"], [data-map="dark"]) #players .current {
+  background: color-mix(in srgb, var(--owner) 14%, var(--panel)); box-shadow: inset 3px 0 var(--owner); border-radius: 4px;
+  > * { color: var(--ink); }
+  .player path { stroke: var(--ink); }
+}
 #players .out { text-decoration: line-through; }
 /* Room for long messages, so that what follows stays put. */
 #status { min-height: 2.8em; }
