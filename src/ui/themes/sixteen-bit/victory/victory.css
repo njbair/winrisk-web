@@ -1,1 +1,1 @@
-#fireworks { image-rendering: pixelated; }
+:root[data-theme="sixteen-bit"] #fireworks { image-rendering: pixelated; }

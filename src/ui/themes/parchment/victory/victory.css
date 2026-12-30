@@ -1,4 +1,4 @@
 /* When a game is won: the way of the conqueror, and a seal that stays in the frame. */
-#route.fading { opacity: 0; transition: opacity 1s steps(24); }
-#seal { position: absolute; right: 1.8%; bottom: 2.5%; width: 11.5%; height: auto; rotate: 7deg; pointer-events: none; }
-#map.zoomed ~ #seal { visibility: hidden; }
+:root[data-theme="parchment"] #route.fading { opacity: 0; transition: opacity 1s steps(24); }
+:root[data-theme="parchment"] #seal { position: absolute; right: 1.8%; bottom: 2.5%; width: 11.5%; height: auto; rotate: 7deg; pointer-events: none; }
+:root[data-theme="parchment"] #map.zoomed ~ #seal { visibility: hidden; }

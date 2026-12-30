@@ -547,7 +547,7 @@ Original text, for the status area (`%s` is a name, `%i` a number):
 24. The continent bonuses in the instructions match section 3.1.
 25. The log accounts for every army placed and lost in whole computer games, numbers the turns, adds up placement clicks, drops undone ones, and never exceeds its limit.
 26. Pinching zooms the map around the fingers, between the whole map and 4 times, and dragging never moves it out of its frame.
-27. The themes are organised as section 14.1 says: imports go one way and never between themes, every folder is in the list under its own ID, only the list and `styles.css` name themes, at least two themes use each shared file, animation names are unique, each theme sets all basic values, and old saved IDs lead to their theme.
+27. The themes are organised as section 14.1 says: imports go one way and never between themes, every folder is in the list under its own ID, only the list and `styles.css` name themes, at least two themes use each shared file, every style rule of a theme applies to that theme only, animation names are unique, each theme sets all basic values, and old saved IDs lead to their theme.
 
 ## 14. Themes and interface [D]
 
@@ -587,7 +587,7 @@ Original text, for the status area (`%s` is a name, `%i` a number):
 - Imports go one way. `src/engine` imports nothing from outside it. `src/ui/map`, with the map's dimensions, its types and `el()`, uses only the engine. Themes use both, but nothing else in `src/ui`, and no theme imports from another. `board.ts`, `zoom.ts` and the rest of `src/ui` take only types from `theme.ts`. `main.ts` also imports the list.
 - The application draws what is the same for all themes, and never checks which one is active. It reports events, which a theme can react to: `themeEnter`, `themeLeave`, `pause`, `resume` and `promptChange` for the page, and `mapUpdate` and `hoverEnd` for the map. They are named after what happens, not after what a theme shows for it.
 - The maps' geography belongs to the engine, and their drawings to the themes. Three sets of shapes serve all eight themes.
-- `index.html` loads only `src/ui/styles.css`. It imports the general styles, then the shared ones, then each theme's `theme.css`. Animation names start with the theme's ID, or with `shared`, because CSS has only one set of them for the whole page.
+- `index.html` loads only `src/ui/styles.css`. It imports the general styles, then the shared ones, then each theme's `theme.css`. Every rule of a theme needs its ID, as `data-theme` on the page or as a class on the map, so no theme depends on another's styles. Animation names start with the theme's ID, or with `shared`, because CSS has only one set of them for the whole page.
 - Importing a theme does not touch the page, so tests can load the list without a browser. Canvases and patterns are made when first used.
 - The browser remembers the theme's ID. Up to version 1.8.1, five themes had other IDs, and these still work.
 

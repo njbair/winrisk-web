@@ -1,5 +1,9 @@
-/* The only stylesheet that index.html loads. The order matters: later files override earlier ones.
-   Animation names are shared by all of them, so each starts with the name of its theme, or with "shared". */
+/* The only stylesheet that index.html loads. There are three levels, and each can override the ones before it:
+   1. page.css, the general layout
+   2. shared, which themes opt in to with a class
+   3. the theme itself
+   No theme depends on another: every rule of a theme needs that theme's ID, so their order here is only that of the menu.
+   Animation names cannot be limited like that, so each starts with the ID of its theme, or with "shared". */
 @import "./page.css";
 @import "./themes/shared/theme.css";
 @import "./themes/classic/theme.css";

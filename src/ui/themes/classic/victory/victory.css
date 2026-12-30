@@ -1,2 +1,2 @@
 /* It stands on the map, and clicks go through it. */
-.flag { pointer-events: none; }
+.classic .flag { pointer-events: none; }

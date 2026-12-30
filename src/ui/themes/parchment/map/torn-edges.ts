@@ -29,7 +29,7 @@ function outline(depth: number, sides: boolean): string {
   return "M" + [...top, ...right, ...bottom, ...left].map(([x, y]) => `${x!.toFixed(1)} ${y!.toFixed(1)}`).join("L") + "z";
 }
 
-/** Stays on the board, but other themes hide it. One for the sidebar layout, and one for narrow screens, where the map fills the width and is smaller. */
+/** One for the sidebar layout, and one for narrow screens, where the map fills the width and is smaller. */
 export function addTornEdges({ board }: MapScene): void {
   if (board.querySelector(".torn")) return;
   board.append(...[["all-sides", outline(1, true)], ["top-and-bottom", outline(1.6, false)]].map(([name, paper]) => {
@@ -39,4 +39,8 @@ export function addTornEdges({ board }: MapScene): void {
     el("path", { class: "edge", d: paper }, svg);
     return svg;
   }));
+}
+
+export function removeTornEdges({ board }: MapScene): void {
+  for (const edges of board.querySelectorAll(".torn")) edges.remove();
 }

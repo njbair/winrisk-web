@@ -94,6 +94,43 @@ test("themes: at least two use each shared file", () => {
   for (const file of shared) assert.ok(users(file).length >= 2, `${file} is used by: ${users(file).join(", ") || "none"}`);
 });
 
+/** The selectors of all rules that are not inside another rule, split at their commas. Those in @media count too. */
+function selectorsOf(css: string): string[] {
+  const found: string[] = [];
+  const open: ("media" | "other")[] = [];
+  let text = "", depth = 0;
+  for (const c of withoutComments(css)) {
+    if (c === "{") {
+      const start = text.trim(), media = start.startsWith("@media");
+      if (!start.startsWith("@") && !open.includes("other")) {
+        let part = "";
+        for (const s of start + ",") {
+          depth += s === "(" ? 1 : s === ")" ? -1 : 0;
+          if (s === "," && depth === 0) found.push(part.trim()), part = "";
+          else part += s;
+        }
+      }
+      open.push(media ? "media" : "other");
+      text = "";
+    } else if (c === "}") {
+      open.pop();
+      text = "";
+    } else if (c === ";") text = "";
+    else text += c;
+  }
+  return found;
+}
+
+test("themes: every style rule of a theme applies to that theme only", () => {
+  assert.deepEqual(selectorsOf("/* .x {} */ .a:is(.b, .c), #d { e: f; &:hover { g: h; } } @media (i) { .j { k: l; } } @keyframes m { to { n: o; } } .p { q: r }"),
+    [".a:is(.b, .c)", "#d", ".j", ".p"]);
+  const needs = (id: string) => new RegExp(`\\[data-theme="${id}"\\]|\\.${id}(?![\\w-])`);
+  for (const id of IDS) for (const file of files(`src/ui/themes/${id}`, ".css")) for (const selector of selectorsOf(read(file))) {
+    assert.match(selector, needs(id), `${file}: ${selector}`);
+    for (const other of IDS) if (other !== id) assert.doesNotMatch(selector, needs(other), `${file}: ${selector}`);
+  }
+});
+
 test("themes: animation names are unique, defined, and start with their theme", () => {
   const defined: string[] = [], used = new Set<string>();
   for (const file of files("src", ".css")) {
