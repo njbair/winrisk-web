@@ -1,5 +1,5 @@
 // The map breaks up into big pixels while the game is paused.
-import type { ThemeMap } from "../../theme.ts";
+import type { MapScene } from "../../theme.ts";
 import { addOverlay } from "../../shared/map/overlay.ts";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
 import { canMove } from "../../shared/motion.ts";
@@ -13,16 +13,33 @@ let made: { mosaic: HTMLCanvasElement; snapshot: HTMLCanvasElement } | undefined
 let stepping: ReturnType<typeof setTimeout> | undefined;
 let shown = SIZES[0];
 
-/** Goes through the sizes one by one, up when the game pauses and down when it goes on. The overlay that dims the map
- *  gets darker and lighter in the same steps. */
-function set(map: HTMLElement, overlay: HTMLElement, paused: boolean): void {
-  const moves = canMove();
-  if (!paused && (!moves || !made || made.mosaic.hidden)) return clear(overlay);
+/** In steps, from small to big pixels. */
+export function breakUp({ map, pauseOverlay }: MapScene): void {
+  made ??= { mosaic: addOverlay(map, "mosaic"), snapshot: document.createElement("canvas") };
+  takeSnapshot(map.querySelector("svg")!, made.snapshot);
+  goThrough(canMove() ? SIZES : SIZES.slice(-1), made, pauseOverlay, false);
+}
+
+/** The same steps back, from the size that shows now. */
+export function reassemble(scene: MapScene): void {
+  if (!canMove() || !made || made.mosaic.hidden) return restore(scene);
+  goThrough(SIZES.slice(0, SIZES.indexOf(shown) + 1).reverse(), made, scene.pauseOverlay, true);
+}
+
+/** Shows the map as it is, at once. */
+export function restore({ pauseOverlay }: MapScene): void {
   clearTimeout(stepping);
-  const { mosaic, snapshot } = made ??= { mosaic: addOverlay(map, "mosaic"), snapshot: document.createElement("canvas") };
-  if (paused) takeSnapshot(map.querySelector("svg")!, snapshot);
-  const steps = !moves ? SIZES.slice(-1) : paused ? [...SIZES] : SIZES.slice(0, SIZES.indexOf(shown) + 1).reverse();
-  overlay.classList.toggle("leaving", !paused);
+  if (made) made.mosaic.hidden = true;
+  pauseOverlay.classList.remove("leaving");
+  pauseOverlay.style.opacity = "";
+}
+
+/** Shows the sizes one by one. The overlay that dims the map gets darker and lighter in the same steps. `leaving` is
+ *  whether the map itself shows after the last one. */
+function goThrough(sizes: readonly number[], { mosaic, snapshot }: NonNullable<typeof made>, overlay: HTMLElement, leaving: boolean): void {
+  clearTimeout(stepping);
+  const steps = [...sizes];
+  overlay.classList.toggle("leaving", leaving);
   const step = () => {
     const size = steps.shift();
     if (size) {
@@ -38,20 +55,10 @@ function set(map: HTMLElement, overlay: HTMLElement, paused: boolean): void {
       mosaic.hidden = true;
       overlay.classList.remove("leaving");
     }
-    if (steps.length || (size && !paused)) stepping = setTimeout(step, 110);
+    if (steps.length || (size && leaving)) stepping = setTimeout(step, 110);
   };
   step();
 }
-
-/** Shows the map as it is, at once. */
-function clear(overlay: HTMLElement): void {
-  clearTimeout(stepping);
-  if (made) made.mosaic.hidden = true;
-  overlay.classList.remove("leaving");
-  overlay.style.opacity = "";
-}
-
-export const pausing: ThemeMap["pausing"] = { set, clear };
 
 /** Draws the part of the map in view, with its colours but without its fine textures. */
 function takeSnapshot(svg: SVGSVGElement, snapshot: HTMLCanvasElement): void {

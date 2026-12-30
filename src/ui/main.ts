@@ -4,8 +4,7 @@ import {
   type Action, type Amount, type GameConfig, type GameState, type Level, type PlayerId, type Seat, type TerritoryId, type WorldMap,
 } from "../engine/index.ts";
 import { THEMES, themeOf } from "../themes/index.ts";
-import { say } from "../themes/shared/page/typing.ts";
-import type { Theme, VictoryScene } from "../themes/theme.ts";
+import type { MapScene, Theme, VictoryScene } from "../themes/theme.ts";
 import { Board, thumbnail, type Marks, type Press } from "./board.ts";
 import { drawDie, playerIcon } from "./icons.ts";
 import { campaign, numberTurns, record, type Entry } from "./log.ts";
@@ -324,7 +323,7 @@ function render(): void {
   $("#cards").textContent = s.phase !== "GAME_OVER" ? describeCards(s, mine) : "";
 
   renderLog();
-  say(() => !!theme.typesText, [$("#turn"), winner !== null ? `${winner} Has Conquered The World!` : s.phase === "GAME_OVER" ? "" : `It is ${s.config.players[s.currentPlayer].name}'s turn.`],
+  setPrompt([$("#turn"), winner !== null ? `${winner} Has Conquered The World!` : s.phase === "GAME_OVER" ? "" : `It is ${s.config.players[s.currentPlayer].name}'s turn.`],
     [$("#prompt"), mine ? prompt(s) : ""]);
 
   $("#intent").hidden = !(mine && s.phase === "CHOOSE_ACTION");
@@ -336,6 +335,14 @@ function render(): void {
   for (const b of document.querySelectorAll<HTMLElement>("#intent button")) b.ariaPressed = String(b.dataset.intent === intent);
   for (const b of document.querySelectorAll<HTMLElement>("#amounts button")) b.ariaPressed = String(b.dataset.amount === String(amount));
   renderHover();
+}
+
+function setPrompt(...texts: [element: HTMLElement, text: string][]): void {
+  const lines = texts.map(([element, text]) => ({ element, text, before: element.textContent! }));
+  const changed = lines.filter(({ before, text }) => text !== before);
+  if (!changed.length) return;
+  for (const { element, text } of changed) element.textContent = text;
+  theme.on?.promptChange?.(lines);
 }
 
 function victoryScene(s: GameState): VictoryScene {
@@ -452,6 +459,7 @@ function renderHover(): void {
 // --- Theme ---
 
 let theme: Theme = THEMES[0];
+const mapScene: MapScene = { board: $("#board"), map: $("#map"), pauseOverlay: $("#paused") };
 
 $("#theme-choice").append(...THEMES.map(({ id, name }) => new Option(name, id)));
 $(".theme-cards").append(...THEMES.map(({ id, name, map }) => {
@@ -483,7 +491,7 @@ function drawBoard(): void {
 function setTheme(next: Theme): void {
   if (next !== theme) {
     clearVictory();
-    theme.map.pausing?.clear($("#paused"));
+    theme.on?.themeLeave?.(mapScene);
   }
   theme = next;
   const page = document.documentElement;
@@ -492,10 +500,10 @@ function setTheme(next: Theme): void {
   $<HTMLSelectElement>("#theme-choice").value = theme.id;
   $<HTMLInputElement>(`#setup [name="theme"][value="${theme.id}"]`).checked = true;
   save(THEME_KEY, theme.id);
-  theme.map.addFrame?.($("#board"));
+  theme.on?.themeEnter?.(mapScene);
   drawBoard();
   render();
-  theme.map.pausing?.set($("#map"), $("#paused"), !$("#paused").hidden);
+  if (!$("#paused").hidden) theme.on?.pause?.(mapScene);
 }
 
 $("#theme-choice").addEventListener("change", (e) => setTheme(themeOf((e.target as HTMLSelectElement).value)));
@@ -543,7 +551,7 @@ function showOpen(): void {
   $("#game-button").ariaExpanded = setup.open || pauseMenu.open ? "true" : null;
   if (setup.open) theme.victory.stop();
   const paused = sidebar.matches && !!game && game.phase !== "GAME_OVER" && (pauseMenu.open || message.open);
-  if ($("#paused").hidden === paused) theme.map.pausing?.set($("#map"), $("#paused"), paused);
+  if ($("#paused").hidden === paused) theme.on?.[paused ? "pause" : "resume"]?.(mapScene);
   $("#paused").hidden = !paused;
   $("#map").inert = paused;
   returnFocus();

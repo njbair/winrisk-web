@@ -84,7 +84,7 @@ export class Board {
     host.addEventListener("auxclick", (e) => e.button === 1 && onPress(at(e), "middle"));
     const hover = (id: TerritoryId | null) => {
       if (id === this.hovered) return;
-      if (this.hovered !== null) this.map.afterglow?.leave(this.parts, this.hovered);
+      if (this.hovered !== null) this.map.on?.hoverEnd?.(this.parts, this.hovered);
       this.hovered = id;
       this.onHover();
     };
@@ -110,7 +110,7 @@ export class Board {
     svg.setAttribute("aria-label", "World map");
     this.svg = svg;
     this.shades = shades;
-    const land = el("g", { class: "ghosts" }, svg);
+    const aboveLand = el("g", { class: "layer" }, svg);
     const marks = el("g", { class: "marks" }, svg);
     const names = el("g", { class: "names", "aria-hidden": "true" }, svg);
     this.names = art.territories.map(({ name }) => {
@@ -123,7 +123,7 @@ export class Board {
       const g = el("g", {}, counters);
       return { box: el("rect", {}, g), text: el("text", {}, g) };
     });
-    this.parts = { art, shapes, labels, marks, ghosts: { land, counts: el("g", { class: "ghosts" }, svg) } };
+    this.parts = { art, shapes, labels, marks, layers: { aboveLand, aboveCounts: el("g", { class: "layer" }, svg) } };
     map.paintTop?.(svg);
     this.host.replaceChildren(svg);
     this.zoom.apply();
@@ -132,7 +132,7 @@ export class Board {
   /** `s` must be on the map last given to `setMap`. */
   render(s: GameState, marks: Marks): void {
     const draw = () => this.draw(s, marks);
-    if (this.map.afterglow) this.map.afterglow.during(this.parts, draw);
+    if (this.map.on?.mapUpdate) this.map.on.mapUpdate(this.parts, draw);
     else draw();
   }
 

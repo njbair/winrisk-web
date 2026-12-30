@@ -33,13 +33,13 @@
 @keyframes monochrome-march { from { stroke-dashoffset: 8; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .standard.monochrome .marks .shaft { animation: none; } }
 /* What fades after it is gone (map/ghosts.ts). */
-.standard.monochrome .ghosts { pointer-events: none; fill: none; stroke: #6dffa0; stroke-width: 2; }
-.standard.monochrome .ghosts .shade { stroke: none; }
-.standard.monochrome .ghosts .target { stroke-dasharray: 4 3; }
-.standard.monochrome .ghosts .shaft { stroke-width: 3; stroke-dasharray: 5 3; }
-.standard.monochrome .ghosts .lock { stroke-width: 1.8; }
-.standard.monochrome .ghosts .head { display: none; }
-.standard.monochrome .ghosts text { fill: #9dffc0; stroke: none; font: 700 8px var(--font); text-anchor: middle; }
+.standard.monochrome .layer { pointer-events: none; fill: none; stroke: #6dffa0; stroke-width: 2; }
+.standard.monochrome .layer .shade { stroke: none; }
+.standard.monochrome .layer .target { stroke-dasharray: 4 3; }
+.standard.monochrome .layer .shaft { stroke-width: 3; stroke-dasharray: 5 3; }
+.standard.monochrome .layer .lock { stroke-width: 1.8; }
+.standard.monochrome .layer .head { display: none; }
+.standard.monochrome .layer text { fill: #9dffc0; stroke: none; font: 700 8px var(--font); text-anchor: middle; }
 /* The rest of the map is a wireframe meanwhile. */
 .standard.monochrome.dimmed .territory:not(.involved) { fill: #020a04; stroke: #25944a; stroke-width: 0.9; }
 .standard.monochrome.dimmed .labels g:not(.involved) rect { fill: none; stroke: none; }

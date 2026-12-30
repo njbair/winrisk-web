@@ -1,6 +1,6 @@
 // The afterglow. Phosphor goes on glowing for a while, so what disappears from the map leaves a ghost that fades.
 import type { TerritoryId } from "../../../engine/index.ts";
-import type { MapParts, ThemeMap } from "../../theme.ts";
+import type { MapParts } from "../../theme.ts";
 import { el } from "../../shared/map/svg.ts";
 import { canMove } from "../../shared/motion.ts";
 
@@ -33,24 +33,25 @@ function shadeOf({ art }: MapParts, territories: readonly TerritoryId[], fill: s
   return shade;
 }
 
-export const afterglow: ThemeMap["afterglow"] = {
-  during(parts, draw) {
-    const { shapes, labels, marks, ghosts } = parts;
-    const lands = shapes.map(litBy), counts = labels.map(({ text }) => text.cloneNode(true) as Element);
-    const before = [...marks.children];
-    draw();
-    // One shape for each owner, as up to 40 patterned ones are slow to draw.
-    const gone = lands.map((owner, t) => owner === litBy(shapes[t]!) ? null : owner);
-    leaveGhost(ghosts.land, ["0", "1", "2"].filter((owner) => gone.includes(owner)).map((owner) =>
-      shadeOf(parts, gone.flatMap((was, t) => was === owner ? [t] : []), `url("#monochrome-${owner}")`)), 0.75, 1.5);
-    // The marks are new each time, but most of them look the same. The dark edges under the arrows never glowed.
-    const now = new Set([...marks.children].map((mark) => mark.outerHTML));
-    leaveGhost(ghosts.land, before.filter((mark) => !mark.classList.contains("under") && !now.has(mark.outerHTML)), 0.8, 1.3);
-    leaveGhost(ghosts.counts, counts.filter((count, t) => count.textContent && count.textContent !== labels[t]!.text.textContent && lands[t] !== null), 0.6, 1);
-  },
-  leave(parts, t) {
-    const shape = parts.shapes[t]!, unclaimed = shape.getAttribute("data-owner") === "none";
-    // Dark land in an attack does not light up.
-    if (unclaimed || litBy(shape) !== null) leaveGhost(parts.ghosts.land, [shadeOf(parts, [t], "#6dffa0")], unclaimed ? 0.25 : 0.45, 1);
-  },
-};
+/** Leaves ghosts of the owners, marks and army counts that `draw` takes away. */
+export function fadeChanges(parts: MapParts, draw: () => void): void {
+  const { shapes, labels, marks, layers } = parts;
+  const lands = shapes.map(litBy), counts = labels.map(({ text }) => text.cloneNode(true) as Element);
+  const before = [...marks.children];
+  draw();
+  // One shape for each owner, as up to 40 patterned ones are slow to draw.
+  const gone = lands.map((owner, t) => owner === litBy(shapes[t]!) ? null : owner);
+  leaveGhost(layers.aboveLand, ["0", "1", "2"].filter((owner) => gone.includes(owner)).map((owner) =>
+    shadeOf(parts, gone.flatMap((was, t) => was === owner ? [t] : []), `url("#monochrome-${owner}")`)), 0.75, 1.5);
+  // The marks are new each time, but most of them look the same. The dark edges under the arrows never glowed.
+  const now = new Set([...marks.children].map((mark) => mark.outerHTML));
+  leaveGhost(layers.aboveLand, before.filter((mark) => !mark.classList.contains("under") && !now.has(mark.outerHTML)), 0.8, 1.3);
+  leaveGhost(layers.aboveCounts, counts.filter((count, t) => count.textContent && count.textContent !== labels[t]!.text.textContent && lands[t] !== null), 0.6, 1);
+}
+
+/** Leaves a ghost of the highlight on a territory. */
+export function fadeHighlight(parts: MapParts, t: TerritoryId): void {
+  const shape = parts.shapes[t]!, unclaimed = shape.getAttribute("data-owner") === "none";
+  // Dark land in an attack does not light up.
+  if (unclaimed || litBy(shape) !== null) leaveGhost(parts.layers.aboveLand, [shadeOf(parts, [t], "#6dffa0")], unclaimed ? 0.25 : 0.45, 1);
+}

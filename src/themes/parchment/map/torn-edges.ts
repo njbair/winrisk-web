@@ -1,5 +1,6 @@
 // The torn edges of the paper: strips in the page's colour that cover the edges of the map.
 import { SeededRng } from "../../../engine/index.ts";
+import type { MapScene } from "../../theme.ts";
 import { el } from "../../shared/map/svg.ts";
 import { MAP_HEIGHT as H, MAP_WIDTH as W } from "../../shared/map/types.ts";
 
@@ -28,8 +29,8 @@ function outline(depth: number, sides: boolean): string {
   return "M" + [...top, ...right, ...bottom, ...left].map(([x, y]) => `${x!.toFixed(1)} ${y!.toFixed(1)}`).join("L") + "z";
 }
 
-/** For the sidebar layout, and for narrow screens, where the map fills the width and is smaller. */
-export function addFrame(board: HTMLElement): void {
+/** Stays on the board, but other themes hide it. One for the sidebar layout, and one for narrow screens, where the map fills the width and is smaller. */
+export function addTornEdges({ board }: MapScene): void {
   if (board.querySelector(".torn")) return;
   board.append(...[["all-sides", outline(1, true)], ["top-and-bottom", outline(1.6, false)]].map(([name, paper]) => {
     const svg = el("svg", { class: `torn ${name}`, viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", "aria-hidden": "true" });

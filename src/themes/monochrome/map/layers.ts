@@ -5,7 +5,7 @@ import { GRID, nameContinents, paintGlowingEdges } from "../../shared/map/contin
 import { standardCounter } from "../../shared/map/counter.ts";
 import { smooth } from "../../shared/map/smooth-shapes.ts";
 import { landPicture } from "../../shared/map/svg.ts";
-import { afterglow } from "./ghosts.ts";
+import { fadeChanges, fadeHighlight } from "./ghosts.ts";
 import { addPatterns } from "./patterns.ts";
 
 export const map: ThemeMap = {
@@ -24,5 +24,5 @@ export const map: ThemeMap = {
   },
   counter: standardCounter,
   drawAttack: drawDashes,
-  afterglow,
+  on: { mapUpdate: fadeChanges, hoverEnd: fadeHighlight },
 };
