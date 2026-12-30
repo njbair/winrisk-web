@@ -5,7 +5,7 @@ import { pixelExact } from "./shapes.ts";
 
 export const map: ThemeMap = {
   shapes: pixelExact,
-  classes: ["original"],
+  classes: ["classic"],
   lines: "over",
   counter,
   // Without its lakes, which would show up as dots when outlined. Outer edges start by going right here, and holes never do.

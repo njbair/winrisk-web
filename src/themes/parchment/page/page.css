@@ -1,4 +1,4 @@
-:root[data-map="parchment"] {
+:root[data-theme="parchment"] {
   --p0: #da2f22; --p1: #348240; --p2: #3272cc; --none: #8d8069;
   --page: #ecdcb8; --ink: #37240f; --muted: #6a5233; --panel: #f7ecd0; --field: #fdf6e3; --accent: #6b3a1c; --accent-ink: #fff6e0;
   --edge: 1px solid; --edge-colour: #b89a68; --edge-in: #6b3a1c;

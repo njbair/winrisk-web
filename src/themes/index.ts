@@ -11,3 +11,14 @@ import { sixteenBit } from "./sixteen-bit/index.ts";
 
 /** In the order of the menus. The first is the one to start with. */
 export const THEMES: readonly [Theme, ...Theme[]] = [classic, luna, monochrome, cga, sixteenBit, parchment, modernLight, modernDark];
+
+/** What some themes were called up to version 1.8.1. Browsers may still remember them. */
+const OLD_IDS: Record<string, string> = {
+  original: "classic", mono: "monochrome", pixel: "sixteen-bit", modern: "modern-light", dark: "modern-dark",
+};
+
+/** The theme with an ID, or the first one if there is none. */
+export function themeOf(id: string | null): Theme {
+  const now = id !== null && Object.hasOwn(OLD_IDS, id) ? OLD_IDS[id] : id;
+  return THEMES.find((theme) => theme.id === now) ?? THEMES[0];
+}

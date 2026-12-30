@@ -4,7 +4,7 @@ import { map } from "./map/layers.ts";
 import { victory } from "./victory/fireworks.ts";
 
 export const sixteenBit: Theme = {
-  id: "pixel",
+  id: "sixteen-bit",
   name: "16-Bit 1994",
   typesText: true,
   map,

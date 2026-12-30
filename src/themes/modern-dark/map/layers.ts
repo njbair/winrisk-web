@@ -8,7 +8,7 @@ import { smooth } from "../../shared/map/smooth-shapes.ts";
 
 export const map: ThemeMap = {
   shapes: smooth,
-  classes: ["standard", "fading", "bare-unclaimed", "dark"],
+  classes: ["standard", "fading", "bare-unclaimed", "modern-dark"],
   lines: "under",
   paintUnder: (svg, art) => paintShallows(svg, art, [["#131e23", 15], ["#18262c", 9], ["#1f3038", 4.5]], `stroke="#93b0ba" opacity="0.13"`),
   paintOver(svg, art, preview) {

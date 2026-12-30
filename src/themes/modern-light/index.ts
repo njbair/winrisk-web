@@ -4,7 +4,7 @@ import { map } from "./map/layers.ts";
 import { victory } from "../shared/victory/ripple.ts";
 
 export const modernLight: Theme = {
-  id: "modern",
+  id: "modern-light",
   name: "Modern (Light)",
   pageClasses: ["tinted-buttons", "tinted-row"],
   map,

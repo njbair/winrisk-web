@@ -42,7 +42,7 @@ export const afterglow: ThemeMap["afterglow"] = {
     // One shape for each owner, as up to 40 patterned ones are slow to draw.
     const gone = lands.map((owner, t) => owner === litBy(shapes[t]!) ? null : owner);
     leaveGhost(ghosts.land, ["0", "1", "2"].filter((owner) => gone.includes(owner)).map((owner) =>
-      shadeOf(parts, gone.flatMap((was, t) => was === owner ? [t] : []), `url("#mono-${owner}")`)), 0.75, 1.5);
+      shadeOf(parts, gone.flatMap((was, t) => was === owner ? [t] : []), `url("#monochrome-${owner}")`)), 0.75, 1.5);
     // The marks are new each time, but most of them look the same. The dark edges under the arrows never glowed.
     const now = new Set([...marks.children].map((mark) => mark.outerHTML));
     leaveGhost(ghosts.land, before.filter((mark) => !mark.classList.contains("under") && !now.has(mark.outerHTML)), 0.8, 1.3);

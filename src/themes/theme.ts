@@ -3,7 +3,7 @@ import type { GameState, PlayerId, TerritoryId } from "../engine/index.ts";
 import type { Art, MapArt } from "./shared/map/types.ts";
 
 export interface Theme {
-  /** The same as the name of its folder, except for some older ones. */
+  /** The same as the name of its folder. */
   id: string;
   /** What players see. */
   name: string;

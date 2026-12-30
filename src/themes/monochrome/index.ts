@@ -4,7 +4,7 @@ import { map } from "./map/layers.ts";
 import { victory } from "./victory/targeting.ts";
 
 export const monochrome: Theme = {
-  id: "mono",
+  id: "monochrome",
   name: "Monochrome 1983",
   pageClasses: ["old-screen"],
   typesText: true,

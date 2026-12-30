@@ -1,4 +1,4 @@
-:root[data-map="cga"] {
+:root[data-theme="cga"] {
   /* Every other line of the map is black, as there is no transparency. */
   #paused { gap: 0; background: none; color: #fff; }
   body:has(#paused:not([hidden])) .standard.cga .veil { display: inline; }

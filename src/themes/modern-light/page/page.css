@@ -1,4 +1,4 @@
-:root[data-map="modern"] {
+:root[data-theme="modern-light"] {
   --p0: #d5503f; --p1: #3d9a6b; --p2: #3f73c6; --none: #a9b6b6;
   --page: #f3f5f4; --ink: #1d2b30; --muted: #55666c; --panel: #fff; --field: #e8eeee; --accent: #1f4f5f; --accent-ink: #fff;
   --edge: 1px solid; --edge-colour: #c6d0d1; --edge-in: #1f4f5f;

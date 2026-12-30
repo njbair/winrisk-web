@@ -171,12 +171,12 @@ fieldset { margin: 12px 0; padding: 0; border: 0; }
 legend { padding: 0; font-weight: 600; }
 fieldset label { display: block; padding: 3px 0; }
 .note { color: var(--muted); font-size: 13px; }
-.map-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.theme-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .thumb { display: block; margin: 4px 0; border: 2px solid transparent; }
-.map-cards input { position: absolute; opacity: 0; }
-.map-cards input:checked + .thumb { border-color: var(--accent); }
-.map-cards input:focus-visible + .thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
-.map-cards label { cursor: pointer; }
+.theme-cards input { position: absolute; opacity: 0; }
+.theme-cards input:checked + .thumb { border-color: var(--accent); }
+.theme-cards input:focus-visible + .thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
+.theme-cards label { cursor: pointer; }
 
 /* Narrow screens. */
 @media (max-width: 799.98px), (max-width: 999.98px) and (min-height: 600.02px) {
@@ -211,7 +211,7 @@ fieldset label { display: block; padding: 3px 0; }
 @media (max-width: 500px) {
   #status { min-height: 4.2em; }
   #hover { left: 0; bottom: 0; max-width: 100%; padding: 1px 5px; font-size: 12px; }
-  .map-cards { grid-template-columns: 1fr 1fr; }
+  .theme-cards { grid-template-columns: 1fr 1fr; }
 }
 
 /* Under the board on tablets: below the prompts, the players, and the log on their right, at least as tall. */

@@ -1,6 +1,6 @@
 /* The CGA 1981 theme: large pixels and capitals in the four colours that IBM's first colour
    graphics card could show at once: black, cyan, magenta and white. Anything between them is a pattern of dots. */
-:root[data-map="cga"] {
+:root[data-theme="cga"] {
   color-scheme: dark;
   --p0: #5ff; --p1: #f5f; --p2: #fff; --none: #fff;
   --page: #000; --ink: #fff; --muted: #5ff; --panel: #000; --field: #000; --accent: #5ff; --accent-ink: #000;
@@ -41,5 +41,5 @@
 }
 @media (max-width: 799.98px), (max-width: 999.98px) and (min-height: 600.02px) {
   /* Small enough for one row on most phones. */
-  :root[data-map="cga"] #controls button { padding-inline: 4px; }
+  :root[data-theme="cga"] #controls button { padding-inline: 4px; }
 }

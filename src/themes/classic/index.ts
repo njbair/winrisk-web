@@ -4,7 +4,7 @@ import { map } from "./map/layers.ts";
 import { victory } from "./victory/flag.ts";
 
 export const classic: Theme = {
-  id: "original",
+  id: "classic",
   name: "Classic 1992",
   map,
   victory,

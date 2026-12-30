@@ -10,7 +10,7 @@ import { addPatterns } from "./patterns.ts";
 
 export const map: ThemeMap = {
   shapes: smooth,
-  classes: ["standard", "old-screen", "bare-unclaimed", "mono"],
+  classes: ["standard", "old-screen", "bare-unclaimed", "monochrome"],
   lines: "under",
   paintUnder(svg, art) {
     addPatterns();

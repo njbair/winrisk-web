@@ -4,7 +4,7 @@ import { map } from "./map/layers.ts";
 import { victory } from "../shared/victory/ripple.ts";
 
 export const modernDark: Theme = {
-  id: "dark",
+  id: "modern-dark",
   name: "Modern (Dark)",
   pageClasses: ["tinted-buttons", "tinted-row"],
   map,

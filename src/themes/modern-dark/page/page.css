@@ -1,4 +1,4 @@
-:root[data-map="dark"] {
+:root[data-theme="modern-dark"] {
   color-scheme: dark;
   --p0: #cf5a4b; --p1: #3f9468; --p2: #4a7ccb; --none: #5b6b71;
   --page: #161e22; --ink: #e6edef; --muted: #a3b3b9; --panel: #222d32; --field: #10171a;

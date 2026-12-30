@@ -1,4 +1,4 @@
-:root[data-map="luna"] {
+:root[data-theme="luna"] {
   #board { border-color: #0831d9; border-radius: 0; }
   /* The screen turned grey while Windows waited for an answer. */
   #paused { backdrop-filter: grayscale(1); background: rgb(0 0 0 / 0.55); box-shadow: none; }

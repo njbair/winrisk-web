@@ -10,7 +10,7 @@ import { pausing } from "./mosaic.ts";
 
 export const map: ThemeMap = {
   shapes: largePixel,
-  classes: ["pixel"],
+  classes: ["sixteen-bit"],
   lines: "under",
   paintUnder: paintWaves,
   paintOver(svg, art, preview) {

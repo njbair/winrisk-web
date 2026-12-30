@@ -15,6 +15,6 @@ export function addPatterns(): void {
   added = true;
   const svg = el("svg", { width: 0, height: 0, "aria-hidden": "true", style: "position: absolute" }, document.body);
   DRAWINGS.forEach(([drawing, patternTransform], i) => {
-    el("pattern", { id: `mono-${i}`, width: 4, height: 4, patternUnits: "userSpaceOnUse", patternTransform }, svg).innerHTML = drawing;
+    el("pattern", { id: `monochrome-${i}`, width: 4, height: 4, patternUnits: "userSpaceOnUse", patternTransform }, svg).innerHTML = drawing;
   });
 }

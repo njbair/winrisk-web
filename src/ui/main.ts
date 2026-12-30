@@ -3,7 +3,7 @@ import {
   applyAction, areAdjacent, canAttackAgain, canUndo, chooseComputerAction, CONTINENTS, defaultConfig, isComputerTurn, isFull, newGame, SeededRng, TERRITORIES, WORLD_MAPS,
   type Action, type Amount, type GameConfig, type GameState, type Level, type PlayerId, type Seat, type TerritoryId, type WorldMap,
 } from "../engine/index.ts";
-import { THEMES } from "../themes/index.ts";
+import { THEMES, themeOf } from "../themes/index.ts";
 import { say } from "../themes/shared/page/typing.ts";
 import type { Theme, VictoryScene } from "../themes/theme.ts";
 import { Board, thumbnail, type Marks, type Press } from "./board.ts";
@@ -453,10 +453,10 @@ function renderHover(): void {
 
 let theme: Theme = THEMES[0];
 
-$("#map-choice").append(...THEMES.map(({ id, name }) => new Option(name, id)));
-$(".map-cards").append(...THEMES.map(({ id, name, map }) => {
+$("#theme-choice").append(...THEMES.map(({ id, name }) => new Option(name, id)));
+$(".theme-cards").append(...THEMES.map(({ id, name, map }) => {
   const card = document.createElement("label"), choice = document.createElement("input"), picture = document.createElement("span");
-  Object.assign(choice, { type: "radio", name: "map", value: id });
+  Object.assign(choice, { type: "radio", name: "theme", value: id });
   picture.className = "thumb";
   picture.append(thumbnail(map));
   card.append(choice, picture, name);
@@ -480,11 +480,6 @@ function drawBoard(): void {
   board.setMap(theme.map, world());
 }
 
-/** The theme with an ID, or the first one if there is none. */
-function themeOf(id: string | null): Theme {
-  return THEMES.find((one) => one.id === id) ?? THEMES[0];
-}
-
 function setTheme(next: Theme): void {
   if (next !== theme) {
     clearVictory();
@@ -492,10 +487,10 @@ function setTheme(next: Theme): void {
   }
   theme = next;
   const page = document.documentElement;
-  page.dataset.map = theme.id;
+  page.dataset.theme = theme.id;
   page.className = theme.pageClasses?.join(" ") ?? "";
-  $<HTMLSelectElement>("#map-choice").value = theme.id;
-  $<HTMLInputElement>(`#setup [name="map"][value="${theme.id}"]`).checked = true;
+  $<HTMLSelectElement>("#theme-choice").value = theme.id;
+  $<HTMLInputElement>(`#setup [name="theme"][value="${theme.id}"]`).checked = true;
   save(THEME_KEY, theme.id);
   theme.map.addFrame?.($("#board"));
   drawBoard();
@@ -503,7 +498,7 @@ function setTheme(next: Theme): void {
   theme.map.pausing?.set($("#map"), $("#paused"), !$("#paused").hidden);
 }
 
-$("#map-choice").addEventListener("change", (e) => setTheme(themeOf((e.target as HTMLSelectElement).value)));
+$("#theme-choice").addEventListener("change", (e) => setTheme(themeOf((e.target as HTMLSelectElement).value)));
 
 // --- Dialogs ---
 
@@ -665,7 +660,7 @@ function openSetup(): void {
   (field("limit") as HTMLInputElement).checked = config.limitArmiesPerTerritory;
   (field("mode") as RadioNodeList).value = config.mode;
   (field("world") as RadioNodeList).value = config.map ?? "winrisk";
-  (field("map") as RadioNodeList).value = theme.id;
+  (field("theme") as RadioNodeList).value = theme.id;
   offerLevels();
   show(setup);
   drawBoard();
@@ -697,7 +692,7 @@ function showSeatIcons(): void {
 
 form.addEventListener("change", (e) => {
   const input = e.target as HTMLInputElement;
-  if (input.name === "map") setTheme(themeOf(input.value));
+  if (input.name === "theme") setTheme(themeOf(input.value));
   if (input.name === "mode") offerLevels();
   if (input.name === "world") {
     drawBoard();

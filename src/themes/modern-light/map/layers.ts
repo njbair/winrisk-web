@@ -11,7 +11,7 @@ import type { Art } from "../../shared/map/types.ts";
 
 export const map: ThemeMap = {
   shapes: smooth,
-  classes: ["standard", "fading", "bare-unclaimed", "modern"],
+  classes: ["standard", "fading", "bare-unclaimed", "modern-light"],
   lines: "under",
   paintUnder: (svg, art) => paintShallows(svg, art, [["#d0e0e5", 14], ["#d7e5ea", 8.5], ["#dfebee", 4]], `stroke="#4d7380" opacity="0.2"`,
     // A soft shadow and a white coastline.

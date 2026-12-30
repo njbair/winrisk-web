@@ -1,12 +1,12 @@
-.original { --p0: #ff0000; --p1: #00aa00; --p2: #3535ff; --none: #808080; shape-rendering: crispEdges; }
-.original .sea { fill: #000080; }
-.original .neutral { fill: #808080; }
-.original .lines { fill: #000; }
+.classic { --p0: #ff0000; --p1: #00aa00; --p2: #3535ff; --none: #808080; shape-rendering: crispEdges; }
+.classic .sea { fill: #000080; }
+.classic .neutral { fill: #808080; }
+.classic .lines { fill: #000; }
 /* An invisible edge makes the black border lines clickable too. */
-.original .territory { stroke: transparent; stroke-width: 2; pointer-events: all; }
-.original .labels rect { fill: #fff; }
-.original .labels text { fill: #000; font: 9.5px "MS Sans Serif", Geneva, Tahoma, sans-serif; }
-.original .marks path { fill: none; stroke-width: 2; }
-.original .from, .original .to { stroke: #ffff00; }
-.original .target { stroke: #fff; stroke-dasharray: 2 2; }
-.original .territory:is(:hover, :focus-visible) { filter: brightness(0.75); }
+.classic .territory { stroke: transparent; stroke-width: 2; pointer-events: all; }
+.classic .labels rect { fill: #fff; }
+.classic .labels text { fill: #000; font: 9.5px "MS Sans Serif", Geneva, Tahoma, sans-serif; }
+.classic .marks path { fill: none; stroke-width: 2; }
+.classic .from, .classic .to { stroke: #ffff00; }
+.classic .target { stroke: #fff; stroke-dasharray: 2 2; }
+.classic .territory:is(:hover, :focus-visible) { filter: brightness(0.75); }
