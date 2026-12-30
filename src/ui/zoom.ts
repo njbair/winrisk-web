@@ -1,5 +1,5 @@
 // Pinch-to-zoom for the map on touch screens. The map stays in its frame, and shows a smaller part of itself.
-import { MAP_HEIGHT, MAP_WIDTH } from "./maps/types.ts";
+import { MAP_HEIGHT, MAP_WIDTH } from "../themes/shared/map/types.ts";
 
 const MAX_ZOOM = 4;
 const RATIO = MAP_HEIGHT / MAP_WIDTH;

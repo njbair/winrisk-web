@@ -1,5 +1,5 @@
 // The Modern themes' reward for winning: the world fades, and waves from the last conquest wash the winner's colour over it.
-import { MAP_HEIGHT, MAP_WIDTH } from "./maps/types.ts";
+import { MAP_HEIGHT, MAP_WIDTH } from "../map/types.ts";
 
 /** Lies over the map, and lets everything through to it. The rings are here, and the territories change on the map itself. */
 export const ripple = document.createElement("canvas");

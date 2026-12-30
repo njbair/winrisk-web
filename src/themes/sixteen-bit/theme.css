@@ -1,5 +1,5 @@
 /* The 16-Bit 1994 theme: a pixel map, and menus like those in the console role-playing games of the time. */
-@font-face { font-family: "WinRisk Pixel"; src: url("./pixel.ttf") format("truetype"); }
+@font-face { font-family: "WinRisk Pixel"; src: url("../shared/page/pixel.ttf") format("truetype"); }
 
 :root[data-map="pixel"] {
   color-scheme: dark;

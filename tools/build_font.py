@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds src/ui/pixel.ttf, the 16-Bit 1994 theme's font, from the drawings below.
+"""Builds src/themes/shared/page/pixel.ttf, the font of the 16-Bit 1994 and CGA 1981 themes, from the drawings below.
 
 Usage: python3 tools/build_font.py
 
@@ -203,5 +203,5 @@ for tag in sorted(tables):
     body += data + b"\0" * (-len(data) % 4)
 font = bytearray(header + directory + body)
 struct.pack_into(">L", font, head_at + 8, (0xB1B0AFBA - total(bytes(font))) & 0xFFFFFFFF)
-(ROOT / "src/ui/pixel.ttf").write_bytes(font)
+(ROOT / "src/themes/shared/page/pixel.ttf").write_bytes(font)
 print(count, "glyphs,", len(font) // 1024, "KB")

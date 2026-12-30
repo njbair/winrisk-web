@@ -1,7 +1,7 @@
 // The Parchment theme's reward for winning: a quill traces the winner's last conquests, marks the final one with a red
 // X, and a wax seal in the winner's colour comes down on the map.
-import type { Piece } from "./board.ts";
-import { MAP_HEIGHT, MAP_WIDTH } from "./maps/types.ts";
+import type { Piece } from "../../../ui/board.ts";
+import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
 import { paintSeal } from "./seal.ts";
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -20,7 +20,7 @@ type Point = readonly [x: number, y: number];
 /** In seconds. The drawing takes longer the longer the way is, between these limits. */
 const DRAWING = [1.2, 4.8] as const, UNITS_PER_SECOND = 260;
 const CROSSING = 0.6, BEFORE_SEAL = 0.25, AFTER_SEAL = 3.2, FADING = 1;
-/** Frames per second, as in the cinema. The theme's transitions in style.css have as many. */
+/** Frames per second, as in the cinema. The theme's transitions in ui/page.css have as many. */
 const FILM = 24;
 const INK = "#2e1a0a", RED = "#a8140c";
 

@@ -1,8 +1,8 @@
 // The CGA theme's reward for winning, made of three things that such computers did: the winner's colour is poured over the
 // land pixel by pixel, like BASIC's PAINT, then the whole map goes through the card's other palettes, and at last the screen
 // is cleared and the picture loads again, first all even lines and then all odd ones, the order of the card's memory.
-import { pixelsOf, type Piece } from "./board.ts";
-import { MAP_HEIGHT, MAP_WIDTH } from "./maps/types.ts";
+import { pixelsOf, type Piece } from "../../../ui/board.ts";
+import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
 
 /** Lies over the map, and lets everything through to it. It hides what is not there yet. */
 export const palettes = document.createElement("canvas");

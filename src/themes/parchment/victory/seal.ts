@@ -1,6 +1,6 @@
 // The wax seal of the Parchment theme's winner. The wax is a landscape of heights with a stamp pressed into it, lit
 // from the upper left, because flat shapes with highlights look like a button.
-import { SeededRng } from "../engine/index.ts";
+import { SeededRng } from "../../../engine/index.ts";
 
 /** In units. The middle of the wax is a little up and left, which leaves room for its shadow. */
 const SIZE = 100, X = 49, Y = 48.5;

@@ -7,16 +7,16 @@ import { Board, MAPS, thumbnail, type MapStyle, type Marks, type Press } from ".
 import { drawDie, playerIcon } from "./icons.ts";
 import { campaign, numberTurns, record, type Entry } from "./log.ts";
 import { describeCards, describeDice, describeEntry, pairDice, prompt } from "./status.ts";
-import { cascade, startCascade, stopCascade } from "./cascade.ts";
-import { hideFlag, showFlag, stopWaving } from "./flag.ts";
-import { fireworks, startFireworks, stopFireworks } from "./fireworks.ts";
+import { cascade, startCascade, stopCascade } from "../themes/luna/victory/cascade.ts";
+import { hideFlag, showFlag, stopWaving } from "../themes/classic/victory/flag.ts";
+import { fireworks, startFireworks, stopFireworks } from "../themes/sixteen-bit/victory/fireworks.ts";
 import { conquests, LAST_ATTACK, nearlyWon, rehearsedWinner } from "./rehearsal.ts";
-import { palettes, startPalettes, stopPalettes } from "./palettes.ts";
+import { palettes, startPalettes, stopPalettes } from "../themes/cga/victory/palettes.ts";
 import { breakUp, mosaic, say } from "./retro.ts";
-import { ripple, startRipple, stopRipple } from "./ripple.ts";
-import { tornEdges } from "./torn.ts";
-import { startTargeting, stopTargeting, targeting } from "./targeting.ts";
-import { route, seal, showSeal, startRoute, stopRoute } from "./treaty.ts";
+import { ripple, startRipple, stopRipple } from "../themes/shared/victory/ripple.ts";
+import { tornEdges } from "../themes/parchment/map/torn-edges.ts";
+import { startTargeting, stopTargeting, targeting } from "../themes/monochrome/victory/targeting.ts";
+import { route, seal, showSeal, startRoute, stopRoute } from "../themes/parchment/victory/route.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
 
@@ -508,7 +508,7 @@ $("#map-choice").addEventListener("change", (e) => setMap((e.target as HTMLSelec
 
 // --- Dialogs ---
 
-/** When the page has a sidebar. The same as in style.css. */
+/** When the page has a sidebar. The same as in page.css. */
 const sidebar = matchMedia("(min-width: 1000px), (min-width: 800px) and (max-height: 600px)");
 const help = $<HTMLDialogElement>("#help");
 const setup = $<HTMLDialogElement>("#setup");

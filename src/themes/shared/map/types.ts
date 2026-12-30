@@ -1,4 +1,4 @@
-import type { WorldMap } from "../../engine/index.ts";
+import type { WorldMap } from "../../../engine/index.ts";
 
 /** SVG path, army label position and, on the Parchment map, the printed name. */
 export interface Shape { path: string; label: number[]; name?: { at: number[]; lines: string[] } }

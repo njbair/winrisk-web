@@ -1,7 +1,7 @@
 // The Luna 2001 theme's reward for winning: the territories leap off the map one by one, bounce across it and leave
 // trails, like the playing cards in the card games of the time.
-import type { Piece } from "./board.ts";
-import { MAP_HEIGHT, MAP_WIDTH } from "./maps/types.ts";
+import type { Piece } from "../../../ui/board.ts";
+import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 

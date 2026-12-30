@@ -1,7 +1,7 @@
 // The Parchment map's torn edges: strips in the page's colour that cover the edges of the map.
-import { SeededRng } from "../engine/index.ts";
-import { draw } from "./icons.ts";
-import { MAP_HEIGHT as H, MAP_WIDTH as W } from "./maps/types.ts";
+import { SeededRng } from "../../../engine/index.ts";
+import { draw } from "../../../ui/icons.ts";
+import { MAP_HEIGHT as H, MAP_WIDTH as W } from "../../shared/map/types.ts";
 
 /** One torn side, `length` long: how far along each point is, and how deep. Always the same for a seed. */
 export function tear(length: number, seed: number): [along: number, depth: number][] {

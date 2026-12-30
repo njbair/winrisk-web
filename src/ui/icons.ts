@@ -1,4 +1,4 @@
-// Small drawings: the players' icons and the dice. Their colours come from style.css.
+// Small drawings: the players' icons and the dice. Their colours come from page.css.
 import type { Level } from "../engine/index.ts";
 import type { Die } from "./status.ts";
 
@@ -25,7 +25,7 @@ export function playerIcon(kind: "human" | Level): SVGElement {
 }
 
 /** One of `count` stripes, stacked around the middle of the icon and as wide as the person. The step leaves
- *  room for both stripes' outlines (0.7 each, in style.css), so together they make one double line. */
+ *  room for both stripes' outlines (0.7 each, in page.css), so together they make one double line. */
 function chevron(i: number, count: number): string {
   const [halfWidth, rise, thickness, step] = [7.2, 3.4, 3.4, 4.1];
   const top = 9 - (rise + thickness + step * (count - 1)) / 2 + step * i;

@@ -1,6 +1,6 @@
 // The 16-Bit 1994 theme's reward for winning: fireworks over the darkened map, in the map's own big pixels.
-import { MAP_HEIGHT, MAP_WIDTH } from "./maps/types.ts";
-import { animated } from "./retro.ts";
+import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
+import { animated } from "../../../ui/retro.ts";
 
 /** One of its pixels is one of the pixel map's. */
 const WIDTH = MAP_WIDTH / 2, HEIGHT = MAP_HEIGHT / 2;

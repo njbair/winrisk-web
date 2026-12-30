@@ -1,6 +1,6 @@
-// The Modern map's shapes with territory names, which only this theme prints. The game draws the paper and ink.
-import { modern } from "./modern.ts";
-import type { MapArt, Shape } from "./types.ts";
+// The smooth shapes with territory names, which only this theme prints. The game draws the paper and ink.
+import { smooth } from "../../shared/map/smooth-shapes.ts";
+import type { MapArt, Shape } from "../../shared/map/types.ts";
 
 /**
  * The middle of each name's first line, in territory order. | starts a new line.
@@ -29,11 +29,11 @@ function named(shape: Shape, t: number, text = NAMES[t]![2]): Shape {
 }
 
 export const parchment: MapArt = {
-  territories: modern.territories.map((shape, t) => named(shape, t)),
-  traditional: Object.fromEntries(modern.territories.flatMap((shape, t) =>
-    t in modern.traditional || t in TRADITIONAL_NAMES
-      ? [[t, named(modern.traditional[t] ?? shape, t, TRADITIONAL_NAMES[t])]] : [])),
-  neutral: modern.neutral,
+  territories: smooth.territories.map((shape, t) => named(shape, t)),
+  traditional: Object.fromEntries(smooth.territories.flatMap((shape, t) =>
+    t in smooth.traditional || t in TRADITIONAL_NAMES
+      ? [[t, named(smooth.traditional[t] ?? shape, t, TRADITIONAL_NAMES[t])]] : [])),
+  neutral: smooth.neutral,
   // The route between Alaska and Koryak ends outside the frame, so that no dots show at its edges.
-  lines: modern.lines.replace("M0 ", "M-9 ").replace("L640 ", "L649 "),
+  lines: smooth.lines.replace("M0 ", "M-9 ").replace("L640 ", "L649 "),
 };

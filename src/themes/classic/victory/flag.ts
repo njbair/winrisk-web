@@ -1,7 +1,7 @@
 // The Classic 1992 theme's reward for winning, as small as in a Windows game of its time: a flag in the winner's colour is
 // planted on the last conquest. It waves for a while in four pictures, and then stays there until the next game.
-import type { Piece } from "./board.ts";
-import { MAP_HEIGHT, MAP_WIDTH } from "./maps/types.ts";
+import type { Piece } from "../../../ui/board.ts";
+import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
 
 /** Pictures per second, how many there are, and how long they go around, in seconds. */
 const SPEED = 5, PICTURES = 4, WAVING = 5;

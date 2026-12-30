@@ -1,6 +1,6 @@
 // The 16-Bit 1994 theme's movement: text that types itself out, as in the Monochrome 1983 and CGA 1981 themes, and a map that breaks up
 // into big pixels.
-import { MAP_HEIGHT, MAP_WIDTH } from "./maps/types.ts";
+import { MAP_HEIGHT, MAP_WIDTH } from "../themes/shared/map/types.ts";
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -9,7 +9,7 @@ export const animated = (): boolean => ["pixel", "mono", "cga"].includes(documen
 
 // --- Typing ---
 
-// Not in pixel.css, because the build tool does not know highlights.
+// Not in a style file, because the build tool does not know highlights.
 if ("highlights" in CSS) {
   const sheet = new CSSStyleSheet();
   sheet.replaceSync("::highlight(untyped) { color: transparent; }");

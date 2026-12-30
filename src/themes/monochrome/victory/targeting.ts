@@ -1,7 +1,7 @@
 // The Monochrome theme's reward for winning: the map is a wireframe, and a targeting cursor goes from one of the winner's
 // last conquests to the next, locks on to each and fills it in. After the last one the whole map comes back.
-import type { Piece } from "./board.ts";
-import { MAP_HEIGHT, MAP_WIDTH } from "./maps/types.ts";
+import type { Piece } from "../../../ui/board.ts";
+import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
 
 /** Lies over the map, and lets everything through to it. The territories change on the map itself. */
 export const targeting = document.createElement("canvas");

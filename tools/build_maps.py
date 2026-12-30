@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Builds src/ui/maps/original.ts, modern.ts and pixel.ts from the map artwork inside WINRISK.EXE 2.11.
+"""Builds the shapes of the themes' maps from the map artwork inside WINRISK.EXE 2.11.
 
 Usage: python3 tools/build_maps.py path/to/WINRISK.EXE
 
-The program is only read, never run. "Original" (the Classic 1992 theme) copies the 640x480 bitmap pixel for pixel.
-"Modern" redraws the same geography with smooth borders that neighbours share exactly.
-"Pixel" (the 16-Bit 1994 theme) redraws it in pixels twice as large.
+The program is only read, never run. In src/themes it writes:
+- classic/map/shapes.ts: "pixelExact" copies the 640x480 bitmap pixel for pixel.
+- shared/map/smooth-shapes.ts: "smooth" redraws the same geography with smooth borders that neighbours share exactly.
+- shared/map/large-pixel-shapes.ts: "largePixel" redraws it in pixels twice as large.
 All also get the borders of the Traditional map, where they differ in central Asia.
 """
 import collections, re, struct, sys
@@ -153,10 +154,10 @@ def grown(black, land):
 
 original = {name: exact(*version) for name, version in VERSIONS.items()}
 original["winrisk"]["borders"] = {name: pixel_path(lambda x, y: in_box(x, y) and black[y][x]) for name, (black, _) in VERSIONS.items()}
-write("original", original["winrisk"], original["traditional"],
+write("pixelExact", "classic/map/shapes.ts", original["winrisk"], original["traditional"],
       "Pixel-exact copy of the map artwork by Steve Stancliff in WINRISK.EXE 2.11 (1992), except `traditional`.", "build_maps.py")
 modern = {name: smooth_map(grown(*version), VIEW_H, LINKS[name]) for name, version in VERSIONS.items()}
-write("modern", modern["winrisk"], modern["traditional"], "Smooth redrawing of the same geography. `lines` holds the sea routes.", "build_maps.py")
+write("smooth", "shared/map/smooth-shapes.ts", modern["winrisk"], modern["traditional"], "Smooth redrawing of the same geography. `lines` holds the sea routes.", "build_maps.py")
 
 
 # --- Pixel: one pixel for each 2x2 of the grown map, with a gap of one pixel between neighbours ---
@@ -205,4 +206,4 @@ def coarse(grid, smooth):
 
 
 pixel = {name: coarse(grown(*version), modern[name]) for name, version in VERSIONS.items()}
-write("pixel", pixel["winrisk"], pixel["traditional"], "The same geography in larger pixels. `lines` holds the sea routes.", "build_maps.py")
+write("largePixel", "shared/map/large-pixel-shapes.ts", pixel["winrisk"], pixel["traditional"], "The same geography in larger pixels. `lines` holds the sea routes.", "build_maps.py")

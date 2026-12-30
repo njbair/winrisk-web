@@ -2,7 +2,7 @@
 // The same geography in larger pixels. `lines` holds the sea routes.
 import type { MapArt } from "./types.ts";
 
-export const pixel: MapArt = {"territories":[
+export const largePixel: MapArt = {"territories":[
 {"path":"M16 40h4v2h2v2h10v2h8v2h4v2h2v2h-2v50h4v2h6v2h2v4h2v4h2v4h2v10h-2v-2h-2v-2h-2v-8h-2v-4h-2v-2h-4v-2h-6v-2h-2v-2h-2v-2h-2v-2h-4v4h-2v2h-6v4h-2v4h-2v2h-4v4h-2v2h-2v2h-6v-2h2v-2h2v-2h2v-2h2v-4h2v-2h-6v-2h-2v-6h-2v2h-4v-2h-2v-10h2v-2h2v-2h2v-2h2v-6h-2v2h-2v-2h-2v-4h-2v-2h2v-2h4v-2h2v-2h-2v-2h-2v-2h-2v-10h2v-2h2v-4h2v-2h2v-2h2v-2h4z","label":[26,80]},
 {"path":"M116 20h4v2h2v6h2v2h2v4h-2v4h-2v2h-2v-2h-2v-2h-2v-2h-2v-4h-2v-2h2v-4h2zM90 24h4v4h2v-2h2v2h4v-4h4v2h2v2h2v8h2v8h2v2h2v2h2v2h-2v2h-2v4h-2v2h-2v2h2v2h4v38h-64v-2h-4v2h-2v-46h2v-2h2v2h2v2h4v-4h2v-2h4v-2h4v-2h2v-2h2v2h2v6h4v-2h2v-2h2v2h2v2h4v2h2v-2h-2v-4h2v-4h-2v-4h2v-2h-2v-10h2v-2h2zM104 54v2h-4v2h-6v2h-2v2h6v-2h2v2h2v2h2v-2h2v-4h2v-4z","label":[84,70]},
 {"path":"M186 0h76v2h-2v8h-2v8h-2v12h-2v2h2v2h2v16h-2v4h-2v2h-2v2h-2v2h-6v2h-4v-2h-2v6h-2v2h-2v4h-2v4h-4v2h-2v6h-2v10h-2v8h-2v2h-2v2h-2v-2h-2v-2h-2v-4h-2v-2h-2v-4h-2v-6h-2v-8h-2v-16h2v-10h-2v-10h-2v-4h-2v-8h-2v-12h-2v-8h-2v-4h-2v-2h-2v-2h-2zM140 20h4v4h2v-2h6v4h2v6h2v-2h2v-2h4v4h2v4h2v2h2v2h2v4h4v2h2v2h2v2h-2v8h2v2h2v2h2v4h2v2h2v10h-6v-4h-2v-2h-2v6h2v2h2v2h2v6h-4v-2h-2v2h2v2h2v4h-6v-4h-4v-2h-2v-4h-2v-4h-4v2h-4v-2h-2v-4h2v-2h6v-4h2v-6h2v-2h-2v-2h-2v-2h-2v-4h-2v-4h-2v-2h-4v2h-6v-2h-2v2h2v2h2v2h2v2h-2v6h2v6h-2v2h-6v4h-2v2h-2v2h2v2h-2v2h-2v2h-2v2h-2v4h-2v4h-2v4h-8v2h-4v-38h8v-2h2v-10h-4v-10h2v-4h4v4h2v2h2v6h-2v2h2v4h2v2h2v-2h2v8h2v-2h2v-8h-2v-2h2v-2h-2v-2h-4v-2h-2v-2h2v-4h-2v-12h2v-4h2zM168 68v2h4v-2z","label":[214,46]},

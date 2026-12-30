@@ -1,14 +1,14 @@
 // Draws the map and reports clicks. Knows nothing about the rules.
-import { leaveGhost } from "./ghosts.ts";
+import { leaveGhost } from "../themes/monochrome/map/ghosts.ts";
 import { CONTINENTS, TERRITORIES, territoriesOf, WORLD_MAPS, type GameState, type TerritoryId, type WorldMap } from "../engine/index.ts";
-import { modern } from "./maps/modern.ts";
-import { original } from "./maps/original.ts";
-import { parchment } from "./maps/parchment.ts";
-import { LAIR } from "./maps/lair.ts";
-import { pixel } from "./maps/pixel.ts";
-import { ICONS } from "./maps/desktop.ts";
-import { MAP_HEIGHT, MAP_WIDTH, type MapArt } from "./maps/types.ts";
-import { VOYAGE } from "./maps/voyage.ts";
+import { smooth } from "../themes/shared/map/smooth-shapes.ts";
+import { pixelExact } from "../themes/classic/map/shapes.ts";
+import { parchment } from "../themes/parchment/map/names.ts";
+import { LAIR } from "../themes/sixteen-bit/map/lair.ts";
+import { largePixel } from "../themes/shared/map/large-pixel-shapes.ts";
+import { ICONS } from "../themes/luna/map/desktop-icons.ts";
+import { MAP_HEIGHT, MAP_WIDTH, type MapArt } from "../themes/shared/map/types.ts";
+import { VOYAGE } from "../themes/parchment/map/voyage.ts";
 import { Zoom } from "./zoom.ts";
 
 export type MapStyle = "original" | "luna" | "pixel" | "modern" | "dark" | "parchment" | "mono" | "cga";
@@ -16,7 +16,9 @@ export type MapStyle = "original" | "luna" | "pixel" | "modern" | "dark" | "parc
 export type Press = "left" | "right" | "middle";
 
 /** The dark, Luna and Monochrome themes are the modern map in other colours, and CGA is the 16-Bit one. */
-export const MAPS: Record<MapStyle, MapArt> = { original, modern, dark: modern, luna: modern, mono: modern, cga: pixel, pixel, parchment };
+export const MAPS: Record<MapStyle, MapArt> = {
+  original: pixelExact, modern: smooth, dark: smooth, luna: smooth, mono: smooth, cga: largePixel, pixel: largePixel, parchment,
+};
 
 function artFor(style: MapStyle, world: WorldMap): Pick<MapArt, "territories" | "neutral" | "lines"> {
   const { territories, traditional, neutral, lines, borders } = MAPS[style];
@@ -29,7 +31,7 @@ function artFor(style: MapStyle, world: WorldMap): Pick<MapArt, "territories" | 
 type Art = ReturnType<typeof artFor>;
 
 /** Themes that share the modern map's layers, labels and basic styles. CGA has them on the pixel map. */
-const isModern = (style: MapStyle): boolean => MAPS[style] === modern || style === "cga";
+const isModern = (style: MapStyle): boolean => MAPS[style] === smooth || style === "cga";
 /** Those of them that also share its sea and its continents. */
 type Atlas = "modern" | "dark" | "mono" | "cga";
 const isAtlas = (style: MapStyle): style is Atlas => isModern(style) && style !== "luna";
@@ -278,7 +280,7 @@ const WAVES = [[
 /** The 16-bit sea, with waves, surf along the coasts and a dark outline that also fills the gaps between territories. */
 function paintWaves(svg: SVGSVGElement, art: Art): void {
   const n = ++paintings, defs = el("defs", {}, svg);
-  // Three pictures of the waves, which pixel.css shows in turn.
+  // Three pictures of the waves, which the styles show in turn.
   WAVES.forEach((rows, i) => {
     tile(defs, `waves-${n}-${i}`, rows, { "#": "#3f74d8" });
     el("rect", { width: MAP_WIDTH, height: MAP_HEIGHT, class: `wave w${i}`, fill: `url(#waves-${n}-${i})` }, svg);
