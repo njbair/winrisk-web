@@ -274,17 +274,26 @@ class Position {
     return share + (1 - share) * READINESS * (mine ? ready / mine : 0);
   }
 
-  /** Steps from each territory to the nearest one with an enemy neighbour. */
+  /** Steps from each of this player's territories to their nearest one with an enemy neighbour. Infinity for the others'.
+   *  Plain loops, because this runs for every position that is scored. */
   private distances(): number[] {
-    const { owner, map } = this;
-    const distance = owner.map((p, t) => (map[t].adjacent.some((x) => owner[x] !== p) ? 0 : Infinity));
-    const queue = distance.flatMap((d, t) => (d === 0 ? [t] : []));
+    const { owner, map, me } = this;
+    const distance = new Array<number>(owner.length).fill(Infinity);
+    const queue: TerritoryId[] = [];
+    for (let t = 0; t < owner.length; t++) {
+      if (owner[t] !== me) continue;
+      for (const x of map[t].adjacent) {
+        if (owner[x] === me) continue;
+        distance[t] = 0;
+        queue.push(t);
+        break;
+      }
+    }
     for (const t of queue) {
       for (const x of map[t].adjacent) {
-        if (distance[x] === Infinity) {
-          distance[x] = distance[t] + 1;
-          queue.push(x);
-        }
+        if (owner[x] !== me || distance[x] !== Infinity) continue;
+        distance[x] = distance[t] + 1;
+        queue.push(x);
       }
     }
     return distance;
