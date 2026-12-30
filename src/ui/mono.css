@@ -88,12 +88,12 @@
 /* An attack comes from the solid outline and goes to the dashed one, along dashes that move in steps, as such screens could not fade. */
 .modern.mono :is(.from, .to, .target) { stroke: #6dffa0; stroke-width: 2; }
 .modern.mono :is(.target, .attack > .to) { stroke-dasharray: 4 3; }
-.modern.mono .marks .shaft { stroke: #6dffa0; stroke-width: 3; stroke-dasharray: 5 3; animation: march 0.64s steps(4) infinite; }
+.modern.mono .marks .shaft { stroke: #6dffa0; stroke-width: 3; stroke-dasharray: 5 3; animation: monochrome-march 0.64s steps(4) infinite; }
 .modern.mono .marks .lock { stroke: #6dffa0; stroke-width: 1.8; stroke-linejoin: miter; }
 .modern.mono .marks .head { display: none; }
 .modern.mono .marks .under .shaft { stroke: #020a04; stroke-width: 6; stroke-dasharray: none; animation: none; }
 .modern.mono .marks .under .lock { stroke: #020a04; stroke-width: 5; stroke-linecap: square; }
-@keyframes march { from { stroke-dashoffset: 8; } to { stroke-dashoffset: 0; } }
+@keyframes monochrome-march { from { stroke-dashoffset: 8; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .modern.mono .marks .shaft { animation: none; } }
 /* What fades after it is gone (src/ui/ghosts.ts). */
 .modern.mono .ghosts { pointer-events: none; fill: none; stroke: #6dffa0; stroke-width: 2; }

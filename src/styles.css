@@ -1,0 +1,7 @@
+/* The only stylesheet that index.html loads. The order matters: later files override earlier ones.
+   Animation names are shared by all of them, so each starts with the name of its theme. */
+@import "./ui/style.css";
+@import "./ui/luna.css";
+@import "./ui/pixel.css";
+@import "./ui/mono.css";
+@import "./ui/cga.css";
