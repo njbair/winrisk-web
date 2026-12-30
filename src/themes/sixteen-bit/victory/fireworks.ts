@@ -1,7 +1,7 @@
 // The 16-Bit 1994 theme's reward for winning: fireworks over the darkened map, in the map's own big pixels.
 import type { Victory, VictoryScene } from "../../theme.ts";
 import { addOverlay } from "../../shared/map/overlay.ts";
-import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
+import { MAP_HEIGHT, MAP_WIDTH } from "../../../ui/map/types.ts";
 import { canMove } from "../../shared/motion.ts";
 
 /** One of its pixels is one of the pixel map's. */

@@ -3,7 +3,7 @@
 import type { Victory, VictoryScene } from "../../theme.ts";
 import { addOverlay } from "../../shared/map/overlay.ts";
 import { counter } from "../map/counter.ts";
-import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
+import { MAP_HEIGHT, MAP_WIDTH } from "../../../ui/map/types.ts";
 import { calm } from "../../shared/motion.ts";
 import { paintSeal } from "./seal.ts";
 

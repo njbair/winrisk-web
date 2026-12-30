@@ -1,7 +1,8 @@
 // The names, bonuses and edges of the continents, and the grid of an atlas.
 import { CONTINENTS, TERRITORIES } from "../../../engine/index.ts";
-import { el, landPicture } from "./svg.ts";
-import { MAP_HEIGHT, MAP_WIDTH, type Art } from "./types.ts";
+import { el } from "../../../ui/map/svg.ts";
+import { landPicture } from "./land-picture.ts";
+import { MAP_HEIGHT, MAP_WIDTH, type Art } from "../../../ui/map/types.ts";
 
 /** A faint grid over the sea, as in an atlas. */
 export const GRID = Array.from({ length: 12 }, (_, i) => `M${(i + 0.5) * MAP_WIDTH / 12} 0V${MAP_HEIGHT}`).join("") +

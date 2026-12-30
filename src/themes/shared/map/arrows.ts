@@ -1,6 +1,6 @@
 // What shows an attack in most themes: a plain arrow, or dashes and brackets on old screens.
-import { el } from "./svg.ts";
-import { MAP_WIDTH } from "./types.ts";
+import { el } from "../../../ui/map/svg.ts";
+import { MAP_WIDTH } from "../../../ui/map/types.ts";
 
 /** Square brackets around the corners of an army count. */
 function brackets(box: SVGRectElement): string {

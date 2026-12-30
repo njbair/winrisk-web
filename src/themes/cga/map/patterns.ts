@@ -1,4 +1,4 @@
-import { el } from "../../shared/map/svg.ts";
+import { el } from "../../../ui/map/svg.ts";
 
 const COLOURS: Record<string, string> = { k: "#000", c: "#5ff", m: "#f5f", w: "#fff" };
 /** Four colours make others only as patterns, one letter per pixel: for unclaimed land, each player's territory when

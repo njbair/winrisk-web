@@ -1,7 +1,7 @@
 // A reward for winning: the world fades, and waves from the last conquest wash the winner's colour over it.
 import type { Victory, VictoryScene } from "../../theme.ts";
 import { addOverlay } from "../map/overlay.ts";
-import { MAP_HEIGHT, MAP_WIDTH } from "../map/types.ts";
+import { MAP_HEIGHT, MAP_WIDTH } from "../../../ui/map/types.ts";
 import { canMove } from "../motion.ts";
 
 /** The rings are here, and the territories change on the map itself. */

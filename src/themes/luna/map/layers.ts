@@ -3,8 +3,9 @@ import type { ThemeMap } from "../../theme.ts";
 import { drawArrow } from "../../shared/map/arrows.ts";
 import { standardCounter } from "../../shared/map/counter.ts";
 import { smooth } from "../../shared/map/smooth-shapes.ts";
-import { el, landPicture } from "../../shared/map/svg.ts";
-import { MAP_HEIGHT, MAP_WIDTH, type Art } from "../../shared/map/types.ts";
+import { el } from "../../../ui/map/svg.ts";
+import { landPicture } from "../../shared/map/land-picture.ts";
+import { MAP_HEIGHT, MAP_WIDTH, type Art } from "../../../ui/map/types.ts";
 import { ICONS } from "./desktop-icons.ts";
 
 export const map: ThemeMap = {

@@ -1,5 +1,5 @@
 // For maps in large pixels.
-import { MAP_HEIGHT, MAP_WIDTH } from "./types.ts";
+import { MAP_HEIGHT, MAP_WIDTH } from "../../../ui/map/types.ts";
 
 /** Which 2x2 pixels a shape from the pixel map covers, by row. Drawing the edges from this
  *  is much faster than an SVG filter, which some browsers work out anew for every change on the map. */

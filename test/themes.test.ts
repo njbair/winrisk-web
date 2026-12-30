@@ -36,7 +36,7 @@ test("themes: imports go from ui to themes to engine, and never between themes",
     const wrong = `${file} imports ${target}`;
     if (file.startsWith("src/engine/")) assert.ok(target.startsWith("src/engine/"), wrong);
     if (!file.startsWith("src/themes/")) continue;
-    assert.ok(!target.startsWith("src/ui/"), wrong);
+    assert.ok(!target.startsWith("src/ui/") || target.startsWith("src/ui/map/"), wrong);
     if (file !== "src/themes/index.ts" && IDS.includes(folderOf(target))) assert.equal(folderOf(target), folderOf(file), wrong);
   }
 });

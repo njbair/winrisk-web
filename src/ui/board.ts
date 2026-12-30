@@ -1,7 +1,7 @@
 // Draws the map and reports clicks. Knows nothing about the rules.
 import { territoriesOf, WORLD_MAPS, type GameState, type TerritoryId, type WorldMap } from "../engine/index.ts";
-import { el } from "../themes/shared/map/svg.ts";
-import { MAP_HEIGHT, MAP_WIDTH, type Art } from "../themes/shared/map/types.ts";
+import { el } from "./map/svg.ts";
+import { MAP_HEIGHT, MAP_WIDTH, type Art } from "./map/types.ts";
 import type { MapParts, Piece, ThemeMap } from "../themes/theme.ts";
 import { Zoom } from "./zoom.ts";
 

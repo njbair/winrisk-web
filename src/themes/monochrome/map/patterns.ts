@@ -1,4 +1,4 @@
-import { el } from "../../shared/map/svg.ts";
+import { el } from "../../../ui/map/svg.ts";
 
 /** How the players' territories differ: solid, striped and dotted. */
 const DRAWINGS = [

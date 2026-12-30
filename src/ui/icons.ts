@@ -1,13 +1,7 @@
 // Small drawings: the players' icons and the dice. Their colours come from page.css.
 import type { Level } from "../engine/index.ts";
+import { el } from "./map/svg.ts";
 import type { Die } from "./status.ts";
-
-export function draw(tag: string, attributes: Record<string, string | number>, ...children: SVGElement[]): SVGElement {
-  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const [k, v] of Object.entries(attributes)) el.setAttribute(k, String(v));
-  el.append(...children);
-  return el;
-}
 
 // --- Players ---
 
@@ -18,10 +12,10 @@ const PERSON = "M12 1.2a3.8 3.8 0 1 1 0 7.6a3.8 3.8 0 1 1 0-7.6zM4.8 16.8c0-4.6 
 /** A person, or one to three chevrons for a computer's level. */
 export function playerIcon(kind: "human" | Level): SVGElement {
   const shapes = kind === "human" ? [PERSON] : Array.from({ length: STRIPES[kind] }, (_, i) => chevron(i, STRIPES[kind]));
-  const title = draw("title", {});
-  title.textContent = LABELS[kind];
-  return draw("svg", { class: "player", viewBox: "0 0 24 18", role: "img", "aria-label": LABELS[kind] },
-    title, ...shapes.map((d) => draw("path", { d })));
+  const svg = el("svg", { class: "player", viewBox: "0 0 24 18", role: "img", "aria-label": LABELS[kind] });
+  el("title", {}, svg).textContent = LABELS[kind];
+  for (const d of shapes) el("path", { d }, svg);
+  return svg;
 }
 
 /** One of `count` stripes, stacked around the middle of the icon and as wide as the person. The step leaves
@@ -38,7 +32,8 @@ function chevron(i: number, count: number): string {
 const PIPS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 
 export function drawDie({ value, result }: Die): SVGElement {
-  return draw("svg", { class: `die ${result}`, viewBox: "0 0 26 26" },
-    draw("rect", { x: 1, y: 1, width: 24, height: 24, rx: 4 }),
-    ...PIPS[value].map((spot) => draw("circle", { cx: 7 + 6 * (spot % 3), cy: 7 + 6 * Math.floor(spot / 3), r: 2.5 })));
+  const svg = el("svg", { class: `die ${result}`, viewBox: "0 0 26 26" });
+  el("rect", { x: 1, y: 1, width: 24, height: 24, rx: 4 }, svg);
+  for (const spot of PIPS[value]) el("circle", { cx: 7 + 6 * (spot % 3), cy: 7 + 6 * Math.floor(spot / 3), r: 2.5 }, svg);
+  return svg;
 }

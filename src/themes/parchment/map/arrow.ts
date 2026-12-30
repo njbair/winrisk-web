@@ -1,5 +1,5 @@
 import { drawTwice } from "../../shared/map/arrows.ts";
-import { MAP_WIDTH } from "../../shared/map/types.ts";
+import { MAP_WIDTH } from "../../../ui/map/types.ts";
 
 /** An arrow from one army counter to another, as if drawn with a pen: a little bent, shaky and uneven. All of it is an
  *  outline to fill, and looks the same each time. Two, one on each side, if the shorter way is over the edge of the map. */

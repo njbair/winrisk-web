@@ -3,8 +3,9 @@ import type { ThemeMap } from "../../theme.ts";
 import { drawDashes } from "../../shared/map/arrows.ts";
 import { nameContinents } from "../../shared/map/continents.ts";
 import { largePixel } from "../../shared/map/large-pixel-shapes.ts";
-import { el, landPicture } from "../../shared/map/svg.ts";
-import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
+import { el } from "../../../ui/map/svg.ts";
+import { landPicture } from "../../shared/map/land-picture.ts";
+import { MAP_HEIGHT, MAP_WIDTH } from "../../../ui/map/types.ts";
 import { counter } from "./counter.ts";
 import { addPatterns } from "./patterns.ts";
 

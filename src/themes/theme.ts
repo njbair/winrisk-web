@@ -1,6 +1,6 @@
 // What a theme must provide. Only types.
 import type { GameState, PlayerId, TerritoryId } from "../engine/index.ts";
-import type { Art, MapArt } from "./shared/map/types.ts";
+import type { Art, MapArt } from "../ui/map/types.ts";
 
 export interface Theme {
   /** The same as the name of its folder. */

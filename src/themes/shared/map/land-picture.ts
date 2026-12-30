@@ -1,14 +1,5 @@
-// Helpers to draw with.
-import { MAP_HEIGHT, MAP_WIDTH, type Art } from "./types.ts";
-
-export function el<K extends keyof SVGElementTagNameMap>(
-  name: K, attributes: Record<string, string | number> = {}, parent?: Element,
-): SVGElementTagNameMap[K] {
-  const node = document.createElementNS("http://www.w3.org/2000/svg", name);
-  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
-  parent?.append(node);
-  return node;
-}
+import { el } from "../../../ui/map/svg.ts";
+import { MAP_HEIGHT, MAP_WIDTH, type Art } from "../../../ui/map/types.ts";
 
 /** An SVG as a picture, which browsers draw only once. "#land" is all land. */
 export function landPicture(svg: SVGSVGElement, art: Art, filter: string, content: string): void {

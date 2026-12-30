@@ -2,8 +2,8 @@
 import type { ThemeMap } from "../../theme.ts";
 import { largePixel } from "../../shared/map/large-pixel-shapes.ts";
 import { pixelsOf } from "../../shared/map/pixels.ts";
-import { el } from "../../shared/map/svg.ts";
-import { MAP_HEIGHT, MAP_WIDTH, type Art } from "../../shared/map/types.ts";
+import { el } from "../../../ui/map/svg.ts";
+import { MAP_HEIGHT, MAP_WIDTH, type Art } from "../../../ui/map/types.ts";
 import { drawArrow } from "./arrow.ts";
 import { LAIR } from "./lair.ts";
 

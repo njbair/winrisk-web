@@ -1,5 +1,5 @@
-import { el } from "../../shared/map/svg.ts";
-import { MAP_WIDTH } from "../../shared/map/types.ts";
+import { el } from "../../../ui/map/svg.ts";
+import { MAP_WIDTH } from "../../../ui/map/types.ts";
 
 /** How many shades march along a pixel arrow, and how many of its pixels each is long. */
 const MARCH = 4, STRIDE = 3;

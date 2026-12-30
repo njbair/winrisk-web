@@ -2,7 +2,7 @@
 // last conquests to the next, locks on to each and fills it in. After the last one the whole map comes back.
 import type { Piece, Victory, VictoryScene } from "../../theme.ts";
 import { addOverlay } from "../../shared/map/overlay.ts";
-import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
+import { MAP_HEIGHT, MAP_WIDTH } from "../../../ui/map/types.ts";
 import { canMove } from "../../shared/motion.ts";
 
 /** The cursor is here, and the territories change on the map itself. */

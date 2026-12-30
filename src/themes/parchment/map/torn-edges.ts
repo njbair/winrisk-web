@@ -1,8 +1,8 @@
 // The torn edges of the paper: strips in the page's colour that cover the edges of the map.
 import { SeededRng } from "../../../engine/index.ts";
 import type { MapScene } from "../../theme.ts";
-import { el } from "../../shared/map/svg.ts";
-import { MAP_HEIGHT as H, MAP_WIDTH as W } from "../../shared/map/types.ts";
+import { el } from "../../../ui/map/svg.ts";
+import { MAP_HEIGHT as H, MAP_WIDTH as W } from "../../../ui/map/types.ts";
 
 /** One torn side, `length` long: how far along each point is, and how deep. Always the same for a seed. */
 export function tear(length: number, seed: number): [along: number, depth: number][] {

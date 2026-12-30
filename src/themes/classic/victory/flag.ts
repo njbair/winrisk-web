@@ -2,7 +2,7 @@
 // planted on the last conquest. It waves for a while in four pictures, and then stays there until the next game.
 import type { Piece, Victory, VictoryScene } from "../../theme.ts";
 import { counter } from "../map/counter.ts";
-import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
+import { MAP_HEIGHT, MAP_WIDTH } from "../../../ui/map/types.ts";
 import { calm } from "../../shared/motion.ts";
 
 /** Pictures per second, how many there are, and how long they go around, in seconds. */

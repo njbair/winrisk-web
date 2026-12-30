@@ -1,7 +1,7 @@
 // The map breaks up into big pixels while the game is paused.
 import type { MapScene } from "../../theme.ts";
 import { addOverlay } from "../../shared/map/overlay.ts";
-import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
+import { MAP_HEIGHT, MAP_WIDTH } from "../../../ui/map/types.ts";
 import { canMove } from "../../shared/motion.ts";
 
 /** In the map's own units. */

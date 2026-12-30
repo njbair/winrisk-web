@@ -4,7 +4,7 @@ import { drawDashes } from "../../shared/map/arrows.ts";
 import { GRID, nameContinents, paintGlowingEdges } from "../../shared/map/continents.ts";
 import { standardCounter } from "../../shared/map/counter.ts";
 import { smooth } from "../../shared/map/smooth-shapes.ts";
-import { landPicture } from "../../shared/map/svg.ts";
+import { landPicture } from "../../shared/map/land-picture.ts";
 import { fadeChanges, fadeHighlight } from "./ghosts.ts";
 import { addPatterns } from "./patterns.ts";
 

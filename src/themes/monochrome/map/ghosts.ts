@@ -1,7 +1,7 @@
 // The afterglow. Phosphor goes on glowing for a while, so what disappears from the map leaves a ghost that fades.
 import type { TerritoryId } from "../../../engine/index.ts";
 import type { MapParts } from "../../theme.ts";
-import { el } from "../../shared/map/svg.ts";
+import { el } from "../../../ui/map/svg.ts";
 import { canMove } from "../../shared/motion.ts";
 
 /** On fast computer turns, the oldest ones go early. */

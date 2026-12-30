@@ -5,7 +5,7 @@ import type { Victory, VictoryScene } from "../../theme.ts";
 import { addOverlay } from "../../shared/map/overlay.ts";
 import { pixelsOf } from "../../shared/map/pixels.ts";
 import { counter } from "../map/counter.ts";
-import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
+import { MAP_HEIGHT, MAP_WIDTH } from "../../../ui/map/types.ts";
 import { canMove } from "../../shared/motion.ts";
 
 const SIZE = 2, ROWS = MAP_HEIGHT / SIZE;

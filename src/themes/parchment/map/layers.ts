@@ -2,8 +2,9 @@
 import { CONTINENTS } from "../../../engine/index.ts";
 import type { ThemeMap } from "../../theme.ts";
 import { landOf } from "../../shared/map/continents.ts";
-import { el, landPicture } from "../../shared/map/svg.ts";
-import { MAP_HEIGHT, MAP_WIDTH, type Art } from "../../shared/map/types.ts";
+import { el } from "../../../ui/map/svg.ts";
+import { landPicture } from "../../shared/map/land-picture.ts";
+import { MAP_HEIGHT, MAP_WIDTH, type Art } from "../../../ui/map/types.ts";
 import { drawArrow } from "./arrow.ts";
 import { counter } from "./counter.ts";
 import { parchment } from "./names.ts";

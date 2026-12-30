@@ -1,6 +1,6 @@
 // The smooth shapes with territory names, which only this theme prints. The game draws the paper and ink.
 import { smooth } from "../../shared/map/smooth-shapes.ts";
-import type { MapArt, Shape } from "../../shared/map/types.ts";
+import type { MapArt, Shape } from "../../../ui/map/types.ts";
 
 /**
  * The middle of each name's first line, in territory order. | starts a new line.

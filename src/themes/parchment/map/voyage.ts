@@ -1,6 +1,6 @@
 // What old sea charts have in their empty waters: a compass rose with its lines, pirate ships and sea creatures.
 // Drawn for this project, in ink, for the Parchment theme. Only for show.
-import { MAP_HEIGHT, MAP_WIDTH } from "../../shared/map/types.ts";
+import { MAP_HEIGHT, MAP_WIDTH } from "../../../ui/map/types.ts";
 
 type Point = [x: number, y: number];
 const f = (n: number): string => String(Math.round(n * 100) / 100);

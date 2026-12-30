@@ -6,8 +6,8 @@ import { landOf, nameContinents } from "../../shared/map/continents.ts";
 import { standardCounter } from "../../shared/map/counter.ts";
 import { paintShallows } from "../../shared/map/shallows.ts";
 import { smooth } from "../../shared/map/smooth-shapes.ts";
-import { landPicture } from "../../shared/map/svg.ts";
-import type { Art } from "../../shared/map/types.ts";
+import { landPicture } from "../../shared/map/land-picture.ts";
+import type { Art } from "../../../ui/map/types.ts";
 
 export const map: ThemeMap = {
   shapes: smooth,
