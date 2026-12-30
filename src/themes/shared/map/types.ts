@@ -1,6 +1,6 @@
 import type { WorldMap } from "../../../engine/index.ts";
 
-/** SVG path, army label position and, on the Parchment map, the printed name. */
+/** SVG path, army label position and, on maps that print names, the name. */
 export interface Shape { path: string; label: number[]; name?: { at: number[]; lines: string[] } }
 
 /** The WinRisk map, and what is drawn differently on the Traditional one. */
@@ -10,9 +10,9 @@ export interface MapArt {
   traditional: Record<number, Shape>;
   /** Spare land that is not part of the game. */
   neutral: string;
-  /** Original: every black line that both maps share. Others: sea routes. */
+  /** Every black line that both maps share, or sea routes on maps that draw borders with the shapes. */
   lines: string;
-  /** Original: the black lines where the maps differ. */
+  /** The black lines where the maps differ, if `lines` are black lines. */
   borders?: Record<WorldMap, string>;
 }
 

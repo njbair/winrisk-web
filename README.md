@@ -24,9 +24,17 @@ You need [Node.js](https://nodejs.org) 22.18 or later, [Bun](https://bun.sh) and
 | `npm run typecheck` | Checks the types |
 | `npm run build` | Builds the site into `dist/` |
 
+| Folder | What is in it |
+|---|---|
+| `src/engine` | The rules, the maps' geography and the computer players |
+| `src/ui` | The page and the board, the same for every theme |
+| `src/themes` | One folder for each theme, and `shared` for what several use |
+| `test` | The tests |
+| `tools` | Scripts that build the maps and the pixel font |
+
 To see how winning looks without playing a game, open http://localhost:5199/?win. Player 1 wins after a second, and again each time you reload. With `?win=2` or `?win=3` another player wins. Your saved game is kept. This works only on the development server, not in the published game.
 
-Every push to `main` publishes the site. [WINRISK-SPEC.md](WINRISK-SPEC.md) describes the rules, the computer players and how to release a version.
+Every push to `main` publishes the site. [WINRISK-SPEC.md](WINRISK-SPEC.md) describes the rules, the computer players, how the themes are organised and how to release a version.
 
 ## Attribution
 

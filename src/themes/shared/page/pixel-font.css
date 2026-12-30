@@ -1,2 +1,2 @@
-/* A pixel font, for the CGA 1981 and 16-Bit 1994 themes. tools/build_font.py builds it. */
+/* A pixel font. tools/build_font.py builds it. */
 @font-face { font-family: "WinRisk Pixel"; src: url("./pixel.ttf") format("truetype"); }
