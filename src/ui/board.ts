@@ -30,7 +30,7 @@ type Art = ReturnType<typeof artFor>;
 
 /** Themes that share the modern map's layers, labels and basic styles. CGA has them on the pixel map. */
 const isModern = (style: MapStyle): boolean => MAPS[style] === modern || style === "cga";
-/** Those of them that also share its sea, its continents and how it shows attacks. */
+/** Those of them that also share its sea and its continents. */
 type Atlas = "modern" | "dark" | "mono" | "cga";
 const isAtlas = (style: MapStyle): style is Atlas => isModern(style) && style !== "luna";
 /** Old screens, on which attacks have moving dashes and brackets instead of an arrow. */
@@ -78,14 +78,6 @@ const WEAR = "data:image/svg+xml," + encodeURIComponent(
 
 /** Numbers the pictures. Each needs its own IDs, because the setup window shows these maps too. */
 let paintings = 0;
-
-/** One soft shadow for all land, under everything, so that no part darkens the next. */
-function castShadow(svg: SVGSVGElement, defs: SVGDefsElement, art: Art): void {
-  const id = `shadow-${paintings}`;
-  el("feGaussianBlur", { stdDeviation: 1 }, el("filter", { id, x: "-5%", y: "-5%", width: "110%", height: "110%" }, defs));
-  const land = art.territories.map((t) => t.path).join("") + art.neutral;
-  el("path", { d: land, class: "shadow", transform: "translate(1.2 1.8)", filter: `url(#${id})` }, svg);
-}
 
 /** The sea around the coasts of the Modern themes, from deep to shallow, as colours and how far out they reach. */
 const SHALLOWS = {
@@ -203,46 +195,39 @@ const RIBBONS = "data:image/svg+xml," + encodeURIComponent(
     `<path d="${upper}" fill="none" stroke="url(#edge)" stroke-width="5" filter="url(#glow)"/>` +
     `<path d="${upper}" fill="none" stroke="url(#edge)" stroke-width="0.8"/>`).join("") + ICONS + "</svg>");
 
-function gradient(defs: SVGDefsElement, id: string, stops: [offset: number, colour: string, opacity: number][]): void {
-  const g = el("linearGradient", { id, x2: 0, y2: 1 }, defs);
-  for (const [offset, colour, opacity] of stops) el("stop", { offset, "stop-color": colour, "stop-opacity": opacity }, g);
-}
-
+/** The ribbons, and one soft shadow for all land, so that no part darkens the next. */
 function paintRibbons(svg: SVGSVGElement, art: Art): void {
-  paintings++;
   el("image", { href: RIBBONS, width: MAP_WIDTH, height: MAP_HEIGHT, class: "ribbons" }, svg);
-  castShadow(svg, el("defs", {}, svg), art);
+  landPicture(svg, art, `<feGaussianBlur stdDeviation="1"/>`,
+    `<use href="#land" transform="translate(1.2 1.8)" fill="#04123c" stroke="#04123c" stroke-width="1.5" opacity="0.6" filter="url(#f)"/>`);
 }
 
 /** Luna's shine: each territory is lighter at the top, like a button. Lies over the owners' colours. */
 function paintGloss(svg: SVGSVGElement, art: Art): void {
-  const id = `gloss-${++paintings}`;
-  gradient(el("defs", {}, svg), id, [[0, "#fff", 0.5], [0.45, "#fff", 0.08], [0.55, "#000", 0], [1, "#000", 0.16]]);
-  const g = el("g", { class: "gloss" }, svg);
-  for (const t of art.territories) el("path", { d: t.path, fill: `url(#${id})` }, g);
+  const stops = [["0", "#fff", 0.5], ["0.45", "#fff", 0.08], ["0.55", "#000", 0], ["1", "#000", 0.16]]
+    .map(([offset, colour, opacity]) => `<stop offset="${offset}" stop-color="${colour}" stop-opacity="${opacity}"/>`).join("");
+  landPicture(svg, art, "", `<linearGradient id="gloss" x2="0" y2="1">${stops}</linearGradient>` +
+    art.territories.map((t) => `<path d="${t.path}" fill="url(#gloss)"/>`).join(""));
 }
 
-/** Parchment land: pale inside, with each continent's colour soaking in from its coast. */
+/** The colours of the continents on Parchment, indexed like CONTINENTS. */
+const SOAKS = ["#e2792c", "#d3ab14", "#7370c4", "#ad6c36", "#8fae1f", "#c243ae"];
+
+/** Parchment land: pale inside, with each continent's colour soaking in from its coast, one soft shadow under all of it, and
+ *  the sea routes. All one picture, because some browsers work out its filters anew for every change on the map. */
 function paintLand(svg: SVGSVGElement, art: Art): void {
-  const coastId = `coast-${++paintings}`, dotId = `dot-${paintings}`;
-  const defs = el("defs", {}, svg);
-  const filter = el("filter", { id: coastId, x: "-5%", y: "-5%", width: "110%", height: "110%" }, defs);
-  el("feGaussianBlur", { in: "SourceAlpha", stdDeviation: 6 }, filter);
-  const edge = el("feComponentTransfer", { result: "edge" }, filter);
-  el("feFuncA", { type: "table", tableValues: "1 1 0.9 0.4 0.12" }, edge);
-  el("feComposite", { in: "SourceGraphic", in2: "edge", operator: "in" }, filter);
-  const dot = el("marker", { id: dotId, viewBox: "-2 -2 4 4", markerWidth: 4, markerHeight: 4, markerUnits: "userSpaceOnUse" }, defs);
-  el("circle", { r: 1.9, class: "dot" }, dot);
   el("image", { href: VOYAGE, width: MAP_WIDTH, height: MAP_HEIGHT, class: "voyage" }, svg);
-  castShadow(svg, defs, art);
-  CONTINENTS.forEach((_, c) => {
-    const d = art.territories.filter((_, t) => TERRITORIES[t].continent === c).map((t) => t.path).join("");
-    el("path", { d, class: "coast" }, svg);
-    el("path", { d, class: "land" }, svg);
-    el("path", { d, class: `soak c${c}`, filter: `url(#${coastId})` }, svg);
-  });
-  const routes = el("path", { d: art.lines, class: "lines" }, svg);
-  for (const end of ["start", "mid", "end"]) routes.setAttribute(`marker-${end}`, `url(#${dotId})`);
+  const soak = `<feGaussianBlur in="SourceAlpha" stdDeviation="6"/><feComponentTransfer result="edge"><feFuncA type="table" tableValues="1 1 0.9 0.4 0.12"/></feComponentTransfer>` +
+    `<feComposite in="SourceGraphic" in2="edge" operator="in"/>`;
+  landPicture(svg, art, soak,
+    `<filter id="blur" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="1"/></filter>` +
+    `<marker id="dot" viewBox="-2 -2 4 4" markerWidth="4" markerHeight="4" markerUnits="userSpaceOnUse"><circle r="1.9" fill="#c8321f"/></marker>` +
+    `<use href="#land" transform="translate(1.2 1.8)" fill="#2a1a0a" stroke="#2a1a0a" stroke-width="2" opacity="0.28" filter="url(#blur)"/>` +
+    CONTINENTS.map((_, c) => {
+      const d = art.territories.filter((_, t) => TERRITORIES[t].continent === c).map((t) => t.path).join("");
+      return `<path d="${d}" stroke="#2a1a0a" stroke-width="2.6" stroke-linejoin="round"/><path d="${d}" fill="#f6edd3"/><path d="${d}" fill="${SOAKS[c]}" filter="url(#f)"/>`;
+    }).join("") +
+    `<path d="${art.lines}" fill="none" stroke="#37240f" stroke-width="0.7" marker-start="url(#dot)" marker-mid="url(#dot)" marker-end="url(#dot)"/>`);
   // Under the names and the army counters, which stay clear.
   el("image", { href: WEAR, width: MAP_WIDTH, height: MAP_HEIGHT, class: "wear" }, svg);
 }
@@ -389,7 +374,7 @@ export function thumbnail(style: MapStyle): SVGSVGElement {
 
 export interface Marks {
   from: TerritoryId | null; to: TerritoryId | null; targets: TerritoryId[];
-  /** Whether this is an attack and not a move, and whether the rest of the map is dimmed for it. The Modern themes show both. */
+  /** Whether this is an attack and not a move, and whether the rest of the map is dimmed for it. Classic and 16-Bit show neither. */
   attack: boolean; dim: "on" | "off" | "keep";
 }
 
@@ -417,6 +402,34 @@ function arrows([x1, y1]: number[], [x2, y2]: number[], headless: boolean): { sh
   return { shaft, head };
 }
 
+/** The same as if drawn with a pen: a little bent, shaky and uneven. All of it is an outline to fill, and looks the same each time. */
+function penArrows([x1, y1]: number[], [x2, y2]: number[]): { shaft: string; head: string } {
+  const over = Math.abs(x2 - x1) > MAP_WIDTH / 2 ? Math.sign(x2 - x1) * MAP_WIDTH : 0;
+  const wide = x2 - over - x1, high = y2 - y1, long = Math.hypot(wide, high), [ux, uy] = [wide / long, high / long];
+  // From -1 to 1, always the same for a place and a number.
+  const chance = (n: number) => (Math.abs(Math.sin(x1 * 12.9898 + y2 * 78.233 + n * 37.719) * 43758.5453) % 1) * 2 - 1;
+  const bend = (chance(0) < 0 ? -1 : 1) * Math.min(7, long * 0.07), start = 9.5, end = long - 9.5;
+  /** A place along the arrow and to its side. */
+  const at = (along: number, aside: number) => {
+    const off = bend * 4 * (along / long) * (1 - along / long) + aside;
+    return [x1 + ux * along - uy * off, y1 + uy * along + ux * off];
+  };
+  const neck = end - 6, steps = Math.max(3, Math.ceil((neck - start) / 3.5));
+  const sides = [1, -1].map((side) => Array.from({ length: steps + 1 }, (_, n) => {
+    const t = n / steps, sway = 0.45 * Math.sin(n * 0.9 + chance(1) * 3);
+    // The pen presses down first and gets lighter.
+    return at(start + (neck - start) * t, sway + side * (1.5 - 0.6 * t + 0.28 * chance(10 * n + side + 3)));
+  }));
+  const tip = [[0, 0.3], [-4.2, 2], [-9.2, 4.9], [-6.6, 0.4], [-8.6, -4.6], [-4, -2.1]]
+    .map(([back, aside], n) => at(end + back + 0.4 * chance(n + 500), aside + 0.4 * chance(n + 600)));
+  const outline = (points: number[][], shift: number) => points.map(([x, y], n) => `${n ? "L" : "M"}${(x + shift).toFixed(1)} ${y.toFixed(1)}`).join("") + "z";
+  const shifts = over ? [0, over] : [0];
+  return {
+    shaft: shifts.map((shift) => outline([...sides[0], ...sides[1].toReversed()], shift)).join(""),
+    head: shifts.map((shift) => outline(tip, shift)).join(""),
+  };
+}
+
 /** A territory as it lies on the map. */
 export interface Piece { path: string; box: DOMRect; label: number[]; armies: number }
 
@@ -428,6 +441,7 @@ export class Board {
   private art!: Art;
   private shapes: SVGPathElement[] = [];
   private labels: { box: SVGRectElement; text: SVGTextElement }[] = [];
+  private names: SVGGElement[] = [];
   private marks!: SVGGElement;
   /** What fades in the Monochrome theme: land and marks, and the army counts above them. */
   private ghosts!: { land: SVGGElement; counts: SVGGElement };
@@ -498,9 +512,11 @@ export class Board {
     const land = el("g", { class: "ghosts" }, svg);
     this.marks = el("g", { class: "marks" }, svg);
     const names = el("g", { class: "names", "aria-hidden": "true" }, svg);
-    for (const { name } of art.territories) {
-      name?.lines.forEach((line, i) => el("text", { x: name.at[0], y: name.at[1] + i * 6.6 }, names).textContent = line);
-    }
+    this.names = art.territories.map(({ name }) => {
+      const g = el("g", {}, names);
+      name?.lines.forEach((line, i) => el("text", { x: name.at[0], y: name.at[1] + i * 6.6 }, g).textContent = line);
+      return g;
+    });
     const labels = el("g", { class: "labels" }, svg);
     this.labels = art.territories.map(() => {
       const g = el("g", {}, labels);
@@ -566,10 +582,11 @@ export class Board {
     marks.targets.forEach((t, i) => outline(t, "target").style.setProperty("--turn", String(i / marks.targets.length)));
     if (marks.from !== null) outline(marks.from, "from");
     if (marks.to !== null) outline(marks.to, "to");
-    if (!isAtlas(this.style)) return;
+    if (!isModern(this.style) && this.style !== "parchment") return;
     this.marks.classList.toggle("attack", marks.attack);
     if (marks.attack && marks.from !== null && marks.to !== null) {
-      const { shaft, head } = arrows(this.art.territories[marks.from].label, this.art.territories[marks.to].label, isScreen(this.style));
+      const [start, end] = [marks.from, marks.to].map((t) => this.art.territories[t].label);
+      const { shaft, head } = this.style === "parchment" ? penArrows(start, end) : arrows(start, end, isScreen(this.style));
       // First wider and in another colour, to stand out from the land.
       for (const kind of ["arrow under", "arrow"]) {
         const g = el("g", { class: kind }, this.marks);
@@ -590,6 +607,7 @@ export class Board {
       const involved = t === from || t === to || targets.includes(t);
       shape.classList.toggle("involved", involved);
       this.labels[t].box.parentElement!.classList.toggle("involved", involved);
+      this.names[t].classList.toggle("involved", involved);
     });
   }
 

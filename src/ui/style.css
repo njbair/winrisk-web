@@ -175,18 +175,7 @@ main { padding: 0 16px 16px; }
 #map.zoomed ~ #seal { visibility: hidden; }
 .parchment .sea { fill: none; }
 .parchment .neutral { fill: #dccba0; stroke: #2a1a0a; stroke-width: 1; }
-.parchment .lines { fill: none; stroke: #37240f; stroke-width: 0.7; }
-.parchment .dot { fill: #c8321f; }
-.parchment .shadow { fill: #2a1a0a; stroke: #2a1a0a; stroke-width: 2; opacity: 0.28; }
-.parchment .coast { stroke: #2a1a0a; stroke-width: 2.6; stroke-linejoin: round; }
-.parchment .land { fill: #f6edd3; }
-.parchment :is(.voyage, .soak, .wear) { pointer-events: none; }
-.parchment .c0 { fill: #e2792c; }
-.parchment .c1 { fill: #d3ab14; }
-.parchment .c2 { fill: #7370c4; }
-.parchment .c3 { fill: #ad6c36; }
-.parchment .c4 { fill: #8fae1f; }
-.parchment .c5 { fill: #c243ae; }
+.parchment :is(.voyage, .picture, .wear) { pointer-events: none; }
 .parchment .territory { fill: transparent; stroke: #2a1a0a; stroke-width: 0.6; stroke-linejoin: round; }
 .parchment .territory:is(:hover, :focus-visible) { fill: rgb(255 255 255 / 0.45); }
 .parchment .names { pointer-events: none; }
@@ -200,6 +189,15 @@ main { padding: 0 16px 16px; }
 .parchment .marks path { stroke: #2a1a0a; stroke-width: 2.4; stroke-linejoin: round; }
 .parchment .from, .parchment .to { fill: rgb(255 255 255 / 0.5); }
 .parchment .target { fill: rgb(255 255 255 / 0.3); stroke-dasharray: 4 2.5; }
+/* An attack is drawn in red ink, and the rest of the land looks bleached. */
+/* In a few steps, as redrawing this map is slow in some browsers. */
+.parchment .territory { transition: fill 0.2s steps(3); }
+.parchment.dimmed .territory:not(.involved) { fill: rgb(219 198 155 / 0.68); }
+.parchment.dimmed .names g:not(.involved) { opacity: 0.4; }
+.parchment.dimmed .labels g:not(.involved) { opacity: 0.5; }
+.parchment .marks.attack :is(.from, .to, .target) { fill: none; }
+.parchment .marks :is(.shaft, .head) { fill: #a8140c; stroke: none; }
+.parchment .marks .under :is(.shaft, .head) { fill: #f6edd3; stroke: #f6edd3; stroke-width: 2.4; }
 
 #panel { display: grid; }
 #play, #roster { display: flex; flex-direction: column; gap: 12px; }
