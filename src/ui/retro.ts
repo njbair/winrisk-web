@@ -139,7 +139,10 @@ function takeSnapshot(svg: SVGSVGElement): void {
         c.fillStyle = "#000";
         c.globalAlpha /= 2;
       }
+      const opacity = c.globalAlpha;
+      c.globalAlpha = opacity * Number(style.fillOpacity); // clear over land that an attack does not darken
       if (style.fill !== "none") c.fill(path);
+      c.globalAlpha = opacity;
       if (outlined) c.stroke(path);
     }
   }

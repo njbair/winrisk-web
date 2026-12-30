@@ -62,7 +62,7 @@
 .pixel .outline { fill: #14163c; stroke: #14163c; stroke-width: 4; }
 .pixel .neutral { fill: #a39a80; }
 .pixel .lines { fill: #fff; }
-.pixel :is(.bevel, .lair) { pointer-events: none; }
+.pixel :is(.bevel, .lair, .shades) { pointer-events: none; }
 .pixel .dither { opacity: 0.13; }
 .pixel .light { fill: #fff; opacity: 0.45; }
 .pixel .dark { fill: #000; opacity: 0.3; }
@@ -72,10 +72,19 @@
 .pixel .marks path { fill: none; stroke-width: 4; }
 .pixel :is(.from, .to) { fill: rgb(255 255 255 / 0.35); stroke: #fff; }
 .pixel .target { stroke: #ffd84a; }
+/* An attack darkens the rest of the land, in steps like those on pausing. */
+.pixel .shades path { fill: #0a0c28; fill-opacity: 0; transition: fill-opacity 0.3s steps(3); }
+.pixel.dimmed .shades path:not(.involved) { fill-opacity: 0.36; }
+.pixel.dimmed .labels g:not(.involved) text { fill: #ccd2ec; }
+.pixel .marks.attack :is(.from, .to) { fill: none; }
+.pixel .marks .edge { fill: #14163c; stroke: none; }
+.pixel .marks .stretch { fill: #ffd84a; stroke: none; }
 .pixel .wave:not(.w0) { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
   /* They blink one after another, like the cursor in a menu. */
   .pixel .target { animation: blink 0.9s calc(var(--turn) * 0.9s - 0.9s) step-end infinite; }
+  /* Light runs along the arrow to the territory under attack. */
+  .pixel .stretch { animation: march 0.6s calc(var(--step) * 0.15s - 0.6s) step-end infinite; }
   /* The pictures in setup stay still. */
   #map .w0 { animation: wave-0 2.4s step-end infinite; }
   #map .w1 { animation: wave-1 2.4s step-end infinite; }
@@ -85,6 +94,7 @@
   #map .foam { animation: foam 2.4s calc(var(--step) * 0.6s - 2.4s) step-end infinite; }
 }
 @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.2; } }
+@keyframes march { 0% { fill: #fffbd8; } 25% { fill: #ffd84a; } }
 @keyframes foam { 0% { opacity: 1; } 25% { opacity: 0; } }
 @keyframes wave-0 { 0% { opacity: 1; } 25% { opacity: 0; } }
 @keyframes wave-1 { 0% { opacity: 0; } 25% { opacity: 1; } 50% { opacity: 0; } 75% { opacity: 1; } }
@@ -107,3 +117,4 @@
     #panel > dialog[open] { padding: 8px; border: 6px solid #fff; border-image-source: var(--frame); border-image-slice: 2; background: var(--menu) padding-box; }
   }
 }
+@media (prefers-reduced-motion: reduce) { .pixel .shades path { transition: none; } }

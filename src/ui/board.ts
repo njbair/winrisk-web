@@ -374,7 +374,7 @@ export function thumbnail(style: MapStyle): SVGSVGElement {
 
 export interface Marks {
   from: TerritoryId | null; to: TerritoryId | null; targets: TerritoryId[];
-  /** Whether this is an attack and not a move, and whether the rest of the map is dimmed for it. Classic and 16-Bit show neither. */
+  /** Whether this is an attack and not a move, and whether the rest of the map is dimmed for it. Classic shows neither. */
   attack: boolean; dim: "on" | "off" | "keep";
 }
 
@@ -430,6 +430,39 @@ function penArrows([x1, y1]: number[], [x2, y2]: number[]): { shaft: string; hea
   };
 }
 
+/** How many shades march along a pixel arrow, and how many of its pixels each is long. */
+const MARCH = 4, STRIDE = 3;
+
+/** The same in the 16-Bit map's pixels of 2x2: the arrow in stretches that take turns to light up, and the outline around it. */
+function pixelArrow([x1, y1]: number[], [x2, y2]: number[]): { stretches: string[]; outline: string } {
+  const size = 2, over = Math.abs(x2 - x1) > MAP_WIDTH / 2 ? Math.sign(x2 - x1) * MAP_WIDTH : 0;
+  const wide = x2 - over - x1, high = y2 - y1, long = Math.hypot(wide, high), [ux, uy] = [wide / long, high / long];
+  // From one army count to the other, or partly under them if there is little room between.
+  const gap = Math.min(12, Math.max(0, (long - 20) / 2)), end = long - gap, head = 10, neck = end - head;
+  const stretches = Array.from({ length: MARCH }, () => ""), inside = new Map<string, readonly [number, number]>();
+  const square = (x: number, y: number) => `M${x * size} ${y * size}h${size}v${size}h-${size}z`;
+  for (const shift of over ? [0, over] : [0]) {
+    const ends = [x1 + shift, x1 + shift + wide].map((x) => x / size), sides = [y1, y2].map((y) => y / size), room = 6;
+    for (let y = Math.floor(Math.min(...sides)) - room; y <= Math.max(...sides) + room; y++) {
+      for (let x = Math.max(0, Math.floor(Math.min(...ends)) - room); x <= Math.min(MAP_WIDTH / size - 1, Math.max(...ends) + room); x++) {
+        const dx = (x + 0.5) * size - x1 - shift, dy = (y + 0.5) * size - y1;
+        const along = dx * ux + dy * uy, aside = Math.abs(dy * ux - dx * uy);
+        if (along < gap || along > end || aside > (along < neck ? 2.6 : (end - along) * 0.9 + 0.6)) continue;
+        inside.set(`${x} ${y}`, [x, y]);
+        stretches[Math.floor((along - gap) / (STRIDE * size)) % MARCH] += square(x, y);
+      }
+    }
+  }
+  const around = new Map<string, string>();
+  for (const [x, y] of inside.values()) {
+    for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) {
+      const key = `${x + dx} ${y + dy}`;
+      if (!inside.has(key)) around.set(key, square(x + dx, y + dy));
+    }
+  }
+  return { stretches, outline: [...around.values()].join("") };
+}
+
 /** A territory as it lies on the map. */
 export interface Piece { path: string; box: DOMRect; label: number[]; armies: number }
 
@@ -442,6 +475,7 @@ export class Board {
   private shapes: SVGPathElement[] = [];
   private labels: { box: SVGRectElement; text: SVGTextElement }[] = [];
   private names: SVGGElement[] = [];
+  private shades: SVGPathElement[] = [];
   private marks!: SVGGElement;
   /** What fades in the Monochrome theme: land and marks, and the army counts above them. */
   private ghosts!: { land: SVGGElement; counts: SVGGElement };
@@ -495,6 +529,7 @@ export class Board {
     this.style = style;
     if (world !== this.world) this.zoom.reset();
     this.world = world;
+    this.shades = [];
     const art = this.art = artFor(style, world);
     const svg = mapSvg(style, art);
     svg.setAttribute("role", "group");
@@ -507,7 +542,12 @@ export class Board {
       nameContinents(svg, style === "cga");
     }
     if (style === "luna") paintGloss(svg, art);
-    if (style === "pixel") paintBevel(svg, art);
+    if (style === "pixel") {
+      paintBevel(svg, art);
+      // What darkens the land during an attack.
+      const shades = el("g", { class: "shades" }, svg);
+      this.shades = [...art.territories.map((t) => t.path), art.neutral].map((d) => el("path", { d }, shades));
+    }
     if (style === "original") el("path", { d: art.lines, class: "lines" }, svg);
     const land = el("g", { class: "ghosts" }, svg);
     this.marks = el("g", { class: "marks" }, svg);
@@ -582,20 +622,31 @@ export class Board {
     marks.targets.forEach((t, i) => outline(t, "target").style.setProperty("--turn", String(i / marks.targets.length)));
     if (marks.from !== null) outline(marks.from, "from");
     if (marks.to !== null) outline(marks.to, "to");
-    if (!isModern(this.style) && this.style !== "parchment") return;
+    if (this.style === "original") return;
     this.marks.classList.toggle("attack", marks.attack);
     if (marks.attack && marks.from !== null && marks.to !== null) {
       const [start, end] = [marks.from, marks.to].map((t) => this.art.territories[t].label);
-      const { shaft, head } = this.style === "parchment" ? penArrows(start, end) : arrows(start, end, isScreen(this.style));
-      // First wider and in another colour, to stand out from the land.
-      for (const kind of ["arrow under", "arrow"]) {
-        const g = el("g", { class: kind }, this.marks);
-        el("path", { d: shaft, class: "shaft" }, g);
-        el("path", { d: head, class: "head" }, g);
-        if (isScreen(this.style)) el("path", { d: brackets(this.labels[marks.to].box), class: "lock" }, g);
-      }
+      if (this.style === "pixel") this.march(start, end);
+      else this.point(start, end, marks.to);
     }
     this.dim(marks);
+  }
+
+  private march(start: number[], end: number[]): void {
+    const { stretches, outline } = pixelArrow(start, end), g = el("g", { class: "arrow" }, this.marks);
+    el("path", { d: outline, class: "edge" }, g);
+    stretches.forEach((d, i) => el("path", { d, class: "stretch", style: `--step: ${i}` }, g));
+  }
+
+  private point(start: number[], end: number[], to: TerritoryId): void {
+    const { shaft, head } = this.style === "parchment" ? penArrows(start, end) : arrows(start, end, isScreen(this.style));
+    // First wider and in another colour, to stand out from the land.
+    for (const kind of ["arrow under", "arrow"]) {
+      const g = el("g", { class: kind }, this.marks);
+      el("path", { d: shaft, class: "shaft" }, g);
+      el("path", { d: head, class: "head" }, g);
+      if (isScreen(this.style)) el("path", { d: brackets(this.labels[to].box), class: "lock" }, g);
+    }
   }
 
   /** Dims all but the territories in an attack. */
@@ -608,6 +659,7 @@ export class Board {
       shape.classList.toggle("involved", involved);
       this.labels[t].box.parentElement!.classList.toggle("involved", involved);
       this.names[t].classList.toggle("involved", involved);
+      this.shades[t]?.classList.toggle("involved", involved);
     });
   }
 
