@@ -3,7 +3,7 @@
 
 Usage: python3 tools/build_maps.py path/to/WINRISK.EXE
 
-The program is only read, never run. In src/themes it writes:
+The program is only read, never run. In src/ui/themes it writes:
 - classic/map/shapes.ts: "pixelExact" copies the 640x480 bitmap pixel for pixel.
 - shared/map/smooth-shapes.ts: "smooth" redraws the same geography with smooth borders that neighbours share exactly.
 - shared/map/large-pixel-shapes.ts: "largePixel" redraws it in pixels twice as large.
@@ -66,7 +66,7 @@ def pixel_path(inside, size=1):
     """The outer edge (and any holes) of a set of pixels, so it can be outlined as well as filled.
 
     Outer edges start at their top left corner going right. Holes never start going right;
-    src/themes/classic/map/layers.ts relies on this to tell them apart.
+    src/ui/themes/classic/map/layers.ts relies on this to tell them apart.
     """
     out = []
     for ring in rings(1, lambda x, y: int(0 <= x < W and 0 <= y < VIEW_H and inside(x, y)), W, H):

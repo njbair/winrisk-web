@@ -1,10 +1,10 @@
-// Guards how the themes are organised. What a theme must provide is in src/themes/theme.ts, and WINRISK-SPEC.md explains the folders.
+// Guards how the themes are organised. What a theme must provide is in src/ui/themes/theme.ts, and WINRISK-SPEC.md explains the folders.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { THEMES, themeOf } from "../src/themes/index.ts";
+import { THEMES, themeOf } from "../src/ui/themes/index.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const read = (file: string) => readFileSync(join(ROOT, file), "utf8");
@@ -25,51 +25,53 @@ function reach(file: string, seen = new Set<string>()): Set<string> {
 }
 
 const IDS = THEMES.map((theme) => theme.id);
-const SHARED = "src/themes/shared";
-const folderOf = (file: string) => relative("src/themes", file).split("/")[0]!;
+const SHARED = "src/ui/themes/shared";
+/** The application itself, without the themes. */
+const application = (ending: string) => files("src/ui", ending).filter((f) => !f.startsWith("src/ui/themes/"));
+const folderOf = (file: string) => relative("src/ui/themes", file).split("/")[0]!;
 const classesOf = (theme: typeof THEMES[number]) => [...theme.pageClasses ?? [], ...theme.map.classes];
 
-test("themes: imports go from ui to themes to engine, and never between themes", () => {
+test("themes: imports go one way, and never between themes", () => {
   const scripts = files("src", ".ts");
   assert.ok(scripts.length > 60);
-  for (const file of [...scripts, ...files("src/themes", ".css")]) for (const target of imports(file)) {
+  for (const file of [...scripts, ...files("src/ui/themes", ".css")]) for (const target of imports(file)) {
     const wrong = `${file} imports ${target}`;
     if (file.startsWith("src/engine/")) assert.ok(target.startsWith("src/engine/"), wrong);
-    if (!file.startsWith("src/themes/")) continue;
-    assert.ok(!target.startsWith("src/ui/") || target.startsWith("src/ui/map/"), wrong);
-    if (file !== "src/themes/index.ts" && IDS.includes(folderOf(target))) assert.equal(folderOf(target), folderOf(file), wrong);
+    if (!file.startsWith("src/ui/themes/")) continue;
+    assert.match(target, /^src\/(engine|ui\/map|ui\/themes)\//, wrong);
+    if (file !== "src/ui/themes/index.ts" && IDS.includes(folderOf(target))) assert.equal(folderOf(target), folderOf(file), wrong);
   }
 });
 
 test("themes: every folder is in the list and in styles.css, under its own ID", () => {
-  const folders = readdirSync(join(ROOT, "src/themes"), { withFileTypes: true }).filter((f) => f.isDirectory()).map((f) => f.name);
+  const folders = readdirSync(join(ROOT, "src/ui/themes"), { withFileTypes: true }).filter((f) => f.isDirectory()).map((f) => f.name);
   assert.deepEqual([...IDS, "shared"].sort(), folders.sort());
-  const names = new Map([...read("src/themes/index.ts").matchAll(/^import \{ (\w+) \} from "\.\/([\w-]+)\/index\.ts";$/gm)].map(([, name, folder]) => [name, folder]));
-  const listed = read("src/themes/index.ts").match(/THEMES\b[^=]*= \[([^\]]+)\]/)![1]!.split(",").map((name) => names.get(name.trim()));
+  const names = new Map([...read("src/ui/themes/index.ts").matchAll(/^import \{ (\w+) \} from "\.\/([\w-]+)\/index\.ts";$/gm)].map(([, name, folder]) => [name, folder]));
+  const listed = read("src/ui/themes/index.ts").match(/THEMES\b[^=]*= \[([^\]]+)\]/)![1]!.split(",").map((name) => names.get(name.trim()));
   assert.deepEqual(listed, IDS);
-  assert.deepEqual(imports("src/styles.css"), ["src/ui/page.css", ...["shared", ...IDS].map((id) => `src/themes/${id}/theme.css`)]);
+  assert.deepEqual(imports("src/ui/styles.css"), ["src/ui/page.css", ...["shared", ...IDS].map((id) => `src/ui/themes/${id}/theme.css`)]);
   for (const id of ["shared", ...IDS]) {
-    assert.deepEqual(imports(`src/themes/${id}/theme.css`).sort(), files(`src/themes/${id}`, ".css").filter((f) => !f.endsWith("/theme.css")), id);
+    assert.deepEqual(imports(`src/ui/themes/${id}/theme.css`).sort(), files(`src/ui/themes/${id}`, ".css").filter((f) => !f.endsWith("/theme.css")), id);
   }
   for (const theme of THEMES) assert.ok(theme.map.classes.includes(theme.id), theme.id);
 });
 
-test("themes: only the list names them", () => {
+test("themes: only the list and styles.css name them", () => {
   assert.equal(read("index.html").match(/data-theme="([^"]*)"/)![1], IDS[0], "index.html starts with the first theme");
   const named = new RegExp(`(?<![\\w-])(${[...IDS, ...THEMES.map(({ name }) => name.replace(/[()]/g, "\\$&"))].join("|")})(?![\\w-])`, "i");
   const shared = [".ts", ".css"].flatMap((ending) => files(SHARED, ending));
-  for (const file of [...shared, ...files("src/ui", ".ts"), ...files("src/ui", ".css"), "index.html"]) {
+  for (const file of [...shared, ...application(".ts"), ...application(".css").filter((f) => f !== "src/ui/styles.css"), "index.html"]) {
     assert.doesNotMatch(read(file).replace(/data-theme="[^"]*"/, ""), named, file);
   }
 });
 
 test("themes: at least two use each shared file", () => {
-  const reached = new Map(IDS.map((id) => [id, reach(`src/themes/${id}/index.ts`)]));
+  const reached = new Map(IDS.map((id) => [id, reach(`src/ui/themes/${id}/index.ts`)]));
   const optIns = new Set(THEMES.flatMap(classesOf));
   const users = (file: string) => THEMES.filter((theme) => {
     if (file.endsWith(".ts")) return reached.get(theme.id)!.has(file);
     const css = withoutComments(read(file)), font = css.match(/@font-face \{ font-family: ("[^"]+")/)?.[1];
-    if (font) return files(`src/themes/${theme.id}`, ".css").some((own) => read(own).includes(font));
+    if (font) return files(`src/ui/themes/${theme.id}`, ".css").some((own) => read(own).includes(font));
     // Styles that belong to a script of the same name.
     const script = file.replace(/\.css$/, ".ts");
     if (files(SHARED, ".ts").includes(script)) return reached.get(theme.id)!.has(script);
@@ -90,7 +92,7 @@ test("themes: animation names are unique, defined, and start with their theme", 
     const css = withoutComments(read(file));
     for (const [, name] of css.matchAll(/@keyframes\s+([\w-]+)/g)) {
       defined.push(name!);
-      if (file.startsWith("src/themes/")) assert.ok(name!.startsWith(folderOf(file) + "-"), `${name} in ${file}`);
+      if (file.startsWith("src/ui/themes/")) assert.ok(name!.startsWith(folderOf(file) + "-"), `${name} in ${file}`);
     }
     for (const [, value] of css.matchAll(/\banimation(?:-name)?:\s*([^;}]+)/g)) {
       for (const [name] of value!.matchAll(new RegExp(`(?<![\\w-])(?:shared|${IDS.join("|")})-[\\w-]+`, "g"))) used.add(name);
@@ -104,7 +106,7 @@ test("themes: animation names are unique, defined, and start with their theme", 
 test("themes: each sets all basic values itself", () => {
   const basic = ["p0", "p1", "p2", "none", "page", "ink", "muted", "panel", "field", "accent", "accent-ink", "edge", "edge-colour", "edge-in", "radius", "font"];
   for (const id of IDS) {
-    const block = withoutComments(read(`src/themes/${id}/page/page.css`)).match(new RegExp(`^:root\\[data-theme="${id}"\\] \\{([^{}]*)`, "m"))![1]!;
+    const block = withoutComments(read(`src/ui/themes/${id}/page/page.css`)).match(new RegExp(`^:root\\[data-theme="${id}"\\] \\{([^{}]*)`, "m"))![1]!;
     const set = [...block.matchAll(/--([\w-]+):/g)].map(([, name]) => name!);
     assert.deepEqual(basic.filter((name) => !set.includes(name)), [], id);
   }

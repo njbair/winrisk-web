@@ -2,7 +2,7 @@
 import { territoriesOf, WORLD_MAPS, type GameState, type TerritoryId, type WorldMap } from "../engine/index.ts";
 import { el } from "./map/svg.ts";
 import { MAP_HEIGHT, MAP_WIDTH, type Art } from "./map/types.ts";
-import type { MapParts, Piece, ThemeMap } from "../themes/theme.ts";
+import type { MapParts, Piece, ThemeMap } from "./themes/theme.ts";
 import { Zoom } from "./zoom.ts";
 
 /** Named after the original's mouse buttons. */

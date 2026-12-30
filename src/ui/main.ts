@@ -3,8 +3,8 @@ import {
   applyAction, areAdjacent, canAttackAgain, canUndo, chooseComputerAction, CONTINENTS, defaultConfig, isComputerTurn, isFull, newGame, SeededRng, TERRITORIES, WORLD_MAPS,
   type Action, type Amount, type GameConfig, type GameState, type Level, type PlayerId, type Seat, type TerritoryId, type WorldMap,
 } from "../engine/index.ts";
-import { THEMES, themeOf } from "../themes/index.ts";
-import type { MapScene, Theme, VictoryScene } from "../themes/theme.ts";
+import { THEMES, themeOf } from "./themes/index.ts";
+import type { MapScene, Theme, VictoryScene } from "./themes/theme.ts";
 import { Board, thumbnail, type Marks, type Press } from "./board.ts";
 import { drawDie, playerIcon } from "./icons.ts";
 import { campaign, numberTurns, record, type Entry } from "./log.ts";

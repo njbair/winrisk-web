@@ -195,11 +195,11 @@ def smooth_map(grid, VIEW_H, links):
 
 
 def write(name, file, data, traditional, note, tool):
-    """Saves the WinRisk map as `name` in a file of src/themes, plus only the territories that are drawn differently on the Traditional one."""
+    """Saves the WinRisk map as `name` in a file of src/ui/themes, plus only the territories that are drawn differently on the Traditional one."""
     assert (data["neutral"], data["lines"]) == (traditional["neutral"], traditional["lines"])
     data = data | dict(traditional={t: b for t, (a, b) in enumerate(zip(data["territories"], traditional["territories"])) if a != b})
     print(name, "drawn differently on the Traditional map:", list(data["traditional"]))
-    path = ROOT / "src/themes" / file
+    path = ROOT / "src/ui/themes" / file
     types = os.path.relpath(ROOT / "src/ui/map/types.ts", path.parent)
     types = types if types.startswith(".") else "./" + types
     body = json.dumps(data, separators=(",", ":")).replace('{"path"', '\n{"path"')
