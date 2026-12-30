@@ -67,7 +67,7 @@ const WAVES = [[
 ]];
 
 /** The 16-bit sea, with waves, surf along the coasts and a dark outline that also fills the gaps between territories. */
-function paintWaves(svg: SVGSVGElement, art: Art): void {
+function paintWaves(svg: SVGSVGElement, art: Art, preview: boolean): void {
   const n = ++paintings, defs = el("defs", {}, svg);
   // Three pictures of the waves, which the styles show in turn.
   WAVES.forEach((rows, i) => {
@@ -75,7 +75,8 @@ function paintWaves(svg: SVGSVGElement, art: Art): void {
     el("rect", { width: MAP_WIDTH, height: MAP_HEIGHT, class: `wave w${i}`, fill: `url(#waves-${n}-${i})` }, svg);
   });
   el("path", { d: allLand(art), class: "surf" }, svg);
-  foamOf(allLand(art)).forEach((d, step) => el("path", { d, class: "foam", style: `--step: ${step}` }, svg));
+  // The pictures in setup stay still, and foam only shows while it moves.
+  if (!preview) foamOf(allLand(art)).forEach((d, step) => el("path", { d, class: "foam", style: `--step: ${step}` }, svg));
   el("path", { d: allLand(art), class: "outline" }, svg);
   for (const [fill, d] of LAIR) el("path", { d, fill, class: "lair" }, svg);
 }

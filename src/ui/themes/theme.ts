@@ -99,9 +99,9 @@ export interface ThemeMap {
   classes: readonly string[];
   /** When the black lines or sea routes are drawn: before or after the land. Themes without this draw them themselves. */
   lines?: "under" | "over";
-  /** Draws on the sea, under the land. */
-  paintUnder?(svg: SVGSVGElement, art: Art): void;
-  /** Draws over the land. `preview` is for the small pictures in setup. Can return a shade for each territory, in their
+  /** Draws on the sea, under the land. `preview` is for the small pictures in setup. */
+  paintUnder?(svg: SVGSVGElement, art: Art, preview: boolean): void;
+  /** Draws over the land. Can return a shade for each territory, in their
    *  order, which gets the class "involved" while its territory takes part in an attack. */
   paintOver?(svg: SVGSVGElement, art: Art, preview: boolean): readonly SVGElement[] | void;
   /** Draws on top of all else. */

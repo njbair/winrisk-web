@@ -30,9 +30,12 @@ function paintEdges(svg: SVGSVGElement, art: Art): void {
   // Europe and Asia are one stretch of land, so they have just the edge between them.
   const joined = ["Europe", "Asia"], shaded = (c: number, x: number) =>
     x !== c && !(joined.includes(CONTINENTS[c].name) && joined.includes(CONTINENTS[x].name));
-  landPicture(svg, art, `<feGaussianBlur stdDeviation="1.2"/>`, CONTINENTS.map((_, c) =>
-    `<clipPath id="not${c}"><path d="${landOf(art, (x) => x !== c)}"/></clipPath>` +
-    `<clipPath id="shaded${c}"><path d="${landOf(art, (x) => shaded(c, x))}"/></clipPath><g clip-path="url(#shaded${c})">` +
-    `<path d="${landOf(art, (x) => x === c)}" transform="translate(1 2)" fill="#14262c" opacity="0.45" filter="url(#f)"/></g>`).join("") +
-    CONTINENTS.map((_, c) => `<path d="${landOf(art, (x) => x === c)}" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round" clip-path="url(#not${c})"/>`).join(""));
+  // Each outline is written once, and used wherever it is needed.
+  const land = (test: (continent: number) => boolean) => CONTINENTS.map((_, c) => test(c) ? `<use href="#c${c}"/>` : "").join("");
+  landPicture(svg, art, `<feGaussianBlur stdDeviation="1.2"/>`,
+    `<defs>${CONTINENTS.map((_, c) => `<path id="c${c}" d="${landOf(art, (x) => x === c)}"/>`).join("")}</defs>` +
+    CONTINENTS.map((_, c) =>
+      `<clipPath id="not${c}">${land((x) => x !== c)}</clipPath><clipPath id="shaded${c}">${land((x) => shaded(c, x))}</clipPath>` +
+      `<g clip-path="url(#shaded${c})"><use href="#c${c}" transform="translate(1 2)" fill="#14262c" opacity="0.45" filter="url(#f)"/></g>`).join("") +
+    CONTINENTS.map((_, c) => `<use href="#c${c}" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round" clip-path="url(#not${c})"/>`).join(""));
 }

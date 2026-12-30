@@ -462,14 +462,18 @@ let theme: Theme = THEMES[0];
 const mapScene: MapScene = { board: $("#board"), map: $("#map"), pauseOverlay: $("#paused") };
 
 $("#theme-choice").append(...THEMES.map(({ id, name }) => new Option(name, id)));
-$(".theme-cards").append(...THEMES.map(({ id, name, map }) => {
+$(".theme-cards").append(...THEMES.map(({ id, name }) => {
   const card = document.createElement("label"), choice = document.createElement("input"), picture = document.createElement("span");
   Object.assign(choice, { type: "radio", name: "theme", value: id });
   picture.className = "thumb";
-  picture.append(thumbnail(map));
   card.append(choice, picture, name);
   return card;
 }));
+
+/** Adds the pictures of the themes when setup first shows them. The sidebar never does. */
+function drawThemePictures(): void {
+  document.querySelectorAll(".theme-cards .thumb:empty").forEach((picture, i) => picture.append(thumbnail(THEMES[i]!.map)));
+}
 
 /** The map on the board: the choice in setup while that is open, else the game's, else the one last chosen. */
 function world(): WorldMap {
@@ -540,6 +544,7 @@ function show(dialog: HTMLDialogElement): void {
   if (focused && focused !== document.body && !focused.closest("dialog, #paused")) returnTo = focused;
   // In the sidebar Help stays open while the player uses the map.
   if (!waits) dialog.setAttribute("closedby", sidebar.matches ? "none" : "any");
+  if (dialog === setup && !sidebar.matches) drawThemePictures();
   if (sidebar.matches) dialog.show();
   else dialog.showModal();
   showOpen();

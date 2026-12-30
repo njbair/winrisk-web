@@ -22,7 +22,7 @@ function drawMap(map: ThemeMap, art: Art, preview: boolean, territory: (t: Terri
   const svg = el("svg", { viewBox: `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`, class: `map ${map.classes.join(" ")}` });
   const drawLines = () => el("path", { d: art.lines, class: "lines" }, svg);
   el("rect", { width: MAP_WIDTH, height: MAP_HEIGHT, class: "sea" }, svg);
-  map.paintUnder?.(svg, art);
+  map.paintUnder?.(svg, art, preview);
   el("path", { d: art.neutral, class: "neutral" }, svg);
   if (map.lines === "under") drawLines();
   const shapes = art.territories.map((t, i) => el("path", { d: t.path, class: "territory", ...territory(i) }, svg));
