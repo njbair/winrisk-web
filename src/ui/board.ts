@@ -10,12 +10,12 @@ import { MAP_HEIGHT, MAP_WIDTH, type MapArt } from "./maps/types.ts";
 import { VOYAGE } from "./maps/voyage.ts";
 import { Zoom } from "./zoom.ts";
 
-export type MapStyle = "original" | "luna" | "pixel" | "modern" | "dark" | "parchment";
+export type MapStyle = "original" | "luna" | "pixel" | "modern" | "dark" | "parchment" | "mono";
 /** Named after the original's mouse buttons. */
 export type Press = "left" | "right" | "middle";
 
-/** The dark and Luna themes are the modern map in other colours. */
-export const MAPS: Record<MapStyle, MapArt> = { original, modern, dark: modern, luna: modern, pixel, parchment };
+/** The dark, Luna and Monochrome themes are the modern map in other colours. */
+export const MAPS: Record<MapStyle, MapArt> = { original, modern, dark: modern, luna: modern, mono: modern, pixel, parchment };
 
 function artFor(style: MapStyle, world: WorldMap): Pick<MapArt, "territories" | "neutral" | "lines"> {
   const { territories, traditional, neutral, lines, borders } = MAPS[style];
@@ -29,6 +29,9 @@ type Art = ReturnType<typeof artFor>;
 
 /** Themes that share the modern map's layers, labels and basic styles. */
 const isModern = (style: MapStyle): boolean => MAPS[style] === modern;
+/** Those of them that also share its sea, its continents and how it shows attacks. */
+type Atlas = "modern" | "dark" | "mono";
+const isAtlas = (style: MapStyle): style is Atlas => isModern(style) && style !== "luna";
 
 function el<K extends keyof SVGElementTagNameMap>(
   name: K, attributes: Record<string, string | number> = {}, parent?: Element,
@@ -45,7 +48,7 @@ function mapSvg(style: MapStyle, art: Art): SVGSVGElement {
   if (style === "parchment") paintLand(svg, art);
   if (style === "luna") paintRibbons(svg, art);
   if (style === "pixel") paintWaves(svg, art);
-  if (style === "modern" || style === "dark") paintShallows(svg, style, art);
+  if (isAtlas(style)) paintShallows(svg, style, art);
   el("path", { d: art.neutral, class: "neutral" }, svg);
   return svg;
 }
@@ -78,6 +81,7 @@ function castShadow(svg: SVGSVGElement, defs: SVGDefsElement, art: Art): void {
 const SHALLOWS = {
   modern: [["#d0e0e5", 14], ["#d7e5ea", 8.5], ["#dfebee", 4]],
   dark: [["#131e23", 15], ["#18262c", 9], ["#1f3038", 4.5]],
+  mono: [],
 } as const;
 
 /** An SVG as a picture, which browsers draw only once. "#land" is all land. */
@@ -105,7 +109,13 @@ function nameContinents(svg: SVGSVGElement): void {
 }
 
 /** Shallow water, with a soft shadow and a white coastline in the light theme. */
-function paintShallows(svg: SVGSVGElement, style: keyof typeof SHALLOWS, art: Art): void {
+function paintShallows(svg: SVGSVGElement, style: Atlas, art: Art): void {
+  if (style === "mono") {
+    // One colour has no shallows. The grid is dotted, and the coast glows, but not on the land.
+    return landPicture(svg, art, `<feGaussianBlur stdDeviation="2.4"/>`,
+      `<path d="${GRID}" fill="none" stroke="#2b9a50" stroke-width="0.8" stroke-dasharray="0.8 3.2"/>` +
+      `<use href="#land" fill="none" stroke="#37c967" stroke-width="4" opacity="0.6" filter="url(#f)"/><use href="#land" fill="#020a04"/>`);
+  }
   landPicture(svg, art, `<feGaussianBlur stdDeviation="1.6"/>`,
     SHALLOWS[style].map(([colour, reach]) => `<use href="#land" fill="none" stroke="${colour}" stroke-width="${reach * 2}" stroke-linejoin="round"/>`).join("") +
     `<path d="${GRID}" fill="none" stroke-width="0.6" ${style === "modern" ? `stroke="#4d7380" opacity="0.2"` : `stroke="#93b0ba" opacity="0.13"`}/>` +
@@ -114,8 +124,20 @@ function paintShallows(svg: SVGSVGElement, style: keyof typeof SHALLOWS, art: Ar
       : ""));
 }
 
+/** How the players' territories differ in the Monochrome theme: solid, striped and dotted. In a drawing of their own that
+ *  is never hidden, because the maps in setup use them too. */
+const PATTERNS = el("svg", { width: 0, height: 0, "aria-hidden": "true", style: "position: absolute" });
+[
+  [`<path fill="#37c967" d="M0 0h4v4h-4z"/>`, ""],
+  [`<path fill="#06200e" d="M0 0h4v4h-4z"/><path fill="#37c967" d="M0 0h1.4v4h-1.4z"/>`, "rotate(45)"],
+  [`<path fill="#03110a" d="M0 0h4v4h-4z"/><path fill="#37c967" d="M0 0h1.3v1.3h-1.3zM2 2h1.3v1.3h-1.3z"/>`, ""],
+].forEach(([drawing, patternTransform], i) => {
+  el("pattern", { id: `mono-${i}`, width: 4, height: 4, patternUnits: "userSpaceOnUse", patternTransform }, PATTERNS).innerHTML = drawing;
+});
+document.body.append(PATTERNS);
+
 /** Lies over the territories and draws each continent's edge as a coastline, also where it meets another continent. */
-function paintEdges(svg: SVGSVGElement, style: keyof typeof SHALLOWS, art: Art): void {
+function paintEdges(svg: SVGSVGElement, style: Atlas, art: Art): void {
   const land = (test: (continent: number) => boolean) => art.territories.map((t, i) => test(TERRITORIES[i].continent) ? t.path : "").join("");
   if (style === "modern") {
     // The coasts are there already. This adds the same shadow and white edge, but only on other continents.
@@ -129,7 +151,7 @@ function paintEdges(svg: SVGSVGElement, style: keyof typeof SHALLOWS, art: Art):
   const steep = (slope: number, start: number, name: string) =>
     `<feComponentTransfer in="soft" result="${name}"><feFuncA type="linear" slope="${slope}" intercept="${start}"/></feComponentTransfer>`;
   landPicture(svg, art, `<feGaussianBlur stdDeviation="0.55" result="soft"/>${steep(5, -4.1, "inside")}${steep(7, -0.7, "outside")}` +
-    `<feFlood flood-color="#93b0ba"/><feComposite in2="outside" operator="in"/><feComposite in2="inside" operator="out"/>`,
+    `<feFlood flood-color="${style === "mono" ? "#6dffa0" : "#93b0ba"}"/><feComposite in2="outside" operator="in"/><feComposite in2="inside" operator="out"/>`,
     [...CONTINENTS.map((_, c) => land((x) => x === c)), art.neutral]
       .map((d) => `<path d="${d}" stroke="#000" stroke-width="0.5" filter="url(#f)"/>`).join(""));
 }
@@ -325,7 +347,7 @@ export function thumbnail(style: MapStyle): SVGSVGElement {
   const svg = mapSvg(style, art);
   if (isModern(style) || style === "pixel") el("path", { d: art.lines, class: "lines" }, svg);
   art.territories.forEach((t, i) => el("path", { d: t.path, class: "territory", "data-owner": (i * 7) % 3 }, svg));
-  if (style === "modern" || style === "dark") paintEdges(svg, style, art);
+  if (isAtlas(style)) paintEdges(svg, style, art);
   if (style === "luna") paintGloss(svg, art);
   if (style === "pixel") paintBevel(svg, art);
   if (style === "original") el("path", { d: art.lines, class: "lines" }, svg);
@@ -343,8 +365,16 @@ export interface Marks {
   attack: boolean; dim: "on" | "off" | "keep";
 }
 
-/** Arrows from one army counter to another. Two, one on each side, if the shorter way is over the edge of the map. */
-function arrows([x1, y1]: number[], [x2, y2]: number[]): { shaft: string; head: string } {
+/** Square brackets around the corners of an army count. */
+function brackets(box: SVGRectElement): string {
+  const [x, y, w, h] = ["x", "y", "width", "height"].map((name) => Number(box.getAttribute(name)));
+  const [left, top, right, bottom] = [x - 3.5, y - 3.5, x + w + 3.5, y + h + 3.5], arm = 4;
+  return [[left, top, 1, 1], [right, top, -1, 1], [right, bottom, -1, -1], [left, bottom, 1, -1]]
+    .map(([cx, cy, dx, dy]) => `M${cx + dx * arm} ${cy}H${cx}V${cy + dy * arm}`).join("");
+}
+
+/** Arrows from one army counter to another. Two, one on each side, if the shorter way is over the edge of the map. Without heads, the shafts are longer. */
+function arrows([x1, y1]: number[], [x2, y2]: number[], headless: boolean): { shaft: string; head: string } {
   const over = Math.abs(x2 - x1) > MAP_WIDTH / 2 ? Math.sign(x2 - x1) * MAP_WIDTH : 0;
   const wide = x2 - over - x1, high = y2 - y1, long = Math.hypot(wide, high), [ux, uy] = [wide / long, high / long];
   const at = (x: number, y: number) => `${x.toFixed(1)} ${y.toFixed(1)}`;
@@ -353,7 +383,7 @@ function arrows([x1, y1]: number[], [x2, y2]: number[]): { shaft: string; head: 
     // From the edge of one counter to just before the other.
     const [ax, ay, bx, by] = [x1 + shift + ux * 7, y1 + uy * 7, x1 + shift + wide - ux * 8.5, y2 - uy * 8.5];
     const [cx, cy] = [bx - ux * 6, by - uy * 6];
-    shaft += `M${at(ax, ay)}L${at(cx, cy)}`;
+    shaft += `M${at(ax, ay)}L${headless ? at(bx - ux * 3, by - uy * 3) : at(cx, cy)}`;
     head += `M${at(bx, by)}L${at(cx - uy * 4, cy + ux * 4)}L${at(cx + uy * 4, cy - ux * 4)}z`;
   }
   return { shaft, head };
@@ -427,7 +457,7 @@ export class Board {
     if (isModern(style) || style === "pixel") el("path", { d: art.lines, class: "lines" }, svg);
     this.shapes = art.territories.map((t, i) =>
       el("path", { d: t.path, class: "territory", "data-territory": i, tabindex: 0, role: "button", "aria-label": WORLD_MAPS[world][i].name }, svg));
-    if (style === "modern" || style === "dark") {
+    if (isAtlas(style)) {
       paintEdges(svg, style, art);
       nameContinents(svg);
     }
@@ -465,14 +495,16 @@ export class Board {
     marks.targets.forEach((t, i) => outline(t, "target").style.setProperty("--turn", String(i / marks.targets.length)));
     if (marks.from !== null) outline(marks.from, "from");
     if (marks.to !== null) outline(marks.to, "to");
-    if (this.style !== "modern" && this.style !== "dark") return;
+    if (!isAtlas(this.style)) return;
+    this.marks.classList.toggle("attack", marks.attack);
     if (marks.attack && marks.from !== null && marks.to !== null) {
-      const { shaft, head } = arrows(this.art.territories[marks.from].label, this.art.territories[marks.to].label);
+      const { shaft, head } = arrows(this.art.territories[marks.from].label, this.art.territories[marks.to].label, this.style === "mono");
       // First wider and in another colour, to stand out from the land.
       for (const kind of ["arrow under", "arrow"]) {
         const g = el("g", { class: kind }, this.marks);
         el("path", { d: shaft, class: "shaft" }, g);
         el("path", { d: head, class: "head" }, g);
+        if (this.style === "mono") el("path", { d: brackets(this.labels[marks.to].box), class: "lock" }, g);
       }
     }
     this.dim(marks);

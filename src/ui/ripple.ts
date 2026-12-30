@@ -32,22 +32,39 @@ export function startRipple(map: Element, places: readonly number[][], origin: n
   const faded = getComputedStyle(map.querySelector(".map")!).getPropertyValue("--faded");
   const pale = `color-mix(in srgb, ${color} 38%, ${faded})`;
   const counters = map.querySelectorAll(".labels g");
+  /** Patterns cannot change gradually, so there the territories only flash and get less transparent. */
+  const patterned = map.querySelector(".mono") !== null, bright = patterned ? "#a6ffc4" : "#fff";
   map.querySelectorAll(".territory").forEach((territory, i) => {
     const across = Math.abs(places[i]![0]! - x!), distance = Math.hypot(Math.min(across, MAP_WIDTH - across), places[i]![1]! - y!);
     const arrivals = WAVES.map(([start, strength]) => ({ at: start + distance / UNITS_PER_SECOND, strength }));
     const duration = arrivals.at(-1)!.at + SETTLE;
     const when = (seconds: number) => seconds / duration;
     const options = { duration: duration * 1000, easing: "linear" };
-    changes.push(
+    if (patterned) {
+      const first = arrivals[0]!.at;
+      changes.push(territory.animate([
+        { opacity: getComputedStyle(territory).opacity, offset: 0 },
+        { opacity: 0.3, offset: when(0.25) },
+        { opacity: 0.3, offset: when(first - RISE) },
+        { opacity: 1, offset: when(first) },
+        { opacity: 1, offset: 1 },
+      ], options));
+      for (const { at, strength } of arrivals) {
+        const flash = `color-mix(in srgb, ${bright} ${100 * strength}%, ${color})`;
+        changes.push(territory.animate({ fill: [flash, flash] }, { delay: (at - RISE / 2) * 1000, duration: 220 * strength }));
+      }
+    } else changes.push(
       territory.animate([
         { fill: getComputedStyle(territory).fill, offset: 0 }, // some are faded already, from the last attack
         { fill: pale, offset: when(0.25) },
         ...arrivals.flatMap(({ at, strength }, n) => [
           { fill: n ? color : pale, offset: when(at - RISE) },
-          { fill: `color-mix(in srgb, #fff ${70 * strength}%, ${color})`, offset: when(at) },
+          { fill: `color-mix(in srgb, ${bright} ${70 * strength}%, ${color})`, offset: when(at) },
           { fill: color, offset: when(at + SETTLE) },
         ]),
       ], options),
+    );
+    changes.push(
       counters[i]!.animate([
         { transform: "none", offset: 0 },
         ...arrivals.flatMap(({ at, strength }) => [
@@ -74,8 +91,8 @@ export function startRipple(map: Element, places: readonly number[][], origin: n
       if (radius <= 0 || radius >= REACH) continue;
       const left = strength * (1 - radius / REACH);
       for (const over of [-MAP_WIDTH, 0, MAP_WIDTH]) {
-        // A soft band in the winner's colour that trails a thin white line.
-        for (const [width, stroke, alpha] of [[22, color, 0.16], [12, color, 0.22], [5, color, 0.4], [1.8, "#fff", 0.95]] as const) {
+        // A soft band in the winner's colour that trails a thin bright line.
+        for (const [width, stroke, alpha] of [[22, color, 0.16], [12, color, 0.22], [5, color, 0.4], [1.8, bright, 0.95]] as const) {
           c.beginPath();
           c.arc(x! + over, y!, Math.max(0, radius - width / 2), 0, 2 * Math.PI);
           c.lineWidth = width;

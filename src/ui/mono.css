@@ -1,0 +1,101 @@
+/* The Monochrome 1983 theme: the dark modern map and plain panels on a green phosphor screen. There is only one colour,
+   so the players differ in brightness and, on the map and in the list of players, in pattern: solid, striped and dotted. */
+:root[data-map="mono"] {
+  color-scheme: dark;
+  --p0: #4be381; --p1: #25944a; --p2: #135c2b; --none: #04140a;
+  --page: #020a04; --ink: #6dffa0; --muted: #38b566; --panel: #03110a; --field: #020a04; --accent: #4be381; --accent-ink: #021006;
+  --edge: 1px solid; --edge-colour: #25944a; --edge-in: #4be381;
+  --radius: 0; --font: Menlo, Consolas, "DejaVu Sans Mono", "Courier New", monospace;
+
+  body { font-size: 13px; text-shadow: 0 0 6px rgb(75 227 129 / 0.45); }
+  /* The lines of the screen, and its darker corners. Open dialogs on narrow screens are above it. */
+  body::after {
+    content: ""; position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    background: repeating-linear-gradient(rgb(0 0 0 / 0.28) 0 1px, transparent 1px 3px), radial-gradient(transparent 60%, rgb(0 0 0 / 0.45));
+  }
+  ::selection { background: var(--accent); color: var(--accent-ink); text-shadow: none; }
+
+  :is(h1, h2, h3, legend, #turn, #log .turn) { text-transform: uppercase; }
+  h1 { letter-spacing: 0.12em; }
+  :is(button, select, input:not([type])) { padding-inline: 9px; }
+  button:hover { border-color: var(--ink); background: #0b3519; }
+  /* Reverse video. */
+  :is(button[aria-pressed="true"], .primary, #players .current) { background: var(--accent); color: var(--accent-ink); text-shadow: none; }
+  .primary:hover { background: var(--ink); }
+  #menu button[aria-expanded="true"] { background: #0b3519; color: var(--ink); }
+  /* The browser's own are grey. */
+  input:is([type="checkbox"], [type="radio"]) {
+    appearance: none; width: 13px; height: 13px; vertical-align: -2px; border: 1px solid var(--ink); background: var(--field);
+  }
+  input[type="radio"] { border-radius: 50%; }
+  input:is([type="checkbox"], [type="radio"]):checked { background: var(--accent); box-shadow: inset 0 0 0 2px var(--field); }
+
+  /* Each row starts with its player's pattern on the map. */
+  #players li { position: relative; padding-left: 20px; }
+  #players li + li { margin-top: 3px; }
+  #players li::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 13px; border: 1px solid #37c967; }
+  #players [data-owner="0"]::before { background: #37c967; }
+  #players [data-owner="1"]::before { background: repeating-linear-gradient(135deg, #37c967 0 1.5px, #06200e 1.5px 5px); }
+  #players [data-owner="2"]::before { background: radial-gradient(#37c967 1px, #03110a 1.4px) 0 0 / 4px 4px; }
+  #players .current::before { border-color: var(--accent-ink); }
+  /* Dark outlines keep the parts of bright icons apart. */
+  .player path { stroke: var(--page); }
+  [data-owner="2"] .player path { stroke: var(--ink); }
+  #players .current .player path { stroke: var(--accent-ink); }
+
+  .die circle { fill: var(--accent-ink); }
+  .die[data-owner="2"]:not(.unused) circle { fill: var(--ink); }
+  .die.unused circle { fill: var(--muted); }
+  /* Small enough for "Defender loses 2 armies." and five dice on one line. */
+  :is(#log, #players span) { font-size: 11.5px; }
+  #cards { font-size: 12px; }
+  .dice { margin-left: 5px; }
+
+  #paused { background: rgb(2 10 4 / 0.78); color: var(--ink); }
+  #paused strong { text-transform: uppercase; }
+  #hover { border: 1px solid var(--muted); font-size: 13px; }
+  /* What is not typed yet would glow. */
+  #status { text-shadow: none; }
+  /* The cursor waits after the last line. */
+  body:not(.over, .typing) #status > :not(:empty):not(:has(~ :not(:empty)))::after { content: "█"; margin-left: 4px; animation: cursor 1.06s step-end infinite; }
+}
+@media (max-width: 799.98px), (max-width: 999.98px) and (min-height: 600.02px) {
+  /* Small enough for one row on most phones. */
+  :root[data-map="mono"] #controls button { padding-inline: 5px; font-size: 11.5px; }
+}
+@keyframes cursor { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { :root[data-map="mono"] #status > ::after { animation: none !important; } }
+
+/* With both classes, these count for more than the rules for all modern maps, whichever file comes first. */
+.modern.mono { --p0: #4be381; --p1: #37a45d; --p2: #2a8449; --none: #04140a; --faded: #04140a; }
+.modern.mono .sea { fill: #020a04; }
+.modern.mono .neutral { fill: #04140a; }
+.modern.mono .lines { stroke: #2b9a50; }
+.modern.mono .territory { stroke: #020a04; stroke-width: 1.4; }
+/* Dark borders would get lost between stripes and dots. */
+.modern.mono .territory:is([data-owner="1"], [data-owner="2"], [data-owner="none"]) { stroke: #37c967; stroke-width: 0.9; }
+/* The patterns are in board.ts. */
+.modern.mono .territory[data-owner="0"] { fill: url("#mono-0"); }
+.modern.mono .territory[data-owner="1"] { fill: url("#mono-1"); }
+.modern.mono .territory[data-owner="2"] { fill: url("#mono-2"); }
+.modern.mono .territory:is(:hover, :focus-visible) { filter: brightness(1.4); }
+.modern.mono .labels rect { fill: #020a04; stroke: #6dffa0; stroke-width: 0.8; }
+.modern.mono .labels text { fill: #9dffc0; font-weight: 700; font-size: 8px; }
+.modern.mono .continents text { fill: #38b566; font-size: 7px; text-transform: uppercase; letter-spacing: 0; }
+.modern.mono .continents .bonus { font-size: 8.5px; }
+/* An attack comes from the solid outline and goes to the dashed one, along dashes that move in steps, as such screens could not fade. */
+.modern.mono :is(.from, .to, .target) { stroke: #6dffa0; stroke-width: 2; }
+.modern.mono :is(.target, .attack > .to) { stroke-dasharray: 4 3; }
+.modern.mono .marks .shaft { stroke: #6dffa0; stroke-width: 3; stroke-dasharray: 5 3; animation: march 0.64s steps(4) infinite; }
+.modern.mono .marks .lock { stroke: #6dffa0; stroke-width: 1.8; stroke-linejoin: miter; }
+.modern.mono .marks .head { display: none; }
+.modern.mono .marks .under .shaft { stroke: #020a04; stroke-width: 6; stroke-dasharray: none; animation: none; }
+.modern.mono .marks .under .lock { stroke: #020a04; stroke-width: 5; stroke-linecap: square; }
+@keyframes march { from { stroke-dashoffset: 8; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .modern.mono .marks .shaft { animation: none; } }
+/* The rest of the map is a wireframe meanwhile. */
+.modern.mono.dimmed .territory:not(.involved) { fill: #020a04; stroke: #25944a; stroke-width: 0.9; }
+.modern.mono .labels g { transition: none; }
+.modern.mono.dimmed .labels g:not(.involved) { opacity: 1; }
+.modern.mono.dimmed .labels g:not(.involved) rect { fill: none; stroke: none; }
+.modern.mono.dimmed .labels g:not(.involved) text { fill: #2fae58; }

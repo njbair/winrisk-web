@@ -1,10 +1,11 @@
-// The 16-Bit 1994 theme's movement: text that types itself out, and a map that breaks up into big pixels.
+// The 16-Bit 1994 theme's movement: text that types itself out, as in the Monochrome 1983 theme, and a map that breaks up
+// into big pixels.
 import { MAP_HEIGHT, MAP_WIDTH } from "./maps/types.ts";
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 /** Whether the theme may move now. */
-export const animated = (): boolean => document.documentElement.dataset.map === "pixel" && !calm.matches && !document.hidden;
+export const animated = (): boolean => ["pixel", "mono"].includes(document.documentElement.dataset.map!) && !calm.matches && !document.hidden;
 
 // --- Typing ---
 
@@ -46,6 +47,7 @@ export function say(...lines: [element: HTMLElement, text: string][]): void {
     }
     if (!hidden.length || !animated()) return stopTyping();
     CSS.highlights.set("untyped", new Highlight(...hidden));
+    document.body.classList.add("typing");
     typed += 2;
   };
   typing = setInterval(step, 25);
@@ -55,6 +57,7 @@ export function say(...lines: [element: HTMLElement, text: string][]): void {
 function stopTyping(): void {
   clearInterval(typing);
   typing = undefined;
+  document.body.classList.remove("typing");
   if ("highlights" in CSS) CSS.highlights.delete("untyped");
 }
 
