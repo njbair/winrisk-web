@@ -5,37 +5,16 @@ import {
 } from "../engine/index.ts";
 import { THEMES, themeOf } from "./themes/index.ts";
 import type { MapScene, Theme, VictoryScene } from "./themes/theme.ts";
-import { Board, thumbnail, type Marks, type Press } from "./board.ts";
-import { drawDie, playerIcon } from "./icons.ts";
+import { Board, type Marks, type Press } from "./board.ts";
+import { askToKeepWatching, connectDialogs, dismiss, fillSidebar, holding, labelPauseMenu, playable, setup } from "./dialogs.ts";
+import { playerIcon } from "./icons.ts";
 import { campaign, numberTurns, record, type Entry } from "./log.ts";
-import { count, describeCards, describeDice, describeEntry, pairDice, prompt } from "./status.ts";
+import { followNewest, renderLog } from "./log-panel.ts";
+import { $ } from "./page.ts";
 import { conquests, LAST_ATTACK, nearlyWon, rehearsedWinner } from "./rehearsal.ts";
-
-const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
-
-// --- Saved data ---
-
-const SAVE_KEY = "winrisk-game-1";
-/** Holds the theme's ID. */
-const THEME_KEY = "winrisk-map";
-const CONFIG_KEY = "winrisk-config-1";
-const SPEED_KEY = "winrisk-speed";
-
-function load<T>(key: string): T | null {
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? "null") as T | null;
-  } catch {
-    return null;
-  }
-}
-
-function save(key: string, value: unknown): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Playing without saving is fine, for example in a private window.
-  }
-}
+import { addThemeCards, chosenWorld, drawThemePictures, form, readSetup } from "./setup.ts";
+import { count, describeCards, prompt } from "./status.ts";
+import { CONFIG_KEY, load, save, SAVE_KEY, SPEED_KEY, THEME_KEY } from "./storage.ts";
 
 // --- Game ---
 
@@ -78,7 +57,7 @@ function start(state: GameState, generator: SeededRng, history: readonly Entry[]
   drawBoard();
   rng = generator;
   log = history;
-  following = true;
+  followNewest();
   intent = "attackFrom";
   amount = 1;
   update();
@@ -130,7 +109,7 @@ function computerStep(): void {
 
 function press(territory: TerritoryId | null, button: Press): void {
   // These cover the messages and buttons in the sidebar, so the first click only closes them.
-  if (pauseMenu.open || message.open) return dismiss();
+  if (holding()) return dismiss();
   if (!game || game.paused || game.phase === "GAME_OVER" || isComputerTurn(game)) return;
   if (act(actionFor(game, territory, button))) update();
 }
@@ -143,9 +122,6 @@ function actionFor(s: GameState, territory: TerritoryId | null, button: Press): 
   }
   return { type: "select", territory, amount: button === "middle" ? 10 : button === "right" ? 5 : amount };
 }
-
-/** Keys work beside Help in the sidebar, but not under a window or while a question is open. */
-const playable = () => !setup.open && !pauseMenu.open && !message.open && !help.matches(":modal");
 
 function undo(): void {
   if (game && !isComputerTurn(game) && act({ type: "undo" })) update();
@@ -185,42 +161,6 @@ $("#resolve").addEventListener("click", () => {
   if (game && !isComputerTurn(game) && act({ type: "attackUntilResolved" })) update();
 });
 
-function toggleHelp(): void {
-  if (help.open) return help.close();
-  // The sidebar holds one panel at a time. The choices are kept for when setup opens again.
-  if (setup.open && sidebar.matches) {
-    readSetup();
-    setup.close();
-    drawBoard();
-    render();
-  }
-  if (pauseMenu.open) closePauseMenu();
-  if (message.open) keepWatching();
-  show(help);
-  $("#help > div").scrollTop = 0;
-}
-
-for (const button of document.querySelectorAll(".help-button")) button.addEventListener("click", toggleHelp);
-
-$("#game-button").addEventListener("click", () => {
-  if (setup.open) return cancelSetup();
-  if (pauseMenu.open) return closePauseMenu();
-  if (!game || game.phase === "GAME_OVER") return openSetup();
-  openPauseMenu();
-});
-$("#settings-button").addEventListener("click", openPauseMenu);
-
-function openPauseMenu(): void {
-  help.close();
-  message.close();
-  show(pauseMenu);
-}
-
-function closePauseMenu(): void {
-  pauseMenu.close();
-  resume();
-}
-
 function resume(): void {
   if (game?.paused) {
     act({ type: "keepWatching" });
@@ -228,14 +168,7 @@ function resume(): void {
   } else if (game && game.phase !== "GAME_OVER" && isComputerTurn(game)) scheduleComputer();
 }
 
-$("#resume").addEventListener("click", closePauseMenu);
-$("#end-game").addEventListener("click", () => {
-  pauseMenu.close();
-  endGame();
-});
-
 function endGame(): void {
-  help.close();
   clearTimeout(timer);
   act({ type: "endGame" });
   update();
@@ -322,7 +255,7 @@ function render(): void {
 
   $("#cards").textContent = s.phase !== "GAME_OVER" ? describeCards(s, mine) : "";
 
-  renderLog();
+  renderLog(s, log);
   setPrompt([$("#turn"), winner !== null ? `${winner} Has Conquered The World!` : s.phase === "GAME_OVER" ? "" : `It is ${s.config.players[s.currentPlayer].name}'s turn.`],
     [$("#prompt"), mine ? prompt(s) : ""]);
 
@@ -364,74 +297,6 @@ function levelOf(s: GameState, seat: Seat): Level {
   return s.config.mode === "authentic" ? "normal" : seat.level ?? "normal";
 }
 
-// --- Log ---
-
-const logList = $<HTMLOListElement>("#log");
-/** The entries on the page. Only changes are drawn, so that screen readers read each entry once. */
-let drawnLog: readonly Entry[] = [];
-
-function renderLog(): void {
-  if (log === drawnLog || !game) return;
-  // Older entries drop out at the start. Another game replaces them all.
-  const start = log.length ? drawnLog.indexOf(log[0]) : -1;
-  const kept = start < 0 ? [] : drawnLog.slice(start);
-  while (logList.childElementCount > kept.length) logList.firstElementChild!.remove();
-  log.forEach((entry, i) => {
-    if (entry === kept[i]) return;
-    const line = drawEntry(game!, entry);
-    if (i < logList.childElementCount) logList.children[i].replaceWith(line);
-    else logList.append(line);
-  });
-  while (logList.childElementCount > log.length) logList.lastElementChild!.remove();
-  drawnLog = log;
-  followLog();
-}
-
-/** One line. A roll ends with its dice, in the pairs that were compared, the attacker's first. */
-function drawEntry(s: GameState, entry: Entry): HTMLElement {
-  const line = document.createElement("li");
-  line.className = entry.kind;
-  line.append(describeEntry(s, entry));
-  if (entry.kind === "turn") line.dataset.owner = String(entry.player);
-  if (entry.kind !== "roll" || !entry.dice) return line;
-  const span = (className: string, ...content: (Node | string)[]) => {
-    const e = document.createElement("span");
-    e.className = className;
-    e.append(...content);
-    return e;
-  };
-  const rows = pairDice(entry.dice);
-  const pairs = Array.from({ length: Math.max(...rows.map((row) => row.length)) }, (_, i) =>
-    span("pair", ...rows.flatMap((row, side) => {
-      if (!row[i]) return [];
-      const die = drawDie(row[i]);
-      die.setAttribute("data-owner", String(side ? entry.defender : entry.attacker));
-      return [die];
-    })));
-  const dice = span("dice", ...pairs);
-  dice.ariaHidden = "true";
-  dice.title = "The dice that were compared, the attacker's first. Ties go to the defender. Losing dice are faded and unused dice are outlined.";
-  line.append(" ", dice, span("spoken", describeDice(s, entry)));
-  return line;
-}
-
-/** The log stays at its newest entry, unless the player has scrolled up to read. */
-let following = true;
-let logHeight = 0;
-
-function followLog(): void {
-  if (following) logList.scrollTop = logList.scrollHeight;
-}
-
-logList.addEventListener("scroll", () => {
-  // Changes of size scroll too, but not on purpose.
-  if (logList.clientHeight === logHeight) following = logList.scrollTop + logHeight > logList.scrollHeight - 12;
-});
-new ResizeObserver(() => {
-  logHeight = logList.clientHeight;
-  followLog();
-}).observe(logList);
-
 /** Face-down cards: everyone may see how many a player holds, but not which. */
 function handOf(cards: number[]): HTMLElement {
   const hand = document.createElement("span");
@@ -462,22 +327,11 @@ let theme: Theme = THEMES[0];
 const mapScene: MapScene = { board: $("#board"), map: $("#map"), pauseOverlay: $("#paused") };
 
 $("#theme-choice").append(...THEMES.map(({ id, name }) => new Option(name, id)));
-$(".theme-cards").append(...THEMES.map(({ id, name }) => {
-  const card = document.createElement("label"), choice = document.createElement("input"), picture = document.createElement("span");
-  Object.assign(choice, { type: "radio", name: "theme", value: id });
-  picture.className = "thumb";
-  card.append(choice, picture, name);
-  return card;
-}));
-
-/** Adds the pictures of the themes when setup first shows them. The sidebar never does. */
-function drawThemePictures(): void {
-  document.querySelectorAll(".theme-cards .thumb:empty").forEach((picture, i) => picture.append(thumbnail(THEMES[i]!.map)));
-}
+addThemeCards(THEMES);
 
 /** The map on the board: the choice in setup while that is open, else the game's, else the one last chosen. */
 function world(): WorldMap {
-  if (setup.open) return (form.elements.namedItem("world") as RadioNodeList).value as WorldMap;
+  if (setup.open) return chosenWorld();
   return worldOf(game?.config ?? load<GameConfig>(CONFIG_KEY));
 }
 
@@ -490,6 +344,12 @@ function drawBoard(): void {
   // Before the territories that they change are gone.
   theme.victory.stop();
   board.setMap(theme.map, world());
+}
+
+/** Draws the board and the page again, for example when setup shows another map. */
+function redraw(): void {
+  drawBoard();
+  render();
 }
 
 function setTheme(next: Theme): void {
@@ -505,274 +365,33 @@ function setTheme(next: Theme): void {
   $<HTMLInputElement>(`#setup [name="theme"][value="${theme.id}"]`).checked = true;
   save(THEME_KEY, theme.id);
   theme.on?.themeEnter?.(mapScene);
-  drawBoard();
-  render();
+  redraw();
   if (!$("#paused").hidden) theme.on?.pause?.(mapScene);
 }
 
 $("#theme-choice").addEventListener("change", (e) => setTheme(themeOf((e.target as HTMLSelectElement).value)));
 
-// --- Dialogs ---
-
-/** When the page has a sidebar. The same as in page.css. */
-const sidebar = matchMedia("(min-width: 1000px), (min-width: 800px) and (max-height: 600px)");
-const help = $<HTMLDialogElement>("#help");
-const setup = $<HTMLDialogElement>("#setup");
-const pauseMenu = $<HTMLDialogElement>("#pause-menu");
-const message = $<HTMLDialogElement>("#message");
-
-/** What had the keyboard focus before a dialog opened. */
-let returnTo: Element | null = null;
-
-/** Browsers do this too, but not to a map that is still switched off, or that was redrawn in another theme. */
-function returnFocus(): void {
-  if (document.querySelector("dialog[open]")) return;
-  const focused = document.activeElement;
-  const lost = !focused || focused === document.body || !!focused.closest("dialog, #paused");
-  const territory = returnTo?.getAttribute("data-territory");
-  const target = territory ? $(`#map [data-territory="${territory}"]`) : returnTo as HTMLElement | null;
-  if (lost) target?.focus({ preventScroll: true });
-  returnTo = null;
-}
-
-/** All dialogs open inside the sidebar, or as a window over the page if there is none. */
-function show(dialog: HTMLDialogElement): void {
-  // The game goes on during Help. The computers wait until the others close.
-  const waits = dialog !== help;
-  if (waits) clearTimeout(timer);
-  const focused = document.activeElement;
-  if (focused && focused !== document.body && !focused.closest("dialog, #paused")) returnTo = focused;
-  // In the sidebar Help stays open while the player uses the map.
-  if (!waits) dialog.setAttribute("closedby", sidebar.matches ? "none" : "any");
-  if (dialog === setup && !sidebar.matches) drawThemePictures();
-  if (sidebar.matches) dialog.show();
-  else dialog.showModal();
-  showOpen();
-}
-
-/** The toolbar's buttons look pressed while what they opened is open, and the map beside it shows that the game waits. */
-function showOpen(): void {
-  $("#menu .help-button").ariaExpanded = help.open ? "true" : null;
-  $("#game-button").ariaExpanded = setup.open || pauseMenu.open ? "true" : null;
-  if (setup.open) theme.victory.stop();
-  const paused = sidebar.matches && !!game && game.phase !== "GAME_OVER" && (pauseMenu.open || message.open);
-  if ($("#paused").hidden === paused) theme.on?.[paused ? "pause" : "resume"]?.(mapScene);
-  $("#paused").hidden = !paused;
-  $("#map").inert = paused;
-  returnFocus();
-}
-
-/** Closes the open panel, and plays on if it held up the game. */
-function dismiss(): void {
-  if (help.open) help.close();
-  else if (pauseMenu.open) closePauseMenu();
-  else if (message.open) keepWatching();
-}
-
-// The other mouse buttons play too, so they also resume.
-$("#paused").addEventListener("mousedown", (e) => e.button === 1 && e.preventDefault());
-for (const type of ["click", "contextmenu", "auxclick"]) {
-  $("#paused").addEventListener(type, (e) => {
-    e.preventDefault();
-    dismiss();
-  });
-}
-
-// Watches the attribute because browsers can send the close event much later.
-new MutationObserver(() => {
-  showOpen();
-  fillSidebar();
-}).observe($("#panel"), { subtree: true, attributeFilter: ["open"] });
-
-/** Without a sidebar, a bar at the bottom of the screen replaces the toolbar's buttons and the footer. */
-function placeButtons(): void {
-  if (sidebar.matches) {
-    $("header").append($("#menu"));
-    $("#menu").append($("#game-button"));
-    $("#play").append($("#controls"));
-    $("footer").prepend($("#attribution"));
-    $("#options").append($("#theme"), $("#speed"));
-  } else {
-    $("#bar").append($("#controls"), $("#game-button"), $("#menu"));
-    $("#menu").prepend($("#speed"));
-    $("#about").append($("#attribution"));
-    $("#pause-menu h2").after($("#theme"));
-  }
-  labelPauseMenu();
-}
-
-/** On narrow screens it holds the settings too, and opens without a game. */
-function labelPauseMenu(): void {
-  const title = sidebar.matches ? "Game Paused" : "Settings";
-  $("#pause-menu h2").textContent = pauseMenu.ariaLabel = title;
-  $("#resume").textContent = !game || game.phase === "GAME_OVER" ? "Close" : "Resume";
-}
-placeButtons();
-
-/** Without a game to show, the sidebar has setup, unless Help is open. */
-function fillSidebar(): void {
-  if (game || !sidebar.matches || document.querySelector("dialog[open]")) return;
-  const focused = document.activeElement;
-  openSetup();
-  // The player did not ask for it, so it does not take the keyboard focus.
-  if (focused instanceof HTMLElement && focused !== document.body && !focused.closest("dialog")) focused.focus({ preventScroll: true });
-  else (document.activeElement as HTMLElement | null)?.blur();
-}
-for (const dialog of [setup, pauseMenu, message]) dialog.addEventListener("cancel", (e) => e.preventDefault());
-
-sidebar.addEventListener("change", () => {
-  placeButtons();
-  if (sidebar.matches && setup.open) help.close();
-  // Settings without a game are only for narrow screens.
-  if (sidebar.matches && (!game || game.phase === "GAME_OVER")) pauseMenu.close();
-  for (const dialog of [setup, pauseMenu, message, help]) {
-    if (!dialog.open) continue;
-    dialog.close();
-    show(dialog);
-  }
-  fillSidebar();
-});
-
-function askToKeepWatching(): void {
-  help.close();
-  if (!message.open) show(message);
-}
-
-function keepWatching(): void {
-  message.close();
-  resume();
-}
-
-$("#keep-watching").addEventListener("click", keepWatching);
-$("#stop-watching").addEventListener("click", () => {
-  message.close();
-  endGame();
-});
-
-const form = $<HTMLFormElement>("#setup form");
-
-function openSetup(): void {
-  help.close();
-  const config = load<GameConfig>(CONFIG_KEY) ?? defaultConfig();
-  $("#seats").replaceChildren(...config.players.map((seat, p) => {
-    const row = document.createElement("div");
-    row.className = "seat";
-    row.dataset.owner = String(p);
-    const name = document.createElement("input");
-    Object.assign(name, { name: `name${p}`, value: seat.name, maxLength: 10, required: true, autofocus: p === 0, ariaLabel: `Player ${p + 1} name` });
-    const kind = document.createElement("select");
-    Object.assign(kind, { name: `kind${p}`, ariaLabel: `Player ${p + 1} is played by` });
-    kind.append(new Option("Human", "human"), new Option("Easy", "easy"), new Option("Normal", "normal"),
-      new Option("Hard", "hard"));
-    kind.value = seat.kind === "human" ? "human" : seat.level ?? "normal";
-    row.append(playerIcon(kind.value as "human" | Level), name, kind);
-    return row;
-  }));
-  const field = (name: string) => form.elements.namedItem(name);
-  (field("lower") as HTMLInputElement).checked = config.lowerCardSetValues;
-  (field("limit") as HTMLInputElement).checked = config.limitArmiesPerTerritory;
-  (field("mode") as RadioNodeList).value = config.mode;
-  (field("world") as RadioNodeList).value = worldOf(config);
-  (field("theme") as RadioNodeList).value = theme.id;
-  offerLevels();
-  show(setup);
-  drawBoard();
-  render();
-}
-
-/** Authentic mode has only the original computer player. Choices it rules out come back with Standard. */
-function offerLevels(): void {
-  const authentic = (form.elements.namedItem("mode") as RadioNodeList).value === "authentic";
-  for (const kind of document.querySelectorAll<HTMLSelectElement>("#seats select")) {
-    for (const option of kind.options) option.disabled = authentic && (option.value === "easy" || option.value === "hard");
-    if (authentic && kind.selectedOptions[0].disabled) {
-      kind.dataset.standard = kind.value;
-      kind.value = "normal";
-    } else if (!authentic && kind.dataset.standard) {
-      if (kind.value === "normal") kind.value = kind.dataset.standard;
-      delete kind.dataset.standard;
-    }
-  }
-  showSeatIcons();
-}
-
-/** The icons follow the choices, which also teaches what they mean during the game. */
-function showSeatIcons(): void {
-  for (const row of document.querySelectorAll("#seats .seat")) {
-    row.querySelector(".player")!.replaceWith(playerIcon(row.querySelector("select")!.value as "human" | Level));
-  }
-}
+// --- Setup and the other dialogs ---
 
 form.addEventListener("change", (e) => {
-  const input = e.target as HTMLInputElement;
-  if (input.name === "theme") setTheme(themeOf(input.value));
-  if (input.name === "mode") offerLevels();
-  if (input.name === "world") {
-    drawBoard();
-    render();
-  }
-  if (input.name.startsWith("kind")) showSeatIcons();
-});
-
-/** In the sidebar: puts the tooltip that shows under its choice, or above it at the bottom of the window. */
-function placeTooltip(): void {
-  if (!sidebar.matches) return;
-  for (const tip of form.querySelectorAll<HTMLElement>(".explains")) {
-    if (!tip.offsetHeight) continue;
-    const choice = tip.previousElementSibling!.getBoundingClientRect();
-    const fits = choice.bottom + tip.offsetHeight <= innerHeight;
-    tip.style.left = `${choice.left}px`;
-    tip.style.top = `${fits ? choice.bottom : choice.top - tip.offsetHeight}px`;
-  }
-}
-
-form.addEventListener("mouseover", placeTooltip);
-form.addEventListener("focusin", placeTooltip);
-document.addEventListener("scroll", placeTooltip, true);
-
-/** Reads the form and remembers it for next time. */
-function readSetup(): GameConfig {
-  const data = new FormData(form);
-  const seat = (p: number): Seat => {
-    const name = String(data.get(`name${p}`)).trim() || `Player${p + 1}`;
-    const kind = data.get(`kind${p}`) as "human" | Level;
-    return kind === "human" ? { name, kind } : { name, kind: "computer", level: kind };
-  };
-  const config: GameConfig = {
-    players: [seat(0), seat(1), seat(2)],
-    lowerCardSetValues: data.has("lower"),
-    limitArmiesPerTerritory: data.has("limit"),
-    mode: data.get("mode") as GameConfig["mode"],
-    map: data.get("world") as WorldMap,
-  };
-  save(CONFIG_KEY, config);
-  return config;
-}
-
-// Leaves the finished game on the board, or an empty one to look at. The choices are kept for when setup opens again.
-function cancelSetup(): void {
-  if (!game && sidebar.matches) return; // There is nothing to go back to.
-  readSetup();
-  setup.close();
-  drawBoard();
-  render();
-}
-
-$("#cancel-setup").addEventListener("click", cancelSetup);
-
-// Handled here because browsers can close Help and setup together on one press, and close nothing in the sidebar.
-document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape" || e.repeat || e.isComposing || help.matches(":modal")) return;
-  if (help.open || pauseMenu.open || message.open) dismiss();
-  else if (setup.open) cancelSetup();
-  else return;
-  e.preventDefault();
+  const { name, value } = e.target as HTMLInputElement;
+  if (name === "theme") setTheme(themeOf(value));
+  if (name === "world") redraw();
 });
 
 form.addEventListener("submit", () => {
   const config = readSetup();
   const generator = new SeededRng(crypto.getRandomValues(new Uint32Array(1))[0]);
   start(newGame(config, generator), generator);
+});
+
+connectDialogs({
+  game: () => !game ? "none" : game.phase === "GAME_OVER" ? "over" : "on",
+  hold: () => clearTimeout(timer),
+  resume, endGame, redraw,
+  drawThemePictures: () => drawThemePictures(THEMES),
+  stopVictory: () => theme.victory.stop(),
+  pauseChanged: (paused) => theme.on?.[paused ? "pause" : "resume"]?.(mapScene),
 });
 
 // --- Start ---
@@ -805,8 +424,7 @@ else if (saved) {
     // The save is damaged or incomplete. Open without a game, as if there were none.
     clearTimeout(timer);
     game = null;
-    drawBoard();
-    render();
+    redraw();
   }
 }
 fillSidebar();
