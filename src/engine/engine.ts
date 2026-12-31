@@ -6,9 +6,9 @@ import { ARMY_LIMIT, canAttackAgain, canUndo, humansRemain, isFull, PLAYERS, rei
 import type { Rng } from "./rng.ts";
 import type { Action, Amount, GameConfig, GameState, PlayerId, TerritoryId } from "./types.ts";
 
-export const STARTING_ARMIES = 35;
+const STARTING_ARMIES = 35;
 /** Unattended games pause after this many player turns. */
-export const PAUSE_AFTER_TURNS = 400;
+const PAUSE_AFTER_TURNS = 400;
 
 export function defaultConfig(): GameConfig {
   return {

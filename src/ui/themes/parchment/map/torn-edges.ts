@@ -5,7 +5,7 @@ import { el } from "../../../map/svg.ts";
 import { MAP_HEIGHT as H, MAP_WIDTH as W } from "../../../map/types.ts";
 
 /** One torn side, `length` long: how far along each point is, and how deep. Always the same for a seed. */
-export function tear(length: number, seed: number): [along: number, depth: number][] {
+function tear(length: number, seed: number): [along: number, depth: number][] {
   const rng = new SeededRng(seed);
   const between = (low: number, high: number) => low + rng.int(101) / 100 * (high - low);
   const points: [number, number][] = [];

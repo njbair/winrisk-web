@@ -73,7 +73,7 @@ function enemies(s: GameState, t: TerritoryId): TerritoryId[] {
   return territoriesOf(s)[t].adjacent.filter((x) => s.territories[x].owner !== s.territories[t].owner);
 }
 
-export function attackValue(s: GameState, a: TerritoryId, b: TerritoryId): number {
+function attackValue(s: GameState, a: TerritoryId, b: TerritoryId): number {
   const attacker = s.territories[a].owner!;
   const defender = s.territories[b].owner!;
   if (attacker === defender || !areAdjacent(s, a, b)) return NONE;
@@ -86,7 +86,7 @@ function attackScore(s: GameState, a: TerritoryId, b: TerritoryId): number {
   return attackValue(s, a, b) + lead(s, a, b);
 }
 
-export function threat(s: GameState, t: TerritoryId): number {
+function threat(s: GameState, t: TerritoryId): number {
   const { owner, armies } = s.territories[t];
   const enemy = enemies(s, t)[0]; // Q4: only the first enemy neighbour counts
   if (enemy === undefined) return NONE;
